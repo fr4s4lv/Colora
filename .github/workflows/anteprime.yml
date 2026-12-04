@@ -27,7 +27,7 @@ jobs:
           ls -la anteprime || true
       - name: Pubblica sul ramo «anteprime»
         run: |
-          [ -d anteprime ] || exit 0
+          mkdir -p anteprime
           cp test.txt anteprime/log.txt
           mkdir -p /tmp/out && cp anteprime/* /tmp/out/
           git config user.name "github-actions"
