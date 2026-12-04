@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 class Studio {
   static const Color bg = Color(0xFF2A292D); // fondo attorno al foglio
   static const Color bgDeep = Color(0xFF1B1A1E);
-  static const Color panel = Color(0xF21F1F23); // pannelli flottanti
+  static const Color panel = Color(0xFF1F1F23); // pannelli flottanti
   static const Color panelSolid = Color(0xFF222226);
   static const Color raised = Color(0xFF2E2E33);
   static const Color line = Color(0x1FFFFFFF);
