@@ -3,6 +3,7 @@ name: Colora per Windows
 on:
   push:
     branches: [main]
+    paths-ignore: ['.github/workflows/apple.yml', 'prepara_mac.sh', 'make_ipa.sh']
   workflow_dispatch:
 
 jobs:

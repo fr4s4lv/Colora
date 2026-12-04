@@ -3,11 +3,12 @@ name: Colora per iPhone, iPad e Mac
 on:
   push:
     branches: [main]
+    paths-ignore: ['windows_installer/**', 'prepara_windows.bat', '.github/workflows/windows.yml']
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
