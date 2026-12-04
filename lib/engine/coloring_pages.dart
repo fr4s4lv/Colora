@@ -1,0 +1,571 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+/// Pagine da colorare generate dall'app (disegni originali, a regioni chiuse).
+class ColoringPage {
+  final String name;
+  final int width, height;
+  final void Function(Canvas c, Size s) draw;
+  const ColoringPage(this.name, this.width, this.height, this.draw);
+}
+
+final List<ColoringPage> kColoringPages = [
+  ColoringPage('Mandala dei fiori', 2048, 2048, _mandalaFlowers),
+  ColoringPage('Mandala geometrico', 2048, 2048, _mandalaGeometric),
+  ColoringPage('Rosone', 2048, 2048, _rosette),
+  ColoringPage('Farfalla', 2048, 1600, _butterfly),
+  ColoringPage('Fiore nel vaso', 1448, 2048, _flowerPot),
+  ColoringPage('Pesce', 2048, 1448, _fish),
+  ColoringPage('Casetta', 2048, 1448, _house),
+  ColoringPage('Paesaggio', 2048, 1448, _landscape),
+  ColoringPage('Vetrata', 1448, 2048, _stainedGlass),
+  ColoringPage('Cuori', 2048, 2048, _hearts),
+  ColoringPage('Esagoni', 2048, 2048, _hexagons),
+  ColoringPage('Stelle e lune', 2048, 1448, _starsMoons),
+];
+
+Paint _ink(double w) => Paint()
+  ..color = const Color(0xFF111111)
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = w
+  ..strokeCap = StrokeCap.round
+  ..strokeJoin = StrokeJoin.round;
+
+Offset _polar(Offset c, double r, double a) => c + Offset(math.cos(a) * r, math.sin(a) * r);
+
+/// Petalo a mandorla tra due punti.
+Path _petal(Offset a, Offset b, double width) {
+  final mid = Offset.lerp(a, b, 0.5)!;
+  final d = b - a;
+  final l = d.distance;
+  final n = Offset(-d.dy / l, d.dx / l) * width;
+  return Path()
+    ..moveTo(a.dx, a.dy)
+    ..quadraticBezierTo(mid.dx + n.dx, mid.dy + n.dy, b.dx, b.dy)
+    ..quadraticBezierTo(mid.dx - n.dx, mid.dy - n.dy, a.dx, a.dy)
+    ..close();
+}
+
+/// Petalo arrotondato (cuore della forma più largo verso l'esterno).
+Path _roundPetal(Offset a, Offset b, double width) {
+  final d = b - a;
+  final l = d.distance;
+  final n = Offset(-d.dy / l, d.dx / l) * width;
+  final p1 = Offset.lerp(a, b, 0.35)! + n;
+  final p2 = Offset.lerp(a, b, 1.15)! + n * 0.6;
+  final p3 = Offset.lerp(a, b, 1.15)! - n * 0.6;
+  final p4 = Offset.lerp(a, b, 0.35)! - n;
+  return Path()
+    ..moveTo(a.dx, a.dy)
+    ..cubicTo(p1.dx, p1.dy, p2.dx, p2.dy, b.dx, b.dy)
+    ..cubicTo(p3.dx, p3.dy, p4.dx, p4.dy, a.dx, a.dy)
+    ..close();
+}
+
+Path _star(Offset c, double r1, double r2, int points, double rot) {
+  final p = Path();
+  for (var i = 0; i < points * 2; i++) {
+    final r = i.isEven ? r1 : r2;
+    final a = rot + i * math.pi / points;
+    final q = _polar(c, r, a);
+    if (i == 0) {
+      p.moveTo(q.dx, q.dy);
+    } else {
+      p.lineTo(q.dx, q.dy);
+    }
+  }
+  return p..close();
+}
+
+Path _polygon(Offset c, double r, int sides, double rot) {
+  final p = Path();
+  for (var i = 0; i < sides; i++) {
+    final q = _polar(c, r, rot + i * 2 * math.pi / sides);
+    if (i == 0) {
+      p.moveTo(q.dx, q.dy);
+    } else {
+      p.lineTo(q.dx, q.dy);
+    }
+  }
+  return p..close();
+}
+
+Path _heart(Offset c, double size) {
+  final s = size;
+  return Path()
+    ..moveTo(c.dx, c.dy + s * 0.35)
+    ..cubicTo(c.dx - s * 0.55, c.dy - s * 0.05, c.dx - s * 0.45, c.dy - s * 0.55, c.dx, c.dy - s * 0.28)
+    ..cubicTo(c.dx + s * 0.45, c.dy - s * 0.55, c.dx + s * 0.55, c.dy - s * 0.05, c.dx, c.dy + s * 0.35)
+    ..close();
+}
+
+void _frame(Canvas c, Size s, double w) {
+  c.drawRect(Rect.fromLTWH(w * 3, w * 3, s.width - w * 6, s.height - w * 6), _ink(w));
+}
+
+// ---------------------------------------------------------------------------
+
+void _mandalaFlowers(Canvas c, Size s) {
+  final ink = _ink(6);
+  final cen = Offset(s.width / 2, s.height / 2);
+  final rings = [110.0, 260.0, 430.0, 600.0, 760.0, 900.0];
+  for (final r in rings) {
+    c.drawCircle(cen, r, ink);
+  }
+  c.drawCircle(cen, 45, ink);
+  for (var i = 0; i < 8; i++) {
+    final a = i * math.pi / 4;
+    c.drawPath(_petal(_polar(cen, 45, a), _polar(cen, 110, a), 22), ink);
+  }
+  for (var i = 0; i < 12; i++) {
+    final a = i * math.pi / 6;
+    c.drawPath(_roundPetal(_polar(cen, 110, a), _polar(cen, 240, a), 48), ink);
+  }
+  for (var i = 0; i < 16; i++) {
+    final a = i * math.pi / 8 + math.pi / 16;
+    c.drawPath(_petal(_polar(cen, 260, a), _polar(cen, 430, a), 44), ink);
+    c.drawCircle(_polar(cen, 400, a + math.pi / 16), 16, ink);
+  }
+  for (var i = 0; i < 24; i++) {
+    final a = i * math.pi / 12;
+    final p = Path()
+      ..moveTo(_polar(cen, 430, a).dx, _polar(cen, 430, a).dy)
+      ..quadraticBezierTo(_polar(cen, 600, a + math.pi / 24).dx, _polar(cen, 600, a + math.pi / 24).dy,
+          _polar(cen, 430, a + math.pi / 12).dx, _polar(cen, 430, a + math.pi / 12).dy);
+    c.drawPath(p, ink);
+    c.drawCircle(_polar(cen, 530, a + math.pi / 24), 20, ink);
+  }
+  for (var i = 0; i < 32; i++) {
+    final a = i * math.pi / 16;
+    final p = Path()
+      ..moveTo(_polar(cen, 600, a).dx, _polar(cen, 600, a).dy)
+      ..lineTo(_polar(cen, 760, a + math.pi / 32).dx, _polar(cen, 760, a + math.pi / 32).dy)
+      ..lineTo(_polar(cen, 600, a + math.pi / 16).dx, _polar(cen, 600, a + math.pi / 16).dy);
+    c.drawPath(p, ink);
+  }
+  for (var i = 0; i < 40; i++) {
+    final a = i * math.pi / 20;
+    c.drawCircle(_polar(cen, 830, a), 38, ink);
+  }
+  for (var i = 0; i < 48; i++) {
+    final a = i * math.pi / 24;
+    final p = Path()
+      ..moveTo(_polar(cen, 900, a).dx, _polar(cen, 900, a).dy)
+      ..quadraticBezierTo(_polar(cen, 990, a + math.pi / 48).dx, _polar(cen, 990, a + math.pi / 48).dy,
+          _polar(cen, 900, a + math.pi / 24).dx, _polar(cen, 900, a + math.pi / 24).dy);
+    c.drawPath(p, ink);
+  }
+}
+
+void _mandalaGeometric(Canvas c, Size s) {
+  final ink = _ink(6);
+  final cen = Offset(s.width / 2, s.height / 2);
+  for (var k = 0; k < 6; k++) {
+    final r = 140.0 + k * 150;
+    c.drawPath(_star(cen, r, r * 0.72, 8 + k * 2, k.isEven ? 0 : math.pi / (8 + k * 2)), ink);
+    c.drawCircle(cen, r * 0.72, ink);
+  }
+  c.drawCircle(cen, 960, ink);
+  c.drawPath(_polygon(cen, 90, 6, 0), ink);
+  c.drawCircle(cen, 40, ink);
+  for (var i = 0; i < 6; i++) {
+    final a = i * math.pi / 3;
+    c.drawLine(_polar(cen, 40, a), _polar(cen, 90, a), ink);
+  }
+}
+
+void _rosette(Canvas c, Size s) {
+  final ink = _ink(6);
+  final cen = Offset(s.width / 2, s.height / 2);
+  const n = 12;
+  c.drawCircle(cen, 950, ink);
+  c.drawCircle(cen, 120, ink);
+  c.drawPath(_star(cen, 120, 60, 6, 0), ink);
+  for (var i = 0; i < n; i++) {
+    final a = i * 2 * math.pi / n;
+    // archi gotici
+    final p1 = _polar(cen, 120, a - math.pi / n);
+    final p2 = _polar(cen, 120, a + math.pi / n);
+    final top = _polar(cen, 820, a);
+    final path = Path()
+      ..moveTo(p1.dx, p1.dy)
+      ..quadraticBezierTo(_polar(cen, 700, a - math.pi / n).dx, _polar(cen, 700, a - math.pi / n).dy, top.dx, top.dy)
+      ..quadraticBezierTo(_polar(cen, 700, a + math.pi / n).dx, _polar(cen, 700, a + math.pi / n).dy, p2.dx, p2.dy);
+    c.drawPath(path, ink);
+    c.drawCircle(_polar(cen, 560, a), 70, ink);
+    c.drawPath(_star(_polar(cen, 560, a), 50, 25, 4, a), ink);
+    c.drawCircle(_polar(cen, 330, a), 45, ink);
+    c.drawCircle(_polar(cen, 880, a + math.pi / n), 50, ink);
+  }
+}
+
+void _butterfly(Canvas c, Size s) {
+  final ink = _ink(7);
+  final cx = s.width / 2, cy = s.height / 2;
+  for (final dir in [-1.0, 1.0]) {
+    // ala superiore
+    final up = Path()
+      ..moveTo(cx + dir * 30, cy - 60)
+      ..cubicTo(cx + dir * 250, cy - 650, cx + dir * 880, cy - 700, cx + dir * 860, cy - 330)
+      ..cubicTo(cx + dir * 840, cy - 80, cx + dir * 400, cy + 20, cx + dir * 30, cy + 10)
+      ..close();
+    c.drawPath(up, ink);
+    // ala inferiore
+    final low = Path()
+      ..moveTo(cx + dir * 30, cy + 30)
+      ..cubicTo(cx + dir * 450, cy + 40, cx + dir * 760, cy + 300, cx + dir * 600, cy + 560)
+      ..cubicTo(cx + dir * 450, cy + 760, cx + dir * 150, cy + 500, cx + dir * 25, cy + 200)
+      ..close();
+    c.drawPath(low, ink);
+    // decorazioni
+    c.drawCircle(Offset(cx + dir * 580, cy - 380), 120, ink);
+    c.drawCircle(Offset(cx + dir * 580, cy - 380), 55, ink);
+    c.drawCircle(Offset(cx + dir * 330, cy - 230), 60, ink);
+    c.drawPath(_petal(Offset(cx + dir * 120, cy - 40), Offset(cx + dir * 700, cy - 150), 50), ink);
+    c.drawCircle(Offset(cx + dir * 450, cy + 320), 90, ink);
+    c.drawCircle(Offset(cx + dir * 260, cy + 250), 40, ink);
+    c.drawCircle(Offset(cx + dir * 560, cy + 520), 35, ink);
+    // antenna
+    final ant = Path()
+      ..moveTo(cx + dir * 10, cy - 300)
+      ..quadraticBezierTo(cx + dir * 60, cy - 520, cx + dir * 200, cy - 620);
+    c.drawPath(ant, ink);
+    c.drawCircle(Offset(cx + dir * 215, cy - 635), 22, ink);
+  }
+  // corpo
+  c.drawOval(Rect.fromCenter(center: Offset(cx, cy + 80), width: 70, height: 520), ink);
+  c.drawCircle(Offset(cx, cy - 250), 55, ink);
+  for (var i = 0; i < 6; i++) {
+    final y = cy - 120 + i * 70.0;
+    c.drawLine(Offset(cx - 33, y), Offset(cx + 33, y), ink);
+  }
+}
+
+void _flowerPot(Canvas c, Size s) {
+  final ink = _ink(7);
+  final cx = s.width / 2;
+  final cen = Offset(cx, 640);
+  // gambo
+  final stem = Path()
+    ..moveTo(cx - 14, 800)
+    ..quadraticBezierTo(cx - 40, 1150, cx - 14, 1460)
+    ..lineTo(cx + 14, 1460)
+    ..quadraticBezierTo(cx - 10, 1150, cx + 14, 800)
+    ..close();
+  c.drawPath(stem, ink);
+  // foglie
+  c.drawPath(_petal(Offset(cx - 20, 1200), Offset(cx - 420, 1000), 110), ink);
+  c.drawLine(Offset(cx - 20, 1200), Offset(cx - 400, 1006), ink);
+  c.drawPath(_petal(Offset(cx + 10, 1320), Offset(cx + 430, 1120), 110), ink);
+  c.drawLine(Offset(cx + 10, 1320), Offset(cx + 410, 1126), ink);
+  // petali esterni e interni
+  for (var i = 0; i < 10; i++) {
+    final a = i * math.pi / 5;
+    c.drawPath(_roundPetal(_polar(cen, 120, a), _polar(cen, 420, a), 110), ink);
+  }
+  for (var i = 0; i < 10; i++) {
+    final a = i * math.pi / 5 + math.pi / 10;
+    c.drawPath(_petal(_polar(cen, 120, a), _polar(cen, 280, a), 55), ink);
+  }
+  c.drawCircle(cen, 130, ink);
+  for (var i = 0; i < 7; i++) {
+    final a = i * 2 * math.pi / 7;
+    c.drawCircle(_polar(cen, 70, a), 26, ink);
+  }
+  c.drawCircle(cen, 30, ink);
+  // vaso
+  final pot = Path()
+    ..moveTo(cx - 330, 1460)
+    ..lineTo(cx + 330, 1460)
+    ..lineTo(cx + 260, 1960)
+    ..lineTo(cx - 260, 1960)
+    ..close();
+  c.drawPath(pot, ink);
+  c.drawRect(Rect.fromLTRB(cx - 370, 1400, cx + 370, 1540), ink);
+  for (var i = 0; i < 4; i++) {
+    c.drawPath(_heart(Offset(cx - 180 + i * 120.0, 1720), 120), ink);
+  }
+}
+
+void _fish(Canvas c, Size s) {
+  final ink = _ink(7);
+  final cy = s.height / 2;
+  final body = Path()
+    ..moveTo(330, cy)
+    ..cubicTo(520, cy - 520, 1250, cy - 520, 1480, cy)
+    ..cubicTo(1250, cy + 520, 520, cy + 520, 330, cy)
+    ..close();
+  c.drawPath(body, ink);
+  // coda
+  final tail = Path()
+    ..moveTo(1460, cy)
+    ..lineTo(1880, cy - 330)
+    ..quadraticBezierTo(1780, cy, 1880, cy + 330)
+    ..close();
+  c.drawPath(tail, ink);
+  c.drawLine(Offset(1520, cy), Offset(1800, cy - 180), ink);
+  c.drawLine(Offset(1520, cy), Offset(1800, cy + 180), ink);
+  // pinne
+  final top = Path()
+    ..moveTo(700, cy - 370)
+    ..quadraticBezierTo(900, cy - 640, 1180, cy - 380);
+  c.drawPath(top, ink);
+  final bottom = Path()
+    ..moveTo(820, cy + 380)
+    ..quadraticBezierTo(950, cy + 560, 1100, cy + 370);
+  c.drawPath(bottom, ink);
+  c.drawPath(_petal(const Offset(760, 0) + Offset(0, cy + 60), Offset(980, cy + 190), 60), ink);
+  // occhio e bocca
+  c.drawCircle(Offset(520, cy - 90), 70, ink);
+  c.drawCircle(Offset(535, cy - 95), 28, ink);
+  c.drawLine(Offset(345, cy + 20), Offset(430, cy + 40), ink);
+  // branchia
+  final gill = Path()
+    ..moveTo(680, cy - 250)
+    ..quadraticBezierTo(780, cy, 680, cy + 250);
+  c.drawPath(gill, ink);
+  // squame
+  for (var row = -2; row <= 2; row++) {
+    for (var col = 0; col < 5; col++) {
+      final x = 830 + col * 120.0 + (row.isEven ? 0 : 60);
+      final y = cy + row * 110.0;
+      final rect = Rect.fromCircle(center: Offset(x, y), radius: 60);
+      c.drawArc(rect, -math.pi / 2, math.pi, false, ink);
+    }
+  }
+  // bolle e alghe
+  for (final b in [const Offset(240, 300), const Offset(180, 180), const Offset(260, 110)]) {
+    c.drawCircle(b, b.dy == 300 ? 50 : 32, ink);
+  }
+  for (var i = 0; i < 4; i++) {
+    final x = 1650.0 + i * 90;
+    c.drawPath(_petal(Offset(x, s.height - 30), Offset(x + 40, s.height - 420 + i * 40), 45), ink);
+  }
+  c.drawLine(Offset(0, s.height - 30), Offset(s.width, s.height - 30), ink);
+}
+
+void _house(Canvas c, Size s) {
+  final ink = _ink(7);
+  final ground = s.height - 220;
+  c.drawLine(Offset(0, ground), Offset(s.width, ground), ink);
+  // casa
+  c.drawRect(Rect.fromLTRB(500, 650, 1250, ground), ink);
+  final roof = Path()
+    ..moveTo(430, 660)
+    ..lineTo(875, 260)
+    ..lineTo(1320, 660)
+    ..close();
+  c.drawPath(roof, ink);
+  c.drawRect(Rect.fromLTRB(1060, 330, 1160, 520), ink);
+  c.drawRect(Rect.fromLTRB(780, 920, 970, ground), ink);
+  c.drawCircle(const Offset(940, 1080), 14, ink);
+  for (final x in [560.0, 1040.0]) {
+    final r = Rect.fromLTWH(x, 760, 150, 150);
+    c.drawRect(r, ink);
+    c.drawLine(r.topCenter, r.bottomCenter, ink);
+    c.drawLine(r.centerLeft, r.centerRight, ink);
+  }
+  c.drawCircle(const Offset(875, 500), 70, ink);
+  // sentiero
+  final path = Path()
+    ..moveTo(780, ground)
+    ..quadraticBezierTo(700, ground + 120, 560, s.height)
+    ..moveTo(970, ground)
+    ..quadraticBezierTo(1050, ground + 120, 1180, s.height);
+  c.drawPath(path, ink);
+  // albero
+  c.drawRect(Rect.fromLTRB(1560, 820, 1640, ground), ink);
+  for (final o in [const Offset(1600, 640), const Offset(1480, 760), const Offset(1720, 760), const Offset(1600, 860)]) {
+    c.drawCircle(o, 150, ink);
+  }
+  // sole
+  const sun = Offset(250, 250);
+  c.drawCircle(sun, 110, ink);
+  for (var i = 0; i < 12; i++) {
+    final a = i * math.pi / 6;
+    final p = Path()
+      ..moveTo(_polar(sun, 135, a - 0.12).dx, _polar(sun, 135, a - 0.12).dy)
+      ..lineTo(_polar(sun, 210, a).dx, _polar(sun, 210, a).dy)
+      ..lineTo(_polar(sun, 135, a + 0.12).dx, _polar(sun, 135, a + 0.12).dy)
+      ..close();
+    c.drawPath(p, ink);
+  }
+  // nuvola
+  for (final o in [const Offset(1500, 200), const Offset(1610, 160), const Offset(1720, 210), const Offset(1610, 250)]) {
+    c.drawCircle(o, 85, ink);
+  }
+  // fiori sul prato
+  for (var i = 0; i < 6; i++) {
+    final f = Offset(140.0 + i * 60 + (i.isEven ? 0 : 20), ground + 110);
+    c.drawCircle(f, 16, ink);
+    for (var k = 0; k < 5; k++) {
+      c.drawCircle(_polar(f, 32, k * 2 * math.pi / 5), 16, ink);
+    }
+  }
+}
+
+void _landscape(Canvas c, Size s) {
+  final ink = _ink(7);
+  final w = s.width, h = s.height;
+  final m1 = Path()
+    ..moveTo(0, 850)
+    ..lineTo(420, 360)
+    ..lineTo(700, 640)
+    ..lineTo(1000, 250)
+    ..lineTo(1420, 760)
+    ..lineTo(1700, 430)
+    ..lineTo(w, 800);
+  c.drawPath(m1, ink);
+  // neve sulle cime
+  final snow = Path()
+    ..moveTo(330, 465)
+    ..lineTo(420, 360)
+    ..lineTo(510, 450)
+    ..lineTo(460, 430)
+    ..lineTo(420, 470)
+    ..lineTo(380, 440)
+    ..close()
+    ..moveTo(900, 372)
+    ..lineTo(1000, 250)
+    ..lineTo(1100, 372)
+    ..lineTo(1040, 350)
+    ..lineTo(1000, 390)
+    ..lineTo(960, 350)
+    ..close();
+  c.drawPath(snow, ink);
+  // lago e colline
+  c.drawOval(Rect.fromLTRB(300, 980, 1250, 1220), ink);
+  final hill = Path()
+    ..moveTo(0, 940)
+    ..quadraticBezierTo(500, 820, 1000, 930)
+    ..quadraticBezierTo(1500, 1030, w, 900);
+  c.drawPath(hill, ink);
+  c.drawLine(Offset(0, 1300), Offset(w, 1300), ink);
+  // sole
+  c.drawCircle(const Offset(1650, 220), 120, ink);
+  // alberi
+  for (var i = 0; i < 5; i++) {
+    final x = 1380.0 + i * 120;
+    final y = 1150.0 + (i.isEven ? 0 : 40);
+    final t = Path()
+      ..moveTo(x, y - 300)
+      ..lineTo(x + 90, y - 40)
+      ..lineTo(x - 90, y - 40)
+      ..close();
+    c.drawPath(t, ink);
+    c.drawRect(Rect.fromLTRB(x - 18, y - 40, x + 18, y + 60), ink);
+  }
+  // uccelli
+  for (final b in [const Offset(600, 200), const Offset(720, 160), const Offset(680, 260)]) {
+    final p = Path()
+      ..moveTo(b.dx - 40, b.dy)
+      ..quadraticBezierTo(b.dx - 20, b.dy - 25, b.dx, b.dy)
+      ..quadraticBezierTo(b.dx + 20, b.dy - 25, b.dx + 40, b.dy);
+    c.drawPath(p, ink);
+  }
+  // barchetta
+  final boat = Path()
+    ..moveTo(650, 1080)
+    ..lineTo(900, 1080)
+    ..lineTo(850, 1140)
+    ..lineTo(700, 1140)
+    ..close()
+    ..moveTo(780, 1080)
+    ..lineTo(780, 930)
+    ..lineTo(880, 1060)
+    ..close();
+  c.drawPath(boat, ink);
+  c.drawLine(Offset(0, h - 40), Offset(w, h - 40), ink);
+}
+
+void _stainedGlass(Canvas c, Size s) {
+  final ink = _ink(9);
+  final rnd = math.Random(7);
+  final rect = Rect.fromLTWH(40, 40, s.width - 80, s.height - 80);
+  c.drawRect(rect, ink);
+  c.save();
+  c.clipRect(rect);
+  for (var i = 0; i < 16; i++) {
+    final a = Offset(rect.left + rnd.nextDouble() * rect.width, rect.top);
+    final b = Offset(rect.left + rnd.nextDouble() * rect.width, rect.bottom);
+    final p1 = Offset(rect.left, rect.top + rnd.nextDouble() * rect.height);
+    final p2 = Offset(rect.right, rect.top + rnd.nextDouble() * rect.height);
+    c.drawLine(i.isEven ? a : p1, i.isEven ? b : p2, ink);
+  }
+  for (var i = 0; i < 6; i++) {
+    c.drawCircle(
+        Offset(rect.left + rnd.nextDouble() * rect.width, rect.top + rnd.nextDouble() * rect.height),
+        80 + rnd.nextDouble() * 200,
+        ink);
+  }
+  c.restore();
+}
+
+void _hearts(Canvas c, Size s) {
+  final ink = _ink(6);
+  _frame(c, s, 6);
+  const cols = 4, rows = 4;
+  final cw = s.width / cols, ch = s.height / rows;
+  for (var r = 0; r < rows; r++) {
+    for (var k = 0; k < cols; k++) {
+      final cen = Offset(cw * (k + 0.5), ch * (r + 0.55));
+      c.drawPath(_heart(cen, cw * 0.9), ink);
+      c.drawPath(_heart(cen.translate(0, -cw * 0.02), cw * 0.55), ink);
+      if ((r + k).isEven) {
+        c.drawPath(_heart(cen.translate(0, -cw * 0.04), cw * 0.25), ink);
+      } else {
+        c.drawCircle(cen.translate(0, -cw * 0.05), cw * 0.06, ink);
+      }
+    }
+  }
+}
+
+void _hexagons(Canvas c, Size s) {
+  final ink = _ink(6);
+  const r = 150.0;
+  final w = math.sqrt(3) * r;
+  for (var row = -1; row < s.height / (1.5 * r) + 1; row++) {
+    for (var col = -1; col < s.width / w + 1; col++) {
+      final cen = Offset(col * w + (row.isOdd ? w / 2 : 0), row * 1.5 * r);
+      c.drawPath(_polygon(cen, r, 6, math.pi / 6), ink);
+      if ((row + col) % 3 == 0) {
+        c.drawPath(_star(cen, r * 0.7, r * 0.35, 6, -math.pi / 2), ink);
+      } else if ((row + col) % 3 == 1) {
+        c.drawCircle(cen, r * 0.5, ink);
+        c.drawPath(_polygon(cen, r * 0.5, 3, -math.pi / 2), ink);
+      } else {
+        c.drawPath(_polygon(cen, r * 0.6, 6, 0), ink);
+      }
+    }
+  }
+}
+
+void _starsMoons(Canvas c, Size s) {
+  final ink = _ink(6);
+  _frame(c, s, 6);
+  final rnd = math.Random(3);
+  // luna grande
+  final moon = Path()
+    ..addOval(Rect.fromCircle(center: const Offset(520, 560), radius: 330));
+  final cut = Path()..addOval(Rect.fromCircle(center: const Offset(680, 470), radius: 300));
+  c.drawPath(Path.combine(PathOperation.difference, moon, cut), ink);
+  // stelle
+  final placed = <Offset>[];
+  var tries = 0;
+  while (placed.length < 22 && tries < 2000) {
+    tries++;
+    final p = Offset(120 + rnd.nextDouble() * (s.width - 240), 120 + rnd.nextDouble() * (s.height - 240));
+    final rr = 50 + rnd.nextDouble() * 70;
+    if ((p - const Offset(520, 560)).distance < 420) continue;
+    if (placed.any((q) => (q - p).distance < 220)) continue;
+    placed.add(p);
+    c.drawPath(_star(p, rr, rr * 0.45, 5, -math.pi / 2), ink);
+    if (rr > 90) c.drawCircle(p, rr * 0.2, ink);
+  }
+  // nuvolette
+  for (final o in [const Offset(1500, 1150), const Offset(1300, 1200)]) {
+    for (var k = 0; k < 3; k++) {
+      c.drawCircle(o + Offset(k * 70.0, (k == 1 ? -40 : 0)), 70, ink);
+    }
+  }
+}

@@ -1,0 +1,11 @@
+.dart_tool/
+build/
+dist/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+*.iml
+.idea/
+.DS_Store
+ios/Pods/
+macos/Pods/

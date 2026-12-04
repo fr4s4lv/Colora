@@ -1,0 +1,57 @@
+name: Colora per Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Crea il progetto Windows
+        run: flutter create --platforms=windows --org it.colora --project-name colora .
+
+      - name: Pacchetti
+        run: flutter pub get
+
+      - name: Compila
+        run: flutter build windows --release
+
+      - name: Aggiungi le librerie Visual C++ (per PC che non le hanno)
+        shell: pwsh
+        run: |
+          $rel = "build/windows/x64/runner/Release"
+          foreach ($d in "msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll") {
+            Copy-Item "$env:WINDIR\System32\$d" $rel -ErrorAction SilentlyContinue
+          }
+
+      - name: Versione portatile
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse build/windows/x64/runner/Release dist/Colora
+          New-Item dist/Colora/portable -ItemType File | Out-Null
+          Compress-Archive -Path dist/Colora -DestinationPath dist/Colora-portatile.zip
+          Remove-Item -Recurse dist/Colora
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc windows_installer\colora.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Colora-Windows
+          path: |
+            dist/Colora-Setup.exe
+            dist/Colora-portatile.zip
