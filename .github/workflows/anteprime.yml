@@ -1,0 +1,40 @@
+name: Anteprime dell'interfaccia
+
+on:
+  push:
+    branches: [main]
+    paths: ['lib/**', 'test/**', 'pubspec.yaml', '.github/workflows/anteprime.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Genera le anteprime
+        run: |
+          flutter test test/anteprime_test.dart > test.txt 2>&1 || true
+          cat test.txt
+          grep -nE "Error|Exception|EXCEPTION|Expected|failed" test.txt | head -12 | while IFS= read -r l; do echo "::warning::${l//%/%25}"; done
+          ls -la anteprime || true
+      - name: Pubblica sul ramo «anteprime»
+        run: |
+          [ -d anteprime ] || exit 0
+          cp test.txt anteprime/log.txt
+          mkdir -p /tmp/out && cp anteprime/* /tmp/out/
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git checkout --orphan anteprime
+          git rm -rf --cached . > /dev/null
+          rm -rf anteprime && mkdir anteprime && cp /tmp/out/* anteprime/
+          git add -f anteprime
+          git commit -m "Anteprime di $GITHUB_SHA"
+          git push -f origin anteprime

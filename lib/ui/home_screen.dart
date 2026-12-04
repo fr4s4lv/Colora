@@ -14,6 +14,8 @@ import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'editor_screen.dart';
 import 'import_flow.dart';
+import 'theme.dart';
+import 'tool_glyphs.dart';
 
 class HomeScreen extends StatefulWidget {
   final AppServices app;
@@ -27,8 +29,14 @@ class _HomeScreenState extends State<HomeScreen> {
   AppServices get app => widget.app;
 
   Future<void> _openDoc(CanvasDocument doc, {EditorTool? tool}) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => EditorScreen(app: app, doc: doc, initialTool: tool),
+    await Navigator.of(context).push(PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 280),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (_, __, ___) => EditorScreen(app: app, doc: doc, initialTool: tool),
+      transitionsBuilder: (_, anim, __, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
+        child: child,
+      ),
     ));
     if (doc.dirty) await app.store.save(doc);
     doc.disposeAll();
@@ -71,49 +79,72 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _coloringPages() async {
     final page = await showDialog<ColoringPage>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Disegni da colorare'),
-        content: SizedBox(
-          width: 640,
-          height: 520,
-          child: GridView.builder(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 180,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.85,
-            ),
-            itemCount: kColoringPages.length,
-            itemBuilder: (ctx, i) {
-              final p = kColoringPages[i];
-              return InkWell(
-                onTap: () => Navigator.pop(ctx, p),
-                borderRadius: BorderRadius.circular(12),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border.all(color: Colors.black12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        padding: const EdgeInsets.all(6),
-                        child: AspectRatio(
-                          aspectRatio: p.width / p.height,
-                          child: CustomPaint(painter: _PagePreview(p)),
-                        ),
-                      ),
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900, maxHeight: 700),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const Expanded(
+                    child: Text('Disegni da colorare',
+                        style: TextStyle(color: Studio.text, fontSize: 20, fontWeight: FontWeight.w700)),
+                  ),
+                  StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', onPressed: () => Navigator.pop(ctx)),
+                ]),
+                const SizedBox(height: 4),
+                const Text('Si aprono in modalità guidata: il colore resta dentro i contorni.',
+                    style: TextStyle(color: Studio.textDim, fontSize: 13)),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: GridView.builder(
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 200,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 14,
+                      childAspectRatio: 0.82,
                     ),
-                    const SizedBox(height: 4),
-                    Text(p.name, style: const TextStyle(fontSize: 12)),
-                  ],
+                    itemCount: kColoringPages.length,
+                    itemBuilder: (ctx, i) {
+                      final p = kColoringPages[i];
+                      return _HoverCard(
+                        onTap: () => Navigator.pop(ctx, p),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Container(
+                                margin: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                padding: const EdgeInsets.all(8),
+                                child: Center(
+                                  child: AspectRatio(
+                                    aspectRatio: p.width / p.height,
+                                    child: CustomPaint(painter: _PagePreview(p)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                              child: Text(p.name, style: Studio.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              );
-            },
+              ],
+            ),
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Chiudi'))],
       ),
     );
     if (page == null || !mounted) return;
@@ -123,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openMeta(ArtworkMeta m) async {
     try {
-      final doc = await withBusy(context, app.store.open(m, app.textures), message: 'Apro il disegno…');
+      final doc = await withBusy(context, app.store.open(m, app.textures), message: 'Apertura…');
       if (mounted) await _openDoc(doc);
     } catch (e) {
       if (mounted) showMessage(context, 'Impossibile aprire il disegno: $e');
@@ -136,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
         await _openMeta(m);
         break;
       case 'rename':
-        final n = await askText(context, title: 'Rinomina', initial: m.name);
+        final n = await askText(context, title: 'Rinomina disegno', initial: m.name);
         if (n != null && n.isNotEmpty) await app.store.rename(m, n);
         break;
       case 'duplicate':
@@ -153,15 +184,15 @@ class _HomeScreenState extends State<HomeScreen> {
           await Share.shareXFiles([XFile(f.path, mimeType: 'image/png')], sharePositionOrigin: origin);
         } else {
           final path = await FilePicker.platform.saveFile(
-              dialogTitle: 'Salva immagine', fileName: name, type: FileType.custom, allowedExtensions: ['png']);
+              dialogTitle: 'Esporta immagine', fileName: name, type: FileType.custom, allowedExtensions: ['png']);
           if (path != null) {
             await File(path.toLowerCase().endsWith('.png') ? path : '$path.png').writeAsBytes(bytes, flush: true);
-            if (mounted) showMessage(context, 'Immagine salvata.');
+            if (mounted) showMessage(context, 'Immagine esportata');
           }
         }
         break;
       case 'delete':
-        if (await confirm(context, 'Eliminare «${m.name}»?', 'L\'operazione non si può annullare.',
+        if (await confirm(context, 'Eliminare «${m.name}»?', 'Il disegno verrà eliminato definitivamente.',
             ok: 'Elimina')) {
           await app.store.delete(m.id);
         }
@@ -171,106 +202,229 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final mobile = Platform.isIOS || Platform.isAndroid;
     final actions = <_Action>[
-      _Action(Icons.note_add_outlined, 'Nuovo foglio', 'Disegna liberamente su carta, tela e altro', () => _new()),
-      _Action(Icons.auto_awesome_mosaic_outlined, 'Disegni da colorare', 'Mandala, animali, paesaggi…',
-          _coloringPages),
+      _Action('Nuovo foglio', 'Carta, tela, lavagna e altro', const [Color(0xFF3C3A44), Color(0xFF26252B)],
+          _ActionArt.sheet, () => _new()),
+      _Action('Disegni da colorare', 'Mandala, animali, paesaggi', const [Color(0xFF41364A), Color(0xFF28222E)],
+          _ActionArt.mandala, _coloringPages),
       if (mobile)
-        _Action(Icons.photo_library_outlined, 'Dalle Foto', 'Un\'immagine dalla libreria',
-            () => _import(() => importFromFile(context, app, photos: true))),
-      _Action(Icons.folder_open_outlined, mobile ? 'Da File' : 'Apri immagine o PDF',
-          'PNG, JPEG, PDF… anche scaricati dal web', () => _import(() => importFromFile(context, app))),
-      _Action(Icons.public, 'Da internet', 'Incolla l\'indirizzo di un disegno o PDF',
-          () => _import(() => importFromUrl(context, app))),
-      _Action(Icons.cyclone, 'Spirografo', 'Ruote e anelli dentati del set originale',
-          () => _new(tool: EditorTool.spiro)),
+        _Action('Dalle Foto', 'Un\'immagine della libreria', const [Color(0xFF2F4048), Color(0xFF1F2A2F)],
+            _ActionArt.photo, () => _import(() => importFromFile(context, app, photos: true))),
+      _Action(mobile ? 'Dai File' : 'Immagine o PDF', 'PNG, JPEG, HEIC, PDF', const [Color(0xFF2E4136), Color(0xFF1E2A23)],
+          _ActionArt.file, () => _import(() => importFromFile(context, app))),
+      _Action('Da internet', 'Indirizzo di un disegno o PDF', const [Color(0xFF2B3A52), Color(0xFF1C2535)],
+          _ActionArt.web, () => _import(() => importFromUrl(context, app))),
+      _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
+          _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
     ];
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Colora', style: TextStyle(fontWeight: FontWeight.w700)),
-        actions: [
-          IconButton(
-            tooltip: 'Impostazioni',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => showSettingsDialog(context, app.settings),
+      backgroundColor: Studio.bgDeep,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(-0.7, -1.1),
+            radius: 1.6,
+            colors: [Color(0xFF3A2E2A), Color(0xFF1B1A1E)],
           ),
-        ],
-      ),
-      body: ListenableBuilder(
-        listenable: app.store,
-        builder: (context, _) {
-          final items = app.store.items;
-          return CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 260,
-                    mainAxisExtent: 92,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (ctx, i) => _ActionCard(action: actions[i]),
-                    childCount: actions.length,
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Text('Le mie opere', style: Theme.of(context).textTheme.titleLarge),
-                ),
-              ),
-              if (items.isEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Text(
-                      'Qui compariranno i disegni. Si salvano da soli mentre si lavora.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: cs.onSurfaceVariant),
-                    ),
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 220,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.8,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (ctx, i) => _ArtCard(
-                        meta: items[i],
-                        thumb: app.store.thumbFile(items[i].id),
-                        onOpen: () => _openMeta(items[i]),
-                        onAction: (a, origin) => _metaAction(items[i], a, origin),
+        ),
+        child: SafeArea(
+          child: ListenableBuilder(
+            listenable: app.store,
+            builder: (context, _) {
+              final items = app.store.items;
+              return CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(28, 26, 16, 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: ToolGlyphView(glyph: ToolGlyph.brush, color: Studio.accent, size: 48),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ShaderMask(
+                                  shaderCallback: (r) => const LinearGradient(
+                                    colors: [Color(0xFFFFB26B), Color(0xFFFF6F61), Color(0xFFC86BFF)],
+                                  ).createShader(r),
+                                  child: const Text(
+                                    'Colora',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 34,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.5,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                                const Text('Disegna, colora e crea spirografie',
+                                    style: TextStyle(color: Studio.textDim, fontSize: 14)),
+                              ],
+                            ),
+                          ),
+                          StudioIconButton(
+                            icon: Icons.tune_rounded,
+                            tooltip: 'Impostazioni',
+                            onPressed: () => showSettingsDialog(context, app.settings),
+                          ),
+                        ],
                       ),
-                      childCount: items.length,
                     ),
                   ),
-                ),
-            ],
-          );
-        },
+                  const SliverToBoxAdapter(child: _SectionTitle('Inizia')),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    sliver: SliverGrid(
+                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 230,
+                        mainAxisExtent: 176,
+                        mainAxisSpacing: 14,
+                        crossAxisSpacing: 14,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (ctx, i) => _ActionCard(action: actions[i]),
+                        childCount: actions.length,
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: _SectionTitle('Le mie opere', trailing: items.isEmpty ? null : '${items.length}'),
+                  ),
+                  if (items.isEmpty)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(28, 8, 28, 40),
+                        child: Text(
+                          'I disegni compaiono qui e si salvano automaticamente.',
+                          style: TextStyle(color: Studio.textFaint, fontSize: 14),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                      sliver: SliverGrid(
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 240,
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 16,
+                          childAspectRatio: 0.82,
+                        ),
+                        delegate: SliverChildBuilderDelegate(
+                          (ctx, i) => _ArtCard(
+                            meta: items[i],
+                            thumb: app.store.thumbFile(items[i].id),
+                            onOpen: () => _openMeta(items[i]),
+                            onAction: (a, origin) => _metaAction(items[i], a, origin),
+                          ),
+                          childCount: items.length,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
 }
 
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  final String? trailing;
+  const _SectionTitle(this.text, {this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 22, 28, 12),
+      child: Row(children: [
+        Text(text, style: const TextStyle(color: Studio.text, fontSize: 18, fontWeight: FontWeight.w700)),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(10)),
+            child: Text(trailing!, style: const TextStyle(color: Studio.textDim, fontSize: 12)),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Scheda con leggero sollevamento al passaggio del puntatore.
+class _HoverCard extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+  final List<Color>? gradient;
+  const _HoverCard({required this.child, required this.onTap, this.gradient});
+
+  @override
+  State<_HoverCard> createState() => _HoverCardState();
+}
+
+class _HoverCardState extends State<_HoverCard> {
+  bool hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => hover = true),
+      onExit: (_) => setState(() => hover = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          transform: Matrix4.translationValues(0, hover ? -3 : 0, 0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            color: widget.gradient == null ? Studio.panelSolid : null,
+            gradient: widget.gradient == null
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: widget.gradient!,
+                  ),
+            border: Border.all(color: hover ? const Color(0x40FFFFFF) : Studio.line),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0x66000000),
+                blurRadius: hover ? 22 : 12,
+                offset: Offset(0, hover ? 10 : 5),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+enum _ActionArt { sheet, mandala, photo, file, web, spiro }
+
 class _Action {
-  final IconData icon;
   final String title;
   final String subtitle;
+  final List<Color> gradient;
+  final _ActionArt art;
   final VoidCallback onTap;
-  _Action(this.icon, this.title, this.subtitle, this.onTap);
+  _Action(this.title, this.subtitle, this.gradient, this.art, this.onTap);
 }
 
 class _ActionCard extends StatelessWidget {
@@ -279,40 +433,148 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 0,
-      color: cs.secondaryContainer,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: action.onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Icon(action.icon, size: 32, color: cs.onSecondaryContainer),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(action.title,
-                        style: TextStyle(fontWeight: FontWeight.w600, color: cs.onSecondaryContainer)),
-                    const SizedBox(height: 2),
-                    Text(action.subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: cs.onSecondaryContainer.withAlpha(190))),
-                  ],
-                ),
-              ),
-            ],
-          ),
+    return _HoverCard(
+      onTap: action.onTap,
+      gradient: action.gradient,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: CustomPaint(size: Size.infinite, painter: _ActionArtPainter(action.art))),
+            const SizedBox(height: 10),
+            Text(action.title, style: const TextStyle(color: Studio.text, fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(action.subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Studio.textDim, fontSize: 12.5)),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Piccole illustrazioni delle schede "Inizia".
+class _ActionArtPainter extends CustomPainter {
+  final _ActionArt art;
+  _ActionArtPainter(this.art);
+
+  void _sheet(Canvas c, Rect r, {double angle = 0, Color color = Studio.paper}) {
+    c.save();
+    c.translate(r.center.dx, r.center.dy);
+    c.rotate(angle);
+    final rr = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: r.width, height: r.height),
+        const Radius.circular(4));
+    c.drawRRect(rr.shift(const Offset(0, 4)), Paint()
+      ..color = const Color(0x66000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    c.drawRRect(rr, Paint()..color = color);
+    c.restore();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = size.height;
+    final cx = size.width / 2;
+    switch (art) {
+      case _ActionArt.sheet:
+        _sheet(canvas, Rect.fromCenter(center: Offset(cx - 10, h / 2), width: h * 0.72, height: h * 0.92), angle: -0.06);
+        final wave = Path()..moveTo(cx - h * 0.3, h * 0.62);
+        wave.cubicTo(cx - h * 0.15, h * 0.35, cx, h * 0.8, cx + h * 0.1, h * 0.45);
+        canvas.drawPath(
+            wave,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3
+              ..strokeCap = StrokeCap.round
+              ..color = const Color(0xFFE5533D));
+        ToolGlyphPainter(ToolGlyph.pencil, const Color(0xFFE5533D))
+            .paint(_shifted(canvas, Offset(cx + h * 0.05, h * 0.05)), Size.square(h * 0.9));
+        canvas.restore();
+        break;
+      case _ActionArt.mandala:
+        _sheet(canvas, Rect.fromCenter(center: Offset(cx, h / 2), width: h * 0.95, height: h * 0.95), color: Colors.white);
+        canvas.save();
+        final s = h * 0.85 / 2048;
+        canvas.translate(cx - 1024 * s, h / 2 - 1024 * s);
+        canvas.scale(s);
+        kColoringPages.first.draw(canvas, const Size(2048, 2048));
+        canvas.restore();
+        // un po' di colore
+        canvas.drawCircle(Offset(cx, h / 2), h * 0.05, Paint()..color = const Color(0xCCFFB300));
+        break;
+      case _ActionArt.photo:
+        _sheet(canvas, Rect.fromCenter(center: Offset(cx, h / 2), width: h * 1.1, height: h * 0.8), color: Colors.white);
+        final inner = Rect.fromCenter(center: Offset(cx, h / 2 - 4), width: h * 0.98, height: h * 0.6);
+        canvas.drawRect(inner, Paint()..color = const Color(0xFF8EC5FF));
+        canvas.drawCircle(inner.topRight + Offset(-h * 0.18, h * 0.14), h * 0.07, Paint()..color = const Color(0xFFFFE082));
+        final hills = Path()
+          ..moveTo(inner.left, inner.bottom)
+          ..lineTo(inner.left + inner.width * 0.35, inner.top + inner.height * 0.4)
+          ..lineTo(inner.left + inner.width * 0.6, inner.bottom - inner.height * 0.2)
+          ..lineTo(inner.left + inner.width * 0.75, inner.top + inner.height * 0.55)
+          ..lineTo(inner.right, inner.bottom)
+          ..close();
+        canvas.drawPath(hills, Paint()..color = const Color(0xFF4CAF50));
+        break;
+      case _ActionArt.file:
+        _sheet(canvas, Rect.fromCenter(center: Offset(cx + 12, h / 2 - 4), width: h * 0.66, height: h * 0.86),
+            angle: 0.08, color: const Color(0xFFE8E2D8));
+        _sheet(canvas, Rect.fromCenter(center: Offset(cx - 6, h / 2 + 2), width: h * 0.66, height: h * 0.86));
+        final tag = RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(cx - 6, h * 0.72), width: h * 0.42, height: h * 0.2),
+            const Radius.circular(5));
+        canvas.drawRRect(tag, Paint()..color = const Color(0xFFE53935));
+        _text(canvas, 'PDF', Offset(cx - 6, h * 0.72), h * 0.12, Colors.white);
+        for (var i = 0; i < 3; i++) {
+          canvas.drawLine(Offset(cx - h * 0.22, h * (0.22 + i * 0.1)), Offset(cx + h * 0.14, h * (0.22 + i * 0.1)),
+              Paint()
+                ..color = const Color(0x33000000)
+                ..strokeWidth = 3);
+        }
+        break;
+      case _ActionArt.web:
+        final r = h * 0.42;
+        final cen = Offset(cx, h / 2);
+        canvas.drawCircle(cen, r, Paint()..shader = const RadialGradient(
+          center: Alignment(-0.3, -0.4),
+          colors: [Color(0xFF7FC4FF), Color(0xFF2F6FD6)],
+        ).createShader(Rect.fromCircle(center: cen, radius: r)));
+        final grid = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = const Color(0x99FFFFFF);
+        canvas.drawOval(Rect.fromCenter(center: cen, width: r * 0.9, height: r * 2), grid);
+        canvas.drawLine(cen - Offset(r, 0), cen + Offset(r, 0), grid);
+        canvas.drawLine(cen - Offset(0, r), cen + Offset(0, r), grid);
+        canvas.drawOval(Rect.fromCenter(center: cen, width: r * 2, height: r * 0.9), grid);
+        break;
+      case _ActionArt.spiro:
+        ToolGlyphPainter(ToolGlyph.spiro, const Color(0xFFFFB074))
+            .paint(_shifted(canvas, Offset(cx - h / 2, 0)), Size.square(h));
+        canvas.restore();
+        break;
+    }
+  }
+
+  Canvas _shifted(Canvas c, Offset o) {
+    c.save();
+    c.translate(o.dx, o.dy);
+    return c;
+  }
+
+  void _text(Canvas c, String s, Offset center, double size, Color color) {
+    final tp = TextPainter(
+      text: TextSpan(text: s, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w800)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(c, center - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _ActionArtPainter old) => old.art != art;
 }
 
 class _ArtCard extends StatelessWidget {
@@ -322,53 +584,84 @@ class _ArtCard extends StatelessWidget {
   final void Function(String action, Rect? origin) onAction;
   const _ArtCard({required this.meta, required this.thumb, required this.onOpen, required this.onAction});
 
+  PopupMenuItem<String> _item(String v, IconData icon, String text, {Color? color}) => PopupMenuItem(
+        value: v,
+        height: 40,
+        child: Row(children: [
+          Icon(icon, size: 18, color: color ?? Studio.textDim),
+          const SizedBox(width: 12),
+          Text(text, style: Studio.body.copyWith(color: color)),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onOpen,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Container(
-                color: const Color(0xFFEDEAE6),
-                padding: const EdgeInsets.all(6),
+    return _HoverCard(
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Container(
+              color: const Color(0xFF2B2A30),
+              padding: const EdgeInsets.all(12),
+              child: Center(
                 child: thumb.existsSync()
-                    ? Image.file(thumb,
-                        key: ValueKey('${meta.id}-${meta.modified.millisecondsSinceEpoch}'),
-                        fit: BoxFit.contain,
-                        gaplessPlayback: true)
-                    : const Icon(Icons.image_outlined, size: 48),
+                    ? DecoratedBox(
+                        decoration: const BoxDecoration(
+                          boxShadow: [BoxShadow(color: Color(0x80000000), blurRadius: 10, offset: Offset(0, 4))],
+                        ),
+                        child: Image.file(
+                          thumb,
+                          key: ValueKey('${meta.id}-${meta.modified.millisecondsSinceEpoch}'),
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                        ),
+                      )
+                    : const Icon(Icons.image_outlined, size: 40, color: Studio.textFaint),
               ),
             ),
-            Row(
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 2, 8),
+            child: Row(
               children: [
-                const SizedBox(width: 10),
                 Expanded(
-                  child: Text(meta.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(meta.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Studio.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text(dataBreve(meta.modified), style: const TextStyle(color: Studio.textFaint, fontSize: 11.5)),
+                    ],
+                  ),
                 ),
                 Builder(builder: (bctx) {
                   return PopupMenuButton<String>(
+                    tooltip: 'Azioni',
+                    icon: const Icon(Icons.more_horiz_rounded, color: Studio.textDim),
                     onSelected: (a) {
                       final box = bctx.findRenderObject() as RenderBox?;
                       final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
                       onAction(a, origin);
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'open', child: Text('Apri')),
-                      PopupMenuItem(value: 'rename', child: Text('Rinomina')),
-                      PopupMenuItem(value: 'duplicate', child: Text('Duplica')),
-                      PopupMenuItem(value: 'export', child: Text('Esporta immagine')),
-                      PopupMenuItem(value: 'delete', child: Text('Elimina')),
+                    itemBuilder: (_) => [
+                      _item('open', Icons.open_in_new_rounded, 'Apri'),
+                      _item('rename', Icons.drive_file_rename_outline_rounded, 'Rinomina'),
+                      _item('duplicate', Icons.copy_rounded, 'Duplica'),
+                      _item('export', Icons.ios_share_rounded, 'Esporta immagine'),
+                      const PopupMenuDivider(),
+                      _item('delete', Icons.delete_outline_rounded, 'Elimina', color: const Color(0xFFFF6B6B)),
                     ],
                   );
                 }),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

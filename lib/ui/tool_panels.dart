@@ -8,21 +8,36 @@ import '../engine/stroke.dart';
 import '../engine/textures.dart';
 import 'color_picker.dart';
 import 'editor_controller.dart';
+import 'theme.dart';
+import 'tool_glyphs.dart';
 
-/// Barra degli strumenti (verticale su tablet/computer, orizzontale su telefono).
-class ToolRail extends StatelessWidget {
+ToolGlyph glyphFor(BrushCategory c) => switch (c) {
+      BrushCategory.pencils => ToolGlyph.pencil,
+      BrushCategory.pens => ToolGlyph.pen,
+      BrushCategory.markers => ToolGlyph.marker,
+      BrushCategory.brushes => ToolGlyph.brush,
+      BrushCategory.effects => ToolGlyph.spray,
+      BrushCategory.erasers => ToolGlyph.eraser,
+    };
+
+// ---------------------------------------------------------------------------
+// Dock degli strumenti
+
+class ToolDock extends StatelessWidget {
   final EditorController ctrl;
   final bool vertical;
   final void Function(BrushCategory cat) onCategory;
   final VoidCallback onFill;
+  final VoidCallback onPicker;
   final VoidCallback onSpiro;
 
-  const ToolRail({
+  const ToolDock({
     super.key,
     required this.ctrl,
     required this.vertical,
     required this.onCategory,
     required this.onFill,
+    required this.onPicker,
     required this.onSpiro,
   });
 
@@ -30,81 +45,104 @@ class ToolRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = <Widget>[
       for (final cat in BrushCategory.values)
-        _RailButton(
-          icon: cat.icon,
-          label: cat.label,
+        _DockTool(
+          glyph: glyphFor(cat),
+          color: cat == BrushCategory.erasers ? const Color(0xFFF3F1EC) : ctrl.color,
+          tooltip: '${cat.label} · ${(ctrl.lastOfCategory[cat] ?? brushesOf(cat).first).name}',
           selected: ctrl.tool == EditorTool.brush && ctrl.brush.category == cat,
+          vertical: vertical,
           onTap: () => onCategory(cat),
         ),
-      _RailButton(
-        icon: Icons.format_color_fill,
-        label: 'Secchiello',
+      _divider(),
+      _DockTool(
+        glyph: ToolGlyph.bucket,
+        color: ctrl.color,
+        tooltip: 'Secchiello',
         selected: ctrl.tool == EditorTool.fill,
+        vertical: vertical,
         onTap: onFill,
       ),
-      _RailButton(
-        icon: Icons.colorize,
-        label: 'Contagocce',
+      _DockTool(
+        glyph: ToolGlyph.picker,
+        color: ctrl.color,
+        tooltip: 'Contagocce',
         selected: ctrl.tool == EditorTool.picker,
-        onTap: () => ctrl.selectTool(EditorTool.picker),
+        vertical: vertical,
+        onTap: onPicker,
       ),
-      _RailButton(
-        icon: Icons.cyclone,
-        label: 'Spirografo',
+      _DockTool(
+        glyph: ToolGlyph.spiro,
+        color: ctrl.color,
+        tooltip: 'Spirografo',
         selected: ctrl.tool == EditorTool.spiro,
+        vertical: vertical,
         onTap: onSpiro,
       ),
     ];
-    final bg = Theme.of(context).colorScheme.surfaceContainerHighest;
     if (vertical) {
-      return Container(
-        width: 84,
-        color: bg,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(children: items),
-        ),
+      return StudioPanel(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+        radius: 22,
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: items)),
       );
     }
-    return Container(
-      height: 66,
-      color: bg,
-      child: ListView(scrollDirection: Axis.horizontal, children: items),
+    return StudioPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      radius: 22,
+      child: SizedBox(
+        height: 60,
+        child: ListView(scrollDirection: Axis.horizontal, children: items),
+      ),
     );
   }
+
+  Widget _divider() => vertical
+      ? Container(width: 34, height: 1, margin: const EdgeInsets.symmetric(vertical: 6), color: Studio.line)
+      : Container(width: 1, height: 34, margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 13), color: Studio.line);
 }
 
-class _RailButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
+class _DockTool extends StatelessWidget {
+  final ToolGlyph glyph;
+  final Color color;
+  final String tooltip;
   final bool selected;
+  final bool vertical;
   final VoidCallback onTap;
-  const _RailButton({required this.icon, required this.label, required this.selected, required this.onTap});
+  const _DockTool({
+    required this.glyph,
+    required this.color,
+    required this.tooltip,
+    required this.selected,
+    required this.vertical,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: 76,
-        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? cs.primaryContainer : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: selected ? cs.onPrimaryContainer : cs.onSurfaceVariant),
-            const SizedBox(height: 2),
-            Text(label,
-                style: TextStyle(fontSize: 11, color: selected ? cs.onPrimaryContainer : cs.onSurfaceVariant),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
-          ],
+    final shift = selected ? (vertical ? const Offset(5, 0) : const Offset(0, -4)) : Offset.zero;
+    return Tooltip(
+      message: tooltip,
+      preferBelow: false,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: 58,
+          height: 56,
+          margin: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: selected ? Studio.accentSoft : Colors.transparent,
+            border: Border.all(color: selected ? Studio.accent.withAlpha(140) : Colors.transparent),
+          ),
+          child: AnimatedSlide(
+            duration: const Duration(milliseconds: 180),
+            offset: Offset(shift.dx / 58, shift.dy / 56),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: CustomPaint(painter: ToolGlyphPainter(glyph, color, selected: selected)),
+            ),
+          ),
         ),
       ),
     );
@@ -112,48 +150,66 @@ class _RailButton extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Selettore degli strumenti con anteprima del tratto
+// Scelta dello strumento con anteprima del tratto su carta
 
-class BrushPickerPanel extends StatelessWidget {
+class BrushPopover extends StatelessWidget {
   final EditorController ctrl;
   final BrushCategory category;
   final VoidCallback onClose;
-  const BrushPickerPanel({super.key, required this.ctrl, required this.category, required this.onClose});
+  final double maxWidth;
+  const BrushPopover({
+    super.key,
+    required this.ctrl,
+    required this.category,
+    required this.onClose,
+    this.maxWidth = 404,
+  });
 
   @override
   Widget build(BuildContext context) {
     final list = brushesOf(category);
-    return Material(
-      elevation: 8,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 380, maxHeight: 520),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: 540),
+      child: StudioPanel(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 14),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ListTile(
-              leading: Icon(category.icon),
-              title: Text(category.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-              trailing: IconButton(icon: const Icon(Icons.close), onPressed: onClose),
+            Row(
+              children: [
+                SizedBox(width: 30, height: 30, child: CustomPaint(painter: ToolGlyphPainter(glyphFor(category), ctrl.color))),
+                const SizedBox(width: 8),
+                Expanded(child: Text(category.label, style: Studio.title)),
+                StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', size: 32, onPressed: onClose),
+              ],
             ),
-            const Divider(height: 1),
+            const SizedBox(height: 8),
             Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.all(8),
-                children: [
-                  for (final b in list)
-                    _BrushTile(
-                      preset: b,
-                      ctrl: ctrl,
-                      selected: ctrl.brush.id == b.id,
-                      onTap: () {
-                        ctrl.selectBrush(b);
-                        onClose();
-                      },
-                    ),
-                ],
+              child: SingleChildScrollView(
+                child: LayoutBuilder(builder: (context, cons) {
+                  final cols = cons.maxWidth > 300 ? 2 : 1;
+                  final w = (cons.maxWidth - (cols - 1) * 8) / cols;
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final b in list)
+                        SizedBox(
+                          width: w,
+                          child: _BrushTile(
+                            preset: b,
+                            ctrl: ctrl,
+                            selected: ctrl.brush.id == b.id && ctrl.tool != EditorTool.fill,
+                            onTap: () {
+                              ctrl.selectBrush(b);
+                              onClose();
+                            },
+                          ),
+                        ),
+                    ],
+                  );
+                }),
               ),
             ),
           ],
@@ -172,33 +228,50 @@ class _BrushTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return InkWell(
+    return GestureDetector(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.all(6),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: selected ? cs.primary : Colors.black12, width: selected ? 2.5 : 1),
-          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          color: Studio.raised,
+          border: Border.all(color: selected ? Studio.accent : Studio.line, width: selected ? 2 : 1),
         ),
-        child: Row(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: 210,
-              height: 52,
+              height: 64,
               child: CustomPaint(
                 painter: BrushPreviewPainter(
                   preset: preset,
-                  color: preset.eraser ? const Color(0xFF9E9E9E) : ctrl.color,
+                  color: ctrl.color,
                   textures: ctrl.app.textures,
+                  paper: true,
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(child: Text(preset.name, style: const TextStyle(fontSize: 13))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 7, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      preset.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? Studio.accent : Studio.text,
+                      ),
+                    ),
+                  ),
+                  if (selected) const Icon(Icons.check_circle_rounded, size: 16, color: Studio.accent),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -211,180 +284,335 @@ class BrushPreviewPainter extends CustomPainter {
   final Color color;
   final BrushTextures textures;
   final double? sizeOverride;
-  BrushPreviewPainter({required this.preset, required this.color, required this.textures, this.sizeOverride});
+  final bool paper;
+  BrushPreviewPainter({
+    required this.preset,
+    required this.color,
+    required this.textures,
+    this.sizeOverride,
+    this.paper = false,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sz = sizeOverride ?? math.min(preset.size, size.height * 0.45).toDouble();
-    if (preset.eraser) {
-      // Mostra la gomma che cancella una fascia colorata.
-      canvas.saveLayer(Offset.zero & size, Paint());
-      canvas.drawRect(Rect.fromLTWH(0, size.height * 0.25, size.width, size.height * 0.5),
-          Paint()..color = const Color(0xFF90CAF9));
+    final r = Offset.zero & size;
+    if (paper) {
+      canvas.drawRect(r, Paint()..color = Studio.paper);
+      textures.overlay(canvas, r, TextureKind.paper, const Color(0xFF6B5A40), 0.10);
     }
-    final s = Stroke(brush: preset, color: color, size: math.max(1.0, sz), opacity: preset.opacity, seed: 42);
-    final n = 40;
+    final sz = sizeOverride ?? math.min(preset.size, size.height * 0.42).toDouble();
+    canvas.saveLayer(r, Paint());
+    if (preset.eraser) {
+      canvas.drawRect(Rect.fromLTWH(0, size.height * 0.22, size.width, size.height * 0.56),
+          Paint()..color = HSLColor.fromColor(color).withLightness(0.62).toColor());
+    }
+    final s = Stroke(
+      brush: preset,
+      color: color,
+      size: math.max(1.0, sz),
+      opacity: preset.opacity,
+      seed: 42,
+    );
+    const n = 90;
     for (var i = 0; i <= n; i++) {
       final t = i / n;
-      final x = 10 + t * (size.width - 20);
-      final y = size.height / 2 + math.sin(t * math.pi * 2) * size.height * 0.22;
-      final p = math.sin(t * math.pi).clamp(0.15, 1.0);
+      final x = 14 + t * (size.width - 28);
+      final y = size.height / 2 + math.sin(t * math.pi * 2) * size.height * 0.2;
+      final p = (0.25 + 0.75 * math.sin(t * math.pi)).clamp(0.15, 1.0);
       s.add(StrokePoint(x, y, p));
     }
     drawStroke(canvas, s, textures);
-    if (preset.eraser) canvas.restore();
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant BrushPreviewPainter old) =>
-      old.preset.id != preset.id || old.color != color || old.sizeOverride != sizeOverride;
+      old.preset.id != preset.id || old.color != color || old.sizeOverride != sizeOverride || old.paper != paper;
 }
 
 // ---------------------------------------------------------------------------
-// Dimensione e opacità
+// Cursori verticali per dimensione e opacità (stile app da disegno)
 
-double _toSlider(double v, double mn, double mx) => (math.log(v / mn) / math.log(mx / mn)).clamp(0.0, 1.0);
-double _fromSlider(double t, double mn, double mx) => (mn * math.pow(mx / mn, t)).toDouble();
+class VerticalValueSlider extends StatefulWidget {
+  final double value; // 0..1
+  final ValueChanged<double> onChanged;
+  final String tooltip;
+  final String Function(double v) format;
+  final Widget Function(double v)? preview;
+  final double height;
+  const VerticalValueSlider({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.tooltip,
+    required this.format,
+    this.preview,
+    this.height = 150,
+  });
 
-class SizeOpacityControls extends StatelessWidget {
+  @override
+  State<VerticalValueSlider> createState() => _VerticalValueSliderState();
+}
+
+class _VerticalValueSliderState extends State<VerticalValueSlider> {
+  bool dragging = false;
+
+  void _set(double dy) {
+    final v = 1 - (dy / widget.height).clamp(0.0, 1.0);
+    widget.onChanged(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = widget.value.clamp(0.0, 1.0);
+    return Tooltip(
+      message: widget.tooltip,
+      preferBelow: false,
+      child: GestureDetector(
+        onVerticalDragStart: (d) {
+          setState(() => dragging = true);
+          _set(d.localPosition.dy);
+        },
+        onVerticalDragUpdate: (d) => _set(d.localPosition.dy),
+        onVerticalDragEnd: (_) => setState(() => dragging = false),
+        onTapDown: (d) => _set(d.localPosition.dy),
+        child: SizedBox(
+          width: 40,
+          height: widget.height,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              Container(
+                width: 30,
+                decoration: BoxDecoration(
+                  color: const Color(0x14FFFFFF),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Studio.line),
+                ),
+              ),
+              Container(
+                width: 30,
+                height: math.max(30.0, widget.height * v),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [Color(0x55FF8A3D), Color(0x22FF8A3D)],
+                  ),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+              Positioned(
+                bottom: (widget.height - 30) * v,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 6, offset: Offset(0, 2))],
+                  ),
+                  alignment: Alignment.center,
+                  child: widget.preview?.call(v),
+                ),
+              ),
+              if (dragging)
+                Positioned(
+                  left: 46,
+                  bottom: (widget.height - 30) * v + 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(8)),
+                    child: Text(widget.format(v),
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+double sizeToSlider(double v, double mn, double mx) => (math.log(v / mn) / math.log(mx / mn)).clamp(0.0, 1.0);
+double sliderToSize(double t, double mn, double mx) => (mn * math.pow(mx / mn, t)).toDouble();
+
+String formatSize(double s) => s >= 10 ? '${s.round()} px' : '${s.toStringAsFixed(1)} px';
+
+/// Coppia di cursori verticali (dimensione, opacità).
+class SliderPod extends StatelessWidget {
   final EditorController ctrl;
-  final bool compact;
-  const SizeOpacityControls({super.key, required this.ctrl, this.compact = false});
+  const SliderPod({super.key, required this.ctrl});
 
   @override
   Widget build(BuildContext context) {
     final b = ctrl.brush;
-    final sizeLabel = ctrl.size >= 10 ? ctrl.size.round().toString() : ctrl.size.toStringAsFixed(1);
-    final style = Theme.of(context).textTheme.labelMedium;
-    final sizeSlider = Slider(
-      value: _toSlider(ctrl.size, b.minSize, b.maxSize),
-      onChanged: (t) => ctrl.size = _fromSlider(t, b.minSize, b.maxSize),
-    );
-    final opSlider = Slider(
-      value: ctrl.opacity.clamp(0.02, 1.0),
-      min: 0.02,
-      max: 1,
-      onChanged: (v) => ctrl.opacity = v,
-    );
-    if (compact) {
-      return Row(
+    return StudioPanel(
+      radius: 22,
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.line_weight, size: 18),
-          Expanded(child: sizeSlider),
-          const Icon(Icons.opacity, size: 18),
-          Expanded(child: opSlider),
+          VerticalValueSlider(
+            value: sizeToSlider(ctrl.size, b.minSize, b.maxSize),
+            tooltip: 'Dimensione',
+            format: (_) => formatSize(ctrl.size),
+            onChanged: (t) => ctrl.size = sliderToSize(t, b.minSize, b.maxSize),
+            preview: (t) => Container(
+              width: 4 + 16 * t,
+              height: 4 + 16 * t,
+              decoration: BoxDecoration(color: ctrl.color, shape: BoxShape.circle),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Icon(Icons.line_weight_rounded, size: 16, color: Studio.textFaint),
+          const SizedBox(height: 12),
+          VerticalValueSlider(
+            value: ctrl.opacity,
+            tooltip: 'Opacità',
+            height: 120,
+            format: (v) => '${(ctrl.opacity * 100).round()}%',
+            onChanged: (v) => ctrl.opacity = v.clamp(0.02, 1.0),
+            preview: (v) => Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(color: ctrl.color.withAlpha((v * 255).round()), shape: BoxShape.circle),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Icon(Icons.opacity_rounded, size: 16, color: Studio.textFaint),
         ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+    );
+  }
+}
+
+/// Versione orizzontale compatta per il telefono.
+class CompactSliders extends StatelessWidget {
+  final EditorController ctrl;
+  const CompactSliders({super.key, required this.ctrl});
+
+  @override
+  Widget build(BuildContext context) {
+    final b = ctrl.brush;
+    return Row(
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 12, top: 4),
-          child: Text('Dimensione: $sizeLabel px', style: style),
+        const Icon(Icons.line_weight_rounded, size: 18, color: Studio.textDim),
+        Expanded(
+          child: Slider(
+            value: sizeToSlider(ctrl.size, b.minSize, b.maxSize),
+            onChanged: (t) => ctrl.size = sliderToSize(t, b.minSize, b.maxSize),
+          ),
         ),
-        sizeSlider,
-        Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: Text('Opacità: ${(ctrl.opacity * 100).round()}%', style: style),
+        const Icon(Icons.opacity_rounded, size: 18, color: Studio.textDim),
+        Expanded(
+          child: Slider(
+            value: ctrl.opacity.clamp(0.02, 1.0),
+            min: 0.02,
+            max: 1,
+            onChanged: (v) => ctrl.opacity = v,
+          ),
         ),
-        opSlider,
       ],
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Pannello laterale (colore, strumento, tavolozze)
+// Pannello del colore (a destra)
 
-class SidePanel extends StatelessWidget {
+class ColorDock extends StatelessWidget {
   final EditorController ctrl;
-  const SidePanel({super.key, required this.ctrl});
+  final VoidCallback onCollapse;
+  const ColorDock({super.key, required this.ctrl, required this.onCollapse});
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      color: cs.surfaceContainerLow,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-            child: Row(
-              children: [
-                GestureDetector(
-                  onTap: () async {
-                    final c = await showHsvPicker(context, ctrl.color);
-                    if (c != null) ctrl.setColor(c);
-                  },
-                  child: Container(
-                    width: 52,
-                    height: 52,
+    return SizedBox(
+      width: 252,
+      child: StudioPanel(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 14),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text('COLORE', style: Studio.label),
+                  const Spacer(),
+                  StudioIconButton(
+                    icon: Icons.keyboard_double_arrow_right_rounded,
+                    tooltip: 'Riduci',
+                    size: 30,
+                    onPressed: onCollapse,
+                  ),
+                ],
+              ),
+              Center(
+                child: ColorWheel(color: ctrl.color, size: 216, onChanged: ctrl.setColor),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: ctrl.color,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.black26),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0x40FFFFFF)),
                     ),
-                    child: const Icon(Icons.tune, color: Colors.white70, size: 18),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ctrl.tool == EditorTool.fill
-                            ? 'Secchiello'
-                            : ctrl.tool == EditorTool.picker
-                                ? 'Contagocce'
-                                : ctrl.brush.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      TextButton.icon(
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
-                        onPressed: () async {
-                          final c = await showHsvPicker(context, ctrl.color);
-                          if (c != null) ctrl.setColor(c);
-                        },
-                        icon: const Icon(Icons.palette_outlined, size: 18),
-                        label: const Text('Altri colori'),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (ctrl.tool == EditorTool.brush || ctrl.tool == EditorTool.spiro) ...[
-            SizedBox(
-              height: 46,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: CustomPaint(
-                  size: const Size(double.infinity, 46),
-                  painter: BrushPreviewPainter(
-                    preset: ctrl.brush,
-                    color: ctrl.brush.eraser ? const Color(0xFF9E9E9E) : ctrl.color,
-                    textures: ctrl.app.textures,
-                    sizeOverride: math.min(ctrl.size, 20.0),
-                  ),
-                ),
+                  const SizedBox(width: 10),
+                  Expanded(child: HexField(color: ctrl.color, onChanged: ctrl.setColor)),
+                ],
               ),
-            ),
-            SizeOpacityControls(ctrl: ctrl),
-          ],
-          const Divider(height: 1),
-          Expanded(
-            child: PaletteView(
-              current: ctrl.color,
-              recent: ctrl.recent,
-              onPick: ctrl.setColor,
+              const SizedBox(height: 14),
+              PaletteTabs(current: ctrl.color, recent: ctrl.recent, onPick: ctrl.setColor, swatch: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pulsante colore (pannello ridotto o telefono).
+class ColorButton extends StatelessWidget {
+  final Color color;
+  final VoidCallback onTap;
+  final double size;
+  const ColorButton({super.key, required this.color, required this.onTap, this.size = 46});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Colore',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const SweepGradient(colors: [
+              Color(0xFFFF4D4D), Color(0xFFFFD23F), Color(0xFF3DDC84), Color(0xFF3DA5FF),
+              Color(0xFFB26BFF), Color(0xFFFF4D4D),
+            ]),
+            boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 10, offset: Offset(0, 3))],
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color,
+              border: Border.all(color: Studio.panelSolid, width: 2.5),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -393,62 +621,85 @@ class SidePanel extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Opzioni del secchiello
 
-class FillOptionsPanel extends StatelessWidget {
+class FillPopover extends StatelessWidget {
   final EditorController ctrl;
   final VoidCallback onClose;
-  const FillOptionsPanel({super.key, required this.ctrl, required this.onClose});
+  const FillPopover({super.key, required this.ctrl, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
     final st = ctrl.app.settings;
     final hasLines = ctrl.doc.hasLineRegions;
-    return Material(
-      elevation: 8,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: 340,
-        padding: const EdgeInsets.fromLTRB(14, 6, 6, 12),
+    Widget styleTile(FillStyle s, String label) {
+      final sel = ctrl.fillStyle == s;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => ctrl.setFillStyle(s),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: sel ? Studio.accent : Studio.line, width: sel ? 2 : 1),
+              color: Studio.raised,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 46,
+                  width: double.infinity,
+                  child: CustomPaint(painter: _FillSample(s, ctrl.color, ctrl.app.textures)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(label,
+                      style: TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600, color: sel ? Studio.accent : Studio.text)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: 320,
+      child: StudioPanel(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              const Icon(Icons.format_color_fill),
+              const SizedBox(width: 30, height: 30, child: ToolGlyphView(glyph: ToolGlyph.bucket, color: Colors.white, size: 30)),
               const SizedBox(width: 8),
-              const Expanded(child: Text('Secchiello', style: TextStyle(fontWeight: FontWeight.w600))),
-              IconButton(onPressed: onClose, icon: const Icon(Icons.close)),
+              const Expanded(child: Text('Secchiello', style: Studio.title)),
+              StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', size: 32, onPressed: onClose),
             ]),
-            SegmentedButton<FillStyle>(
-              segments: const [
-                ButtonSegment(value: FillStyle.solid, label: Text('Pieno')),
-                ButtonSegment(value: FillStyle.texture, label: Text('Pastello')),
-                ButtonSegment(value: FillStyle.gradient, label: Text('Sfumato')),
-              ],
-              selected: {ctrl.fillStyle},
-              onSelectionChanged: (s) => ctrl.setFillStyle(s.first),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              hasLines
-                  ? 'Riempie la zona delimitata dalle linee del disegno.'
-                  : 'Riempie l\'area di colore simile a quella toccata.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              styleTile(FillStyle.solid, 'Pieno'),
+              styleTile(FillStyle.texture, 'Pastello'),
+              styleTile(FillStyle.gradient, 'Sfumato'),
+            ]),
+            const SizedBox(height: 12),
             if (hasLines) ...[
-              _LabeledSlider(
-                label: 'Sensibilità linee',
+              _MiniSlider(
+                label: 'Rilevamento linee',
                 value: st.lineThreshold.toDouble(),
                 min: 60,
                 max: 240,
-                display: '${st.lineThreshold}',
+                display: '${((st.lineThreshold - 60) / 180 * 100).round()}%',
                 onChanged: (v) {
                   st.lineThreshold = v.round();
                   ctrl.settingsChanged();
                 },
                 onChangeEnd: (_) => st.save(),
               ),
-              _LabeledSlider(
-                label: 'Chiudi aperture',
+              _MiniSlider(
+                label: 'Chiusura varchi',
                 value: st.gapClose.toDouble(),
                 min: 0,
                 max: 6,
@@ -461,12 +712,12 @@ class FillOptionsPanel extends StatelessWidget {
                 onChangeEnd: (_) => st.save(),
               ),
             ] else
-              _LabeledSlider(
-                label: 'Tolleranza colore',
+              _MiniSlider(
+                label: 'Tolleranza',
                 value: st.fillTolerance.toDouble(),
                 min: 0,
                 max: 160,
-                display: '${st.fillTolerance}',
+                display: '${(st.fillTolerance / 1.6).round()}%',
                 onChanged: (v) {
                   st.fillTolerance = v.round();
                   ctrl.settingsChanged();
@@ -480,14 +731,56 @@ class FillOptionsPanel extends StatelessWidget {
   }
 }
 
-class _LabeledSlider extends StatelessWidget {
+class _FillSample extends CustomPainter {
+  final FillStyle style;
+  final Color color;
+  final BrushTextures tex;
+  _FillSample(this.style, this.color, this.tex);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    canvas.drawRect(r, Paint()..color = Studio.paper);
+    canvas.saveLayer(r, Paint());
+    switch (style) {
+      case FillStyle.solid:
+        canvas.drawRect(r, Paint()..color = color);
+        break;
+      case FillStyle.texture:
+        canvas.drawRect(r, Paint()..color = color);
+        canvas.drawRect(r, tex.maskPaint(TextureKind.crayon));
+        break;
+      case FillStyle.gradient:
+        final hsl = HSLColor.fromColor(color);
+        canvas.drawRect(
+            r,
+            Paint()
+              ..shader = RadialGradient(
+                center: const Alignment(-0.4, -0.5),
+                radius: 1.1,
+                colors: [
+                  hsl.withLightness((hsl.lightness + 0.28).clamp(0.0, 1.0)).toColor(),
+                  color,
+                  hsl.withLightness((hsl.lightness - 0.18).clamp(0.0, 1.0)).toColor(),
+                ],
+              ).createShader(r));
+        break;
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _FillSample old) => old.style != style || old.color != color;
+}
+
+class _MiniSlider extends StatelessWidget {
   final String label;
   final String display;
   final double value, min, max;
   final int? divisions;
   final ValueChanged<double> onChanged;
   final ValueChanged<double>? onChangeEnd;
-  const _LabeledSlider({
+  const _MiniSlider({
     required this.label,
     required this.display,
     required this.value,
@@ -500,182 +793,259 @@ class _LabeledSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text('$label: $display', style: Theme.of(context).textTheme.labelMedium),
-        ),
-        Slider(
-          value: value.clamp(min, max),
-          min: min,
-          max: max,
-          divisions: divisions,
-          onChanged: onChanged,
-          onChangeEnd: onChangeEnd,
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Text(label.toUpperCase(), style: Studio.label),
+            const Spacer(),
+            Text(display, style: const TextStyle(color: Studio.text, fontSize: 12, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 6),
+          ]),
+          SizedBox(
+            height: 32,
+            child: Slider(
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              divisions: divisions,
+              onChanged: onChanged,
+              onChangeEnd: onChangeEnd,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Pannello dello Spirografo
+// Barra dello Spirografo (una riga, in basso; scompare mentre si disegna)
 
-class SpiroPanel extends StatelessWidget {
+class SpiroBar extends StatelessWidget {
   final EditorController ctrl;
-  final bool compact;
-  const SpiroPanel({super.key, required this.ctrl, this.compact = false});
+  const SpiroBar({super.key, required this.ctrl});
+
+  Widget _chip({required Widget child, required String tooltip}) => Tooltip(
+        message: tooltip,
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(19)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            child,
+            const SizedBox(width: 4),
+            const Icon(Icons.expand_more_rounded, size: 18, color: Studio.textDim),
+          ]),
+        ),
+      );
+
+  Widget _sep() => Container(width: 1, height: 26, margin: const EdgeInsets.symmetric(horizontal: 8), color: Studio.line);
 
   @override
   Widget build(BuildContext context) {
     final rig = ctrl.spiro;
     final holes = rig.holes;
-    final cs = Theme.of(context).colorScheme;
-    final labelStyle = Theme.of(context).textTheme.labelMedium;
-    return Material(
-      elevation: 8,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: compact ? double.infinity : 360,
-        constraints: BoxConstraints(maxHeight: compact ? 330 : 560),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Icon(Icons.cyclone, color: cs.primary),
-                const SizedBox(width: 8),
-                const Expanded(child: Text('Spirografo', style: TextStyle(fontWeight: FontWeight.w600))),
-                Text('${rig.lobes} petali · ${rig.laps} giri', style: labelStyle),
-              ]),
-              const SizedBox(height: 6),
-              Text('Pezzo fisso', style: labelStyle),
-              DropdownButton<int>(
-                isExpanded: true,
-                value: rig.fixedIndex,
-                items: [
-                  for (var i = 0; i < kFixedPieces.length; i++)
-                    DropdownMenuItem(
-                      value: i,
-                      child: Text('${kFixedPieces[i].name}  ·  ${kFixedPieces[i].group}',
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (v) {
-                  if (v == null) return;
-                  ctrl.stopSpiroAnim();
-                  rig.fixedIndex = v;
-                  rig.s = 0;
-                  ctrl.spiroChanged();
-                },
+    final hole = rig.hole.clamp(0, holes.length - 1).toInt();
+    String? lastGroup;
+    final pieceItems = <PopupMenuEntry<int>>[];
+    for (var i = 0; i < kFixedPieces.length; i++) {
+      final p = kFixedPieces[i];
+      if (p.group != lastGroup) {
+        if (lastGroup != null) pieceItems.add(const PopupMenuDivider());
+        pieceItems.add(PopupMenuItem<int>(
+          enabled: false,
+          height: 30,
+          child: Text(p.group.toUpperCase(), style: Studio.label),
+        ));
+        lastGroup = p.group;
+      }
+      pieceItems.add(PopupMenuItem<int>(
+        value: i,
+        height: 38,
+        child: Row(children: [
+          Icon(i == rig.fixedIndex ? Icons.radio_button_checked : Icons.radio_button_off,
+              size: 16, color: i == rig.fixedIndex ? Studio.accent : Studio.textFaint),
+          const SizedBox(width: 10),
+          Text(p.name, style: Studio.body),
+        ]),
+      ));
+    }
+
+    return StudioPanel(
+      radius: 26,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(width: 28, height: 28, child: ToolGlyphView(glyph: ToolGlyph.spiro, color: Colors.white, size: 28)),
+            const SizedBox(width: 8),
+            PopupMenuButton<int>(
+              tooltip: '',
+              position: PopupMenuPosition.over,
+              itemBuilder: (_) => pieceItems,
+              onSelected: (v) {
+                ctrl.stopSpiroAnim();
+                rig.fixedIndex = v;
+                rig.s = 0;
+                ctrl.spiroChanged();
+              },
+              child: _chip(
+                tooltip: 'Pezzo fisso',
+                child: Text(rig.fixed.name, style: Studio.body),
               ),
-              Text('Ruota che gira', style: labelStyle),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 4,
-                runSpacing: 4,
-                children: [
-                  for (final t in kWheelTeeth)
-                    ChoiceChip(
-                      label: Text('$t'),
-                      visualDensity: VisualDensity.compact,
-                      selected: rig.wheelTeeth == t,
-                      onSelected: rig.wheelFits(t)
-                          ? (_) {
-                              ctrl.stopSpiroAnim();
-                              rig.wheelTeeth = t;
-                              ctrl.spiroChanged();
-                            }
-                          : null,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text('Foro della penna: ${rig.hole + 1} di ${holes.length} (1 = vicino al bordo)', style: labelStyle),
-              Slider(
-                value: rig.hole.clamp(0, holes.length - 1).toDouble(),
-                min: 0,
-                max: math.max(1, holes.length - 1).toDouble(),
-                divisions: math.max(1, holes.length - 1),
-                onChanged: (v) {
-                  rig.hole = v.round();
-                  ctrl.spiroChanged();
-                },
-              ),
-              Text('Grandezza: ${(rig.pitch * 10).round() / 10} px per dente', style: labelStyle),
-              Slider(
-                value: rig.pitch.clamp(4.0, 80.0),
-                min: 4,
-                max: 80,
-                onChanged: (v) {
-                  rig.pitch = v;
-                  ctrl.spiroChanged();
-                },
-              ),
-              if (rig.fixed.shape != SpiroShape.circle) ...[
-                Text('Rotazione del pezzo: ${(rig.rotation * 180 / math.pi).round()}°', style: labelStyle),
-                Slider(
-                  value: rig.rotation,
-                  min: 0,
-                  max: math.pi * 2,
+            ),
+            const SizedBox(width: 6),
+            PopupMenuButton<int>(
+              tooltip: '',
+              position: PopupMenuPosition.over,
+              itemBuilder: (_) => [
+                const PopupMenuItem<int>(enabled: false, height: 30, child: Text('RUOTA MOBILE', style: Studio.label)),
+                for (final t in kWheelTeeth)
+                  PopupMenuItem<int>(
+                    value: t,
+                    enabled: rig.wheelFits(t),
+                    height: 36,
+                    child: Row(children: [
+                      Icon(t == rig.wheelTeeth ? Icons.radio_button_checked : Icons.radio_button_off,
+                          size: 16, color: t == rig.wheelTeeth ? Studio.accent : Studio.textFaint),
+                      const SizedBox(width: 10),
+                      Text('Ruota $t denti', style: Studio.body),
+                    ]),
+                  ),
+              ],
+              onSelected: (t) {
+                ctrl.stopSpiroAnim();
+                rig.wheelTeeth = t;
+                ctrl.spiroChanged();
+              },
+              child: _chip(tooltip: 'Ruota mobile', child: Text('Ruota ${rig.wheelTeeth}', style: Studio.body)),
+            ),
+            _sep(),
+            const Text('FORO', style: Studio.label),
+            StudioIconButton(
+              icon: Icons.remove_rounded,
+              tooltip: 'Foro più vicino al bordo',
+              size: 32,
+              onPressed: hole > 0
+                  ? () {
+                      rig.hole = hole - 1;
+                      ctrl.spiroChanged();
+                    }
+                  : null,
+            ),
+            SizedBox(
+              width: 44,
+              child: Text('${hole + 1}/${holes.length}', textAlign: TextAlign.center, style: Studio.body),
+            ),
+            StudioIconButton(
+              icon: Icons.add_rounded,
+              tooltip: 'Foro più vicino al centro',
+              size: 32,
+              onPressed: hole < holes.length - 1
+                  ? () {
+                      rig.hole = hole + 1;
+                      ctrl.spiroChanged();
+                    }
+                  : null,
+            ),
+            _sep(),
+            const Icon(Icons.photo_size_select_small_rounded, size: 18, color: Studio.textDim),
+            SizedBox(
+              width: 120,
+              child: Tooltip(
+                message: 'Grandezza',
+                child: Slider(
+                  value: rig.pitch.clamp(4.0, 80.0),
+                  min: 4,
+                  max: 80,
                   onChanged: (v) {
-                    rig.rotation = v;
+                    rig.pitch = v;
                     ctrl.spiroChanged();
                   },
                 ),
-              ],
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  FilledButton.icon(
-                    onPressed: ctrl.spiroAnimating ? ctrl.stopSpiroAnim : () => ctrl.spiroDrawAll(),
-                    icon: Icon(ctrl.spiroAnimating ? Icons.stop : Icons.play_arrow),
-                    label: Text(ctrl.spiroAnimating ? 'Ferma' : 'Disegna tutto'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: ctrl.spiroAnimating ? null : () => ctrl.spiroDrawAll(instant: true),
-                    icon: const Icon(Icons.bolt),
-                    label: const Text('Subito'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => ctrl.spiroSkipTeeth(-1),
-                    child: const Text('−1 dente'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => ctrl.spiroSkipTeeth(1),
-                    child: const Text('+1 dente'),
-                  ),
-                  FilterChip(
-                    label: const Text('Sposta pezzo'),
-                    avatar: const Icon(Icons.open_with, size: 18),
-                    selected: ctrl.spiroMoveMode,
-                    onSelected: (_) => ctrl.toggleSpiroMove(),
-                  ),
-                  FilterChip(
-                    label: const Text('Mostra guide'),
-                    selected: ctrl.spiroGuideVisible,
-                    onSelected: (v) {
-                      ctrl.spiroGuideVisible = v;
+              ),
+            ),
+            if (rig.fixed.shape != SpiroShape.circle) ...[
+              const Icon(Icons.rotate_right_rounded, size: 18, color: Studio.textDim),
+              SizedBox(
+                width: 100,
+                child: Tooltip(
+                  message: 'Rotazione del pezzo',
+                  child: Slider(
+                    value: rig.rotation,
+                    min: 0,
+                    max: math.pi * 2,
+                    onChanged: (v) {
+                      rig.rotation = v;
                       ctrl.spiroChanged();
                     },
                   ),
-                  TextButton(onPressed: ctrl.spiroCenterOnPage, child: const Text('Centra')),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Trascina attorno al pezzo per far girare la ruota a mano. '
-                'Penna e colore sono quelli scelti negli strumenti. '
-                '«±1 dente» sposta la ruota senza disegnare, per figure sfalsate.',
-                style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             ],
-          ),
+            _sep(),
+            StudioIconButton(
+              icon: Icons.chevron_left_rounded,
+              tooltip: 'Indietro di un dente (senza disegnare)',
+              size: 36,
+              onPressed: () => ctrl.spiroSkipTeeth(-1),
+            ),
+            StudioIconButton(
+              icon: Icons.chevron_right_rounded,
+              tooltip: 'Avanti di un dente (senza disegnare)',
+              size: 36,
+              onPressed: () => ctrl.spiroSkipTeeth(1),
+            ),
+            StudioIconButton(
+              icon: Icons.open_with_rounded,
+              tooltip: 'Sposta il pezzo trascinandolo',
+              size: 36,
+              active: ctrl.spiroMoveMode,
+              onPressed: ctrl.toggleSpiroMove,
+            ),
+            StudioIconButton(
+              icon: Icons.center_focus_strong_rounded,
+              tooltip: 'Al centro del foglio',
+              size: 36,
+              onPressed: ctrl.spiroCenterOnPage,
+            ),
+            StudioIconButton(
+              icon: ctrl.spiroGuideVisible ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+              tooltip: ctrl.spiroGuideVisible ? 'Nascondi ruote' : 'Mostra ruote',
+              size: 36,
+              onPressed: () {
+                ctrl.spiroGuideVisible = !ctrl.spiroGuideVisible;
+                ctrl.spiroChanged();
+              },
+            ),
+            _sep(),
+            StudioIconButton(
+              icon: Icons.bolt_rounded,
+              tooltip: 'Figura completa all\'istante',
+              size: 36,
+              onPressed: ctrl.spiroAnimating ? null : () => ctrl.spiroDrawAll(instant: true),
+            ),
+            const SizedBox(width: 4),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Studio.accent,
+                foregroundColor: const Color(0xFF2A1200),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                minimumSize: const Size(0, 38),
+              ),
+              onPressed: ctrl.spiroAnimating ? ctrl.stopSpiroAnim : () => ctrl.spiroDrawAll(),
+              icon: Icon(ctrl.spiroAnimating ? Icons.stop_rounded : Icons.play_arrow_rounded, size: 20),
+              label: Text(ctrl.spiroAnimating ? 'Ferma' : 'Disegna'),
+            ),
+            const SizedBox(width: 6),
+            Text('${rig.lobes} petali', style: const TextStyle(color: Studio.textFaint, fontSize: 12)),
+            const SizedBox(width: 6),
+          ],
         ),
       ),
     );

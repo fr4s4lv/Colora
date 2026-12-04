@@ -48,6 +48,7 @@ class _CanvasViewState extends State<CanvasView> {
     _downPos = e.localPosition;
     _downTime = DateTime.now();
     _downMoved = 0;
+    if (c.tool == EditorTool.brush || c.tool == EditorTool.spiro) c.interacting.value = true;
     c.beginInput(e.localPosition, c.pressureOf(e), invertedPen: e.kind == PointerDeviceKind.invertedStylus);
   }
 
@@ -95,6 +96,7 @@ class _CanvasViewState extends State<CanvasView> {
     if (_touches.length == 2) {
       if (_drawPointer != null && !_isPenPointerActive) {
         c.cancelInput();
+        c.interacting.value = false;
         _drawPointer = null;
       }
       _panPointer = null;
@@ -136,6 +138,7 @@ class _CanvasViewState extends State<CanvasView> {
     if (e.pointer == _drawPointer) {
       final tap = _downMoved < 8 && DateTime.now().difference(_downTime).inMilliseconds < 350;
       c.endInput(e.localPosition, tap: tap);
+      c.interacting.value = false;
       _drawPointer = null;
       _penDrawing = false;
     }
@@ -156,6 +159,7 @@ class _CanvasViewState extends State<CanvasView> {
   void _cancel(PointerCancelEvent e) {
     if (e.pointer == _drawPointer) {
       c.cancelInput();
+      c.interacting.value = false;
       _drawPointer = null;
       _penDrawing = false;
     }
@@ -218,7 +222,13 @@ class CanvasPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final doc = c.doc;
     final tex = c.app.textures;
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFDAD5CE));
+    canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = const RadialGradient(
+            radius: 1.0,
+            colors: [Color(0xFF34333A), Color(0xFF1C1B20)],
+          ).createShader(Offset.zero & size));
     canvas.save();
     canvas.translate(c.offset.dx, c.offset.dy);
     canvas.scale(c.scale);
@@ -226,8 +236,8 @@ class CanvasPainter extends CustomPainter {
     canvas.drawRect(
       r.shift(Offset(0, 3 / c.scale)),
       Paint()
-        ..color = const Color(0x44000000)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 / c.scale),
+        ..color = const Color(0x99000000)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 / c.scale),
     );
     canvas.clipRect(r);
     final fq = c.scale < 1 ? FilterQuality.medium : FilterQuality.low;

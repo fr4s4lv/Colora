@@ -1,0 +1,35 @@
+name: Controllo del codice
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Analisi
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings > analisi.txt 2>&1 || true
+          cat analisi.txt
+          python3 - <<'PY'
+          import re, sys
+          errs = 0
+          for line in open('analisi.txt', encoding='utf-8', errors='replace'):
+              parts = [p.strip() for p in line.split('•')]
+              if len(parts) >= 3 and parts[0] in ('error', 'warning'):
+                  m = re.match(r'(.+?):(\d+):(\d+)', parts[2])
+                  if not m: continue
+                  kind = 'error' if parts[0] == 'error' else 'warning'
+                  if kind == 'error': errs += 1
+                  msg = parts[1].replace('%', '%25').replace('\n', ' ')
+                  print(f"::{kind} file={m.group(1)},line={m.group(2)},col={m.group(3)}::{msg}")
+          sys.exit(1 if errs else 0)
+          PY

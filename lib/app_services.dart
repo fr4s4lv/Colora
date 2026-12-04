@@ -23,6 +23,16 @@ class AppServices {
     return AppServices._(textures, settings, store);
   }
 
+  /// Servizi su una cartella qualsiasi (usato dai test e dalle anteprime).
+  static Future<AppServices> inDirectory(Directory dir) async {
+    if (!await dir.exists()) await dir.create(recursive: true);
+    final settings = await AppSettings.load(dir);
+    final textures = await BrushTextures.create();
+    final store = ArtworkStore(Directory('${dir.path}/opere'));
+    await store.init();
+    return AppServices._(textures, settings, store);
+  }
+
   /// Versione portatile per Windows: se accanto a colora.exe c'è il file
   /// «portable», i disegni e le impostazioni stanno nella cartella «Dati»
   /// accanto al programma (così tutto viaggia insieme, anche su chiavetta).

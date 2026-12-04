@@ -1,0 +1,162 @@
+// Genera le anteprime dell'interfaccia (eseguito su GitHub).
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:colora/app_services.dart';
+import 'package:colora/engine/coloring_pages.dart';
+import 'package:colora/engine/document.dart';
+import 'package:colora/engine/paper.dart';
+import 'package:colora/engine/stroke.dart';
+import 'package:colora/engine/textures.dart';
+import 'package:colora/ui/editor_screen.dart';
+import 'package:colora/ui/home_screen.dart';
+import 'package:colora/ui/import_flow.dart';
+import 'package:colora/ui/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _key = GlobalKey();
+
+String _flutterRoot() {
+  final env = Platform.environment['FLUTTER_ROOT'];
+  if (env != null && env.isNotEmpty) return env;
+  final r = Process.runSync('which', ['flutter']);
+  final path = File((r.stdout as String).trim()).resolveSymbolicLinksSync();
+  return File(path).parent.parent.path;
+}
+
+Future<void> _loadFonts() async {
+  final dir = '${_flutterRoot()}/bin/cache/artifacts/material_fonts';
+  Future<void> load(String family, List<String> files) async {
+    final l = FontLoader(family);
+    for (final f in files) {
+      final file = File('$dir/$f');
+      if (file.existsSync()) l.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+    }
+    await l.load();
+  }
+
+  await load('Roboto', [
+    'Roboto-Regular.ttf',
+    'Roboto-Medium.ttf',
+    'Roboto-Bold.ttf',
+    'Roboto-Black.ttf',
+    'Roboto-Light.ttf',
+  ]);
+  await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+}
+
+Widget _wrap(Widget child) => RepaintBoundary(
+      key: _key,
+      child: MaterialApp(debugShowCheckedModeBanner: false, theme: Studio.theme(), home: child),
+    );
+
+Future<void> _shot(WidgetTester t, String name) async {
+  await t.pump(const Duration(milliseconds: 600));
+  await t.pump(const Duration(milliseconds: 600));
+  await t.runAsync(() async {
+    final b = t.renderObject<RenderRepaintBoundary>(find.byKey(_key));
+    final img = await b.toImage(pixelRatio: 1);
+    final bd = await img.toByteData(format: ui.ImageByteFormat.png);
+    Directory('anteprime').createSync(recursive: true);
+    File('anteprime/$name.png').writeAsBytesSync(bd!.buffer.asUint8List());
+  });
+}
+
+void main() {
+  testWidgets('anteprime', (t) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    late AppServices app;
+    late CanvasDocument doc;
+    late CanvasDocument spiroDoc;
+    await t.runAsync(() async {
+      await _loadFonts();
+      final tmp = Directory.systemTemp.createTempSync('colora');
+      app = await AppServices.inDirectory(tmp);
+      doc = await createFromColoringPage(app, kColoringPages.first);
+      final st = app.settings;
+      const colors = [
+        Color(0xFFE85D75), Color(0xFFFFB347), Color(0xFF5DADE2), Color(0xFF58D68D),
+        Color(0xFFAF7AC5), Color(0xFFF7DC6F),
+      ];
+      for (var i = 0; i < 18; i++) {
+        final a = i * 0.7;
+        final rad = 180.0 + (i % 6) * 120;
+        final p = Offset(1024 + math.cos(a) * rad, 1024 + math.sin(a) * rad);
+        final r = await doc.regionAt(p, threshold: st.lineThreshold, gap: st.gapClose, tolerance: 40);
+        if (r == null) continue;
+        await doc.commit(
+          FillOp(
+            region: r,
+            color: colors[i % colors.length],
+            opacity: 1,
+            style: i.isEven ? FillStyle.texture : FillStyle.gradient,
+            texture: TextureKind.crayon,
+            origin: p,
+          ),
+          app.textures,
+          () {},
+        );
+      }
+      await app.store.save(doc);
+      final other = await createFromColoringPage(app, kColoringPages[3]);
+      await app.store.save(other);
+      final blank = await CanvasDocument.create(
+        name: 'Schizzo su tela',
+        width: 2048,
+        height: 1448,
+        paper: PaperType.canvas,
+        textures: app.textures,
+      );
+      await app.store.save(blank);
+      spiroDoc = await CanvasDocument.create(
+        name: 'Spirografia',
+        width: 2048,
+        height: 2048,
+        paper: PaperType.white,
+        textures: app.textures,
+      );
+    });
+
+    // 1. Galleria
+    await t.pumpWidget(_wrap(HomeScreen(app: app)));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await _shot(t, '01_galleria');
+
+    // 2. Editor
+    await t.pumpWidget(_wrap(EditorScreen(app: app, doc: doc)));
+    await _shot(t, '02_editor');
+
+    // 3. Scelta delle matite
+    await t.tap(find.byTooltip('Matite · Matita colorata'));
+    await _shot(t, '03_matite');
+    await t.tap(find.byTooltip('Chiudi'));
+    await t.pump();
+
+    // 4. Secchiello
+    await t.tap(find.byTooltip('Secchiello'));
+    await _shot(t, '04_secchiello');
+
+    // 5. Spirografo
+    await t.pumpWidget(_wrap(EditorScreen(app: app, doc: spiroDoc)));
+    await t.pump();
+    await t.tap(find.byTooltip('Spirografo'));
+    await t.pump();
+    await t.tap(find.byTooltip('Figura completa all\'istante'));
+    await _shot(t, '05_spirografo');
+
+    // 6. Telefono
+    t.view.physicalSize = const Size(390, 844);
+    await t.pumpWidget(_wrap(EditorScreen(app: app, doc: doc)));
+    await _shot(t, '06_telefono');
+    t.view.physicalSize = const Size(390, 844);
+    await t.pumpWidget(_wrap(HomeScreen(app: app)));
+    await _shot(t, '07_telefono_galleria');
+  });
+}

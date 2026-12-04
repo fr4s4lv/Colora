@@ -13,6 +13,7 @@ import 'canvas_view.dart';
 import 'color_picker.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
+import 'theme.dart';
 import 'tool_panels.dart';
 
 class EditorScreen extends StatefulWidget {
@@ -29,7 +30,7 @@ class _EditorScreenState extends State<EditorScreen> {
   late final EditorController ctrl;
   BrushCategory? openCategory;
   bool showFillOptions = false;
-  bool showSpiroPanel = true;
+  bool? colorDockOpen;
 
   @override
   void initState() {
@@ -41,8 +42,7 @@ class _EditorScreenState extends State<EditorScreen> {
   void dispose() {
     ctrl.stopSpiroAnim();
     final doc = widget.doc;
-    final store = widget.app.store;
-    if (doc.dirty || doc.pending.isNotEmpty) store.save(doc);
+    if (doc.dirty || doc.pending.isNotEmpty) widget.app.store.save(doc);
     ctrl.dispose();
     super.dispose();
   }
@@ -52,6 +52,11 @@ class _EditorScreenState extends State<EditorScreen> {
     await withBusy(context, ctrl.save(), message: 'Salvataggio…');
     if (mounted) Navigator.of(context).pop();
   }
+
+  void _closePopovers() => setState(() {
+        openCategory = null;
+        showFillOptions = false;
+      });
 
   void _onCategory(BrushCategory cat) {
     setState(() {
@@ -77,22 +82,22 @@ class _EditorScreenState extends State<EditorScreen> {
     });
   }
 
-  void _onSpiro() {
-    setState(() {
-      openCategory = null;
-      showFillOptions = false;
-      if (ctrl.tool == EditorTool.spiro) {
-        showSpiroPanel = !showSpiroPanel;
-      } else {
-        ctrl.selectTool(EditorTool.spiro);
-        showSpiroPanel = true;
-      }
-    });
+  void _onPicker() {
+    _closePopovers();
+    ctrl.selectTool(EditorTool.picker);
   }
+
+  void _onSpiro() {
+    _closePopovers();
+    ctrl.selectTool(ctrl.tool == EditorTool.spiro ? EditorTool.brush : EditorTool.spiro);
+  }
+
+  // -------------------------------------------------------------------------
+  // Esportazione e menu
 
   Future<void> _export({required bool share, Rect? origin}) async {
     final doc = ctrl.doc;
-    final bytes = await withBusy(context, doc.exportPng(), message: 'Preparo l\'immagine…');
+    final bytes = await withBusy(context, doc.exportPng(), message: 'Preparazione dell\'immagine…');
     final safe = doc.name.replaceAll(RegExp(r'[^A-Za-z0-9À-ÿ _\-]'), '').trim();
     final fileName = '${safe.isEmpty ? 'Disegno' : safe}.png';
     if (share || Platform.isIOS || Platform.isAndroid) {
@@ -103,7 +108,7 @@ class _EditorScreenState extends State<EditorScreen> {
       return;
     }
     final path = await FilePicker.platform.saveFile(
-      dialogTitle: 'Salva immagine',
+      dialogTitle: 'Esporta immagine',
       fileName: fileName,
       type: FileType.custom,
       allowedExtensions: ['png'],
@@ -111,7 +116,7 @@ class _EditorScreenState extends State<EditorScreen> {
     if (path == null) return;
     final finalPath = path.toLowerCase().endsWith('.png') ? path : '$path.png';
     await File(finalPath).writeAsBytes(bytes, flush: true);
-    if (mounted) showMessage(context, 'Immagine salvata.');
+    if (mounted) showMessage(context, 'Immagine esportata');
   }
 
   Rect? _originOf(BuildContext c) {
@@ -153,7 +158,7 @@ class _EditorScreenState extends State<EditorScreen> {
         setState(() {});
         break;
       case 'rename':
-        final n = await askText(context, title: 'Rinomina', initial: doc.name);
+        final n = await askText(context, title: 'Rinomina disegno', initial: doc.name);
         if (n != null && n.isNotEmpty) {
           doc.name = n;
           doc.dirty = true;
@@ -162,8 +167,8 @@ class _EditorScreenState extends State<EditorScreen> {
         }
         break;
       case 'clear':
-        if (await confirm(context, 'Cancellare tutto il colore?',
-            'Le linee del disegno e la carta restano. Si può annullare con ↶.',
+        if (await confirm(context, 'Cancellare il colore?',
+            'Viene rimosso tutto il colore steso. Carta e disegno restano; l\'operazione si può annullare.',
             ok: 'Cancella')) {
           ctrl.clearAll();
         }
@@ -175,220 +180,238 @@ class _EditorScreenState extends State<EditorScreen> {
     }
   }
 
-  Widget _topBar(bool wide) {
+  PopupMenuItem<String> _item(String value, IconData icon, String text) => PopupMenuItem(
+        value: value,
+        height: 42,
+        child: Row(children: [
+          Icon(icon, size: 19, color: Studio.textDim),
+          const SizedBox(width: 12),
+          Text(text, style: Studio.body),
+        ]),
+      );
+
+  Widget _moreMenu({required bool compact}) {
     final doc = ctrl.doc;
     final desktop = Platform.isMacOS || Platform.isWindows || Platform.isLinux;
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      elevation: 1,
-      child: SizedBox(
-        height: 56,
-        child: Row(
-          children: [
-            IconButton(tooltip: 'Torna alla galleria', icon: const Icon(Icons.arrow_back), onPressed: _close),
-            if (wide)
-              Expanded(
-                child: Text(doc.name,
-                    style: Theme.of(context).textTheme.titleMedium, overflow: TextOverflow.ellipsis),
-              )
-            else
-              const Spacer(),
-            SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                    value: false,
-                    icon: const Icon(Icons.gesture),
-                    label: wide ? const Text('Libera') : null,
-                    tooltip: 'Modalità libera'),
-                ButtonSegment(
-                    value: true,
-                    icon: const Icon(Icons.format_shapes),
-                    label: wide ? const Text('Guidata') : null,
-                    tooltip: 'Modalità guidata: non esce dai bordi'),
-              ],
-              selected: {ctrl.guided},
-              onSelectionChanged: (s) => ctrl.setGuided(s.first),
-            ),
-            const SizedBox(width: 4),
-            IconButton(
-              tooltip: 'Annulla',
-              icon: const Icon(Icons.undo),
-              onPressed: doc.canUndo ? ctrl.undo : null,
-            ),
-            IconButton(
-              tooltip: 'Ripeti',
-              icon: const Icon(Icons.redo),
-              onPressed: doc.canRedo ? ctrl.redo : null,
-            ),
-            if (wide)
-              IconButton(tooltip: 'Adatta alla finestra', icon: const Icon(Icons.fit_screen), onPressed: ctrl.fit),
-            Builder(builder: (bctx) {
-              return PopupMenuButton<String>(
-                tooltip: 'Altro',
-                onSelected: (v) => _menu(v, bctx),
-                itemBuilder: (_) => [
-                  if (!wide) const PopupMenuItem(value: 'fit', child: Text('Adatta alla finestra')),
-                  if (desktop) const PopupMenuItem(value: 'save', child: Text('Salva come PNG…')),
-                  PopupMenuItem(
-                      value: 'share', child: Text(desktop ? 'Condividi…' : 'Condividi / Salva in Foto…')),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(value: 'paper', child: Text('Carta: ${doc.paper.label}…')),
-                  if (doc.lines != null) ...[
-                    PopupMenuItem(
-                      value: 'lines',
-                      child: Text(doc.linePlacement == LinePlacement.above
-                          ? 'Metti l\'immagine sotto il colore'
-                          : 'Metti le linee sopra il colore'),
-                    ),
-                    PopupMenuItem(
-                      value: 'hideLines',
-                      child: Text(doc.linesVisible ? 'Nascondi il disegno' : 'Mostra il disegno'),
-                    ),
-                  ],
-                  const PopupMenuItem(value: 'rename', child: Text('Rinomina…')),
-                  const PopupMenuItem(value: 'clear', child: Text('Cancella tutto il colore')),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem(value: 'settings', child: Text('Impostazioni…')),
-                ],
-              );
-            }),
+    return Builder(builder: (bctx) {
+      return PopupMenuButton<String>(
+        tooltip: 'Altro',
+        icon: const Icon(Icons.more_horiz_rounded, color: Studio.text),
+        position: PopupMenuPosition.under,
+        onSelected: (v) => _menu(v, bctx),
+        itemBuilder: (_) => [
+          if (compact) _item('fit', Icons.fit_screen_rounded, 'Adatta alla finestra'),
+          if (desktop) _item('save', Icons.save_alt_rounded, 'Esporta PNG…'),
+          _item('share', Icons.ios_share_rounded, desktop ? 'Condividi…' : 'Condividi o salva in Foto…'),
+          const PopupMenuDivider(),
+          _item('paper', Icons.texture_rounded, 'Carta: ${doc.paper.label}'),
+          if (doc.lines != null) ...[
+            _item(
+                'lines',
+                Icons.layers_rounded,
+                doc.linePlacement == LinePlacement.above
+                    ? 'Disegno sotto il colore'
+                    : 'Disegno sopra il colore'),
+            _item('hideLines', doc.linesVisible ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                doc.linesVisible ? 'Nascondi il disegno' : 'Mostra il disegno'),
           ],
-        ),
-      ),
-    );
+          _item('rename', Icons.drive_file_rename_outline_rounded, 'Rinomina'),
+          _item('clear', Icons.delete_sweep_rounded, 'Cancella il colore'),
+          const PopupMenuDivider(),
+          _item('settings', Icons.tune_rounded, 'Impostazioni'),
+        ],
+      );
+    });
   }
 
-  Widget _overlays(bool wide) {
-    final cat = openCategory;
-    return Stack(
-      children: [
-        if (cat != null || (showFillOptions && ctrl.tool == EditorTool.fill))
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() {
-                openCategory = null;
-                showFillOptions = false;
-              }),
+  // -------------------------------------------------------------------------
+  // Barre
+
+  Widget _topBar({required bool compact}) {
+    final doc = ctrl.doc;
+    final left = StudioPanel(
+      radius: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        StudioIconButton(icon: Icons.arrow_back_ios_new_rounded, tooltip: 'Galleria', onPressed: _close),
+        if (!compact)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 260),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Text(doc.name, style: Studio.title, overflow: TextOverflow.ellipsis),
             ),
           ),
-        if (cat != null)
-          Positioned(
-            left: 8,
-            top: wide ? 8 : null,
-            bottom: wide ? null : 8,
-            right: wide ? null : 8,
-            child: BrushPickerPanel(
-              ctrl: ctrl,
-              category: cat,
-              onClose: () => setState(() => openCategory = null),
-            ),
-          ),
-        if (showFillOptions && ctrl.tool == EditorTool.fill)
-          Positioned(
-            left: 8,
-            top: wide ? 8 : null,
-            bottom: wide ? null : 8,
-            child: FillOptionsPanel(ctrl: ctrl, onClose: () => setState(() => showFillOptions = false)),
-          ),
-        if (ctrl.tool == EditorTool.spiro && showSpiroPanel)
-          Positioned(
-            right: 8,
-            left: wide ? null : 8,
-            bottom: 8,
-            child: SpiroPanel(ctrl: ctrl, compact: !wide),
-          ),
+      ]),
+    );
+    final mode = StudioPanel(
+      radius: 24,
+      padding: const EdgeInsets.all(4),
+      child: PillToggle<bool>(
+        showLabels: !compact,
+        value: ctrl.guided,
+        onChanged: ctrl.setGuided,
+        options: const [
+          (false, 'Libera', Icons.gesture_rounded),
+          (true, 'Guidata', Icons.format_shapes_rounded),
+        ],
+      ),
+    );
+    final right = StudioPanel(
+      radius: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (ctrl.busy)
-          const Positioned(
-            top: 12,
-            right: 12,
-            child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 3)),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10),
+            child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           ),
-        if (ctrl.guided)
-          Positioned(
-            top: 8,
-            right: ctrl.busy ? 44 : 8,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withAlpha(140),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text('Guidata', style: TextStyle(color: Colors.white, fontSize: 12)),
-              ),
-            ),
-          ),
+        StudioIconButton(icon: Icons.undo_rounded, tooltip: 'Annulla', onPressed: ctrl.doc.canUndo ? ctrl.undo : null),
+        StudioIconButton(icon: Icons.redo_rounded, tooltip: 'Ripeti', onPressed: ctrl.doc.canRedo ? ctrl.redo : null),
+        if (!compact) StudioIconButton(icon: Icons.fit_screen_rounded, tooltip: 'Adatta alla finestra', onPressed: ctrl.fit),
+        _moreMenu(compact: compact),
+      ]),
+    );
+    return Row(
+      children: [
+        left,
+        const Spacer(),
+        mode,
+        const Spacer(),
+        right,
       ],
     );
   }
 
-  Widget _phoneBottom() {
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-        child: Row(
-          children: [
-            GestureDetector(
-              onTap: () => _phoneColors(),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: ctrl.color,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.black26, width: 2),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(child: SizeOpacityControls(ctrl: ctrl, compact: true)),
-          ],
+  Widget _fading(Widget child) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: ctrl.interacting,
+      builder: (context, busy, _) => IgnorePointer(
+        ignoring: busy,
+        child: AnimatedOpacity(
+          opacity: busy ? 0.0 : 1.0,
+          duration: Duration(milliseconds: busy ? 140 : 380),
+          curve: Curves.easeOut,
+          child: child,
         ),
       ),
     );
   }
 
-  void _phoneColors() {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (ctx) => SizedBox(
-        height: MediaQuery.of(ctx).size.height * 0.6,
-        child: ListenableBuilder(
-          listenable: ctrl,
-          builder: (ctx, _) => Column(
-            children: [
-              ListTile(
-                leading: CircleAvatar(backgroundColor: ctrl.color),
-                title: const Text('Colore'),
-                trailing: TextButton.icon(
-                  icon: const Icon(Icons.palette_outlined),
-                  label: const Text('Altri colori'),
-                  onPressed: () async {
-                    final c = await showHsvPicker(ctx, ctrl.color);
-                    if (c != null) ctrl.setColor(c);
-                  },
-                ),
-              ),
-              Expanded(
-                child: PaletteView(
-                  current: ctrl.color,
-                  recent: ctrl.recent,
-                  swatch: 34,
-                  onPick: (c) {
-                    ctrl.setColor(c);
-                    Navigator.pop(ctx);
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
+  Widget _popovers({required bool compact, required double leftInset, required double bottomInset}) {
+    final cat = openCategory;
+    final fill = showFillOptions && ctrl.tool == EditorTool.fill;
+    if (cat == null && !fill) return const SizedBox.shrink();
+    final panel = cat != null
+        ? BrushPopover(ctrl: ctrl, category: cat, onClose: _closePopovers, maxWidth: compact ? 600 : 404)
+        : FillPopover(ctrl: ctrl, onClose: _closePopovers);
+    return Stack(children: [
+      Positioned.fill(
+        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _closePopovers),
       ),
+      if (compact)
+        Positioned(left: 10, right: 10, bottom: bottomInset, child: Center(child: panel))
+      else
+        Positioned(left: leftInset, top: 72, child: panel),
+    ]);
+  }
+
+  // -------------------------------------------------------------------------
+
+  Widget _wideLayout(BoxConstraints cons) {
+    final dockOpen = colorDockOpen ?? cons.maxWidth >= 1050;
+    final tallEnough = cons.maxHeight >= 960;
+    final dock = ToolDock(
+      ctrl: ctrl,
+      vertical: true,
+      onCategory: _onCategory,
+      onFill: _onFill,
+      onPicker: _onPicker,
+      onSpiro: _onSpiro,
+    );
+    final showSliders = ctrl.tool == EditorTool.brush || ctrl.tool == EditorTool.spiro;
+    final leftColumn = tallEnough
+        ? Column(mainAxisSize: MainAxisSize.min, children: [
+            dock,
+            if (showSliders) ...[const SizedBox(height: 12), SliderPod(ctrl: ctrl)],
+          ])
+        : Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+            dock,
+            if (showSliders) ...[const SizedBox(width: 10), SliderPod(ctrl: ctrl)],
+          ]);
+    return Stack(
+      children: [
+        Positioned.fill(child: CanvasView(ctrl: ctrl)),
+        Positioned(
+          left: 12,
+          top: 72,
+          bottom: 12,
+          child: _fading(Align(
+            alignment: Alignment.centerLeft,
+            child: SingleChildScrollView(child: leftColumn),
+          )),
+        ),
+        Positioned(
+          right: 12,
+          top: 72,
+          bottom: ctrl.tool == EditorTool.spiro ? 84 : 12,
+          child: _fading(Align(
+            alignment: Alignment.topRight,
+            child: dockOpen
+                ? ColorDock(ctrl: ctrl, onCollapse: () => setState(() => colorDockOpen = false))
+                : ColorButton(color: ctrl.color, size: 54, onTap: () => setState(() => colorDockOpen = true)),
+          )),
+        ),
+        if (ctrl.tool == EditorTool.spiro)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 14,
+            child: _fading(Center(child: SpiroBar(ctrl: ctrl))),
+          ),
+        Positioned(left: 12, right: 12, top: 12, child: _fading(_topBar(compact: false))),
+        Positioned.fill(child: _popovers(compact: false, leftInset: 92, bottomInset: 0)),
+      ],
+    );
+  }
+
+  Widget _compactLayout(BoxConstraints cons) {
+    final bottom = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (ctrl.tool == EditorTool.spiro) ...[SpiroBar(ctrl: ctrl), const SizedBox(height: 8)],
+        StudioPanel(
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+          child: Row(children: [
+            ColorButton(
+              color: ctrl.color,
+              size: 42,
+              onTap: () => showColorSheet(context, ctrl.color, ctrl.recent, ctrl.setColor),
+            ),
+            const SizedBox(width: 4),
+            Expanded(child: CompactSliders(ctrl: ctrl)),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        ToolDock(
+          ctrl: ctrl,
+          vertical: false,
+          onCategory: _onCategory,
+          onFill: _onFill,
+          onPicker: _onPicker,
+          onSpiro: _onSpiro,
+        ),
+      ],
+    );
+    final bottomInset = (ctrl.tool == EditorTool.spiro ? 64 : 0) + 150.0;
+    return Stack(
+      children: [
+        Positioned.fill(child: CanvasView(ctrl: ctrl)),
+        Positioned(left: 8, right: 8, top: 8, child: _fading(_topBar(compact: true))),
+        Positioned(left: 8, right: 8, bottom: 8, child: _fading(bottom)),
+        Positioned.fill(child: _popovers(compact: true, leftInset: 0, bottomInset: bottomInset)),
+      ],
     );
   }
 
@@ -397,59 +420,20 @@ class _EditorScreenState extends State<EditorScreen> {
     return ListenableBuilder(
       listenable: ctrl,
       builder: (context, _) {
-        return LayoutBuilder(builder: (context, cons) {
-          final wide = cons.maxWidth >= 760;
-          final canvas = Stack(
-            children: [
-              Positioned.fill(child: CanvasView(ctrl: ctrl)),
-              Positioned.fill(child: _overlays(wide)),
-            ],
-          );
-          return PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) _close();
-            },
-            child: Scaffold(
-            backgroundColor: const Color(0xFFDAD5CE),
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _close();
+          },
+          child: Scaffold(
+            backgroundColor: Studio.bgDeep,
             body: SafeArea(
-              bottom: !wide,
-              child: Column(
-                children: [
-                  _topBar(wide),
-                  Expanded(
-                    child: wide
-                        ? Row(
-                            children: [
-                              ToolRail(
-                                ctrl: ctrl,
-                                vertical: true,
-                                onCategory: _onCategory,
-                                onFill: _onFill,
-                                onSpiro: _onSpiro,
-                              ),
-                              Expanded(child: canvas),
-                              SizedBox(width: 270, child: SidePanel(ctrl: ctrl)),
-                            ],
-                          )
-                        : canvas,
-                  ),
-                  if (!wide) ...[
-                    _phoneBottom(),
-                    ToolRail(
-                      ctrl: ctrl,
-                      vertical: false,
-                      onCategory: _onCategory,
-                      onFill: _onFill,
-                      onSpiro: _onSpiro,
-                    ),
-                  ],
-                ],
-              ),
+              child: LayoutBuilder(builder: (context, cons) {
+                return cons.maxWidth >= 700 ? _wideLayout(cons) : _compactLayout(cons);
+              }),
             ),
           ),
-          );
-        });
+        );
       },
     );
   }

@@ -54,6 +54,9 @@ class EditorController extends ChangeNotifier {
 
   Stroke? current;
   bool stylusSeen = false;
+
+  /// Vero mentre si disegna sul foglio: i pannelli si dissolvono.
+  final ValueNotifier<bool> interacting = ValueNotifier<bool>(false);
   final math.Random _rnd = math.Random();
 
   // Spirografo
@@ -574,6 +577,7 @@ class EditorController extends ChangeNotifier {
     _saveTimer?.cancel();
     _spiroTimer?.cancel();
     repaint.dispose();
+    interacting.dispose();
     super.dispose();
   }
 }
