@@ -40,6 +40,10 @@ bash make_ipa.sh             # crea Colora.ipa per LiveContainer
 
 La versione portatile contiene il file `portable`: in quel caso disegni e impostazioni vengono salvati nella cartella `Dati` accanto a `colora.exe`, quindi tutto si può copiare su una chiavetta.
 
+## iPhone, iPad e Mac senza Xcode
+
+Il flusso `.github/workflows/apple.yml` compila su un Mac di GitHub `Colora.ipa` (per LiveContainer) e `Colora-Mac.zip` (app per Mac, anche Intel). Si scaricano dalla scheda *Actions* → ultima esecuzione → *Artifacts*. L'app per Mac non è firmata: la prima volta clic destro → Apri (oppure Impostazioni di Sistema → Privacy e sicurezza → Apri comunque).
+
 ## Struttura
 
 ```
