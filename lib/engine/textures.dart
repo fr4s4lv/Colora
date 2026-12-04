@@ -79,7 +79,7 @@ class BrushTextures {
     m[5] = s;
     m[10] = 1;
     m[15] = 1;
-    final sh = ImageShader(img, TileMode.repeated, TileMode.repeated, m);
+    final sh = ImageShader(img, TileMode.repeated, TileMode.repeated, m, filterQuality: FilterQuality.medium);
     _shaders[k] = sh;
     return sh;
   }

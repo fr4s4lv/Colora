@@ -50,6 +50,9 @@ class EditorController extends ChangeNotifier {
   Offset offset = Offset.zero;
   Size viewSize = Size.zero;
   bool _viewReady = false;
+
+  /// Spazio occupato dai pannelli: "Adatta" centra il foglio nell'area libera.
+  EdgeInsets viewInsets = EdgeInsets.zero;
   Offset? hover;
 
   Stroke? current;
@@ -171,10 +174,16 @@ class EditorController extends ChangeNotifier {
   }
 
   void _fitValues() {
-    const m = 20.0;
-    final sc = math.min((viewSize.width - m * 2) / doc.width, (viewSize.height - m * 2) / doc.height);
+    const m = 16.0;
+    final ins = viewInsets;
+    final availW = math.max(100.0, viewSize.width - ins.horizontal - m * 2);
+    final availH = math.max(100.0, viewSize.height - ins.vertical - m * 2);
+    final sc = math.min(availW / doc.width, availH / doc.height);
     scale = sc.clamp(0.02, 8.0);
-    offset = Offset((viewSize.width - doc.width * scale) / 2, (viewSize.height - doc.height * scale) / 2);
+    offset = Offset(
+      ins.left + m + (availW - doc.width * scale) / 2,
+      ins.top + m + (availH - doc.height * scale) / 2,
+    );
   }
 
   void fit() {

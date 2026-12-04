@@ -130,7 +130,7 @@ void main() {
     await _shot(t, '01_galleria');
 
     // 2. Editor
-    await t.pumpWidget(_wrap(EditorScreen(app: app, doc: doc)));
+    await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('e-${doc.id}'), app: app, doc: doc)));
     await _shot(t, '02_editor');
 
     // 3. Scelta delle matite
@@ -144,7 +144,7 @@ void main() {
     await _shot(t, '04_secchiello');
 
     // 5. Spirografo
-    await t.pumpWidget(_wrap(EditorScreen(app: app, doc: spiroDoc)));
+    await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('s-${spiroDoc.id}'), app: app, doc: spiroDoc)));
     await t.pump();
     await t.tap(find.byTooltip('Spirografo'));
     await t.pump();
@@ -153,10 +153,9 @@ void main() {
 
     // 6. Telefono
     t.view.physicalSize = const Size(390, 844);
-    await t.pumpWidget(_wrap(EditorScreen(app: app, doc: doc)));
+    await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('p-${doc.id}'), app: app, doc: doc)));
     await _shot(t, '06_telefono');
-    t.view.physicalSize = const Size(390, 844);
-    await t.pumpWidget(_wrap(HomeScreen(app: app)));
+    await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home2'), app: app)));
     await _shot(t, '07_telefono_galleria');
   });
 }

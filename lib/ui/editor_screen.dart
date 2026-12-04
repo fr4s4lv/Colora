@@ -320,6 +320,12 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _wideLayout(BoxConstraints cons) {
     final dockOpen = colorDockOpen ?? cons.maxWidth >= 1050;
+    ctrl.viewInsets = EdgeInsets.fromLTRB(
+      cons.maxHeight >= 960 ? 84 : 150,
+      60,
+      dockOpen ? 268 : 72,
+      ctrl.tool == EditorTool.spiro ? 76 : 0,
+    );
     final tallEnough = cons.maxHeight >= 960;
     final dock = ToolDock(
       ctrl: ctrl,
@@ -376,6 +382,7 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Widget _compactLayout(BoxConstraints cons) {
+    ctrl.viewInsets = EdgeInsets.fromLTRB(0, 56, 0, ctrl.tool == EditorTool.spiro ? 210 : 150);
     final bottom = Column(
       mainAxisSize: MainAxisSize.min,
       children: [

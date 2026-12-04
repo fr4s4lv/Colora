@@ -300,10 +300,13 @@ class BrushPreviewPainter extends CustomPainter {
       canvas.drawRect(r, Paint()..color = Studio.paper);
       textures.overlay(canvas, r, TextureKind.paper, const Color(0xFF6B5A40), 0.10);
     }
-    final sz = sizeOverride ?? math.min(preset.size, size.height * 0.42).toDouble();
+    // Disegnato a doppia risoluzione e ridotto: la grana appare come sul foglio.
+    const k = 2.0;
+    final sz = (sizeOverride ?? math.min(preset.size, size.height * 0.42).toDouble()) * k;
     canvas.saveLayer(r, Paint());
+    canvas.scale(1 / k);
     if (preset.eraser) {
-      canvas.drawRect(Rect.fromLTWH(0, size.height * 0.22, size.width, size.height * 0.56),
+      canvas.drawRect(Rect.fromLTWH(0, size.height * 0.22 * k, size.width * k, size.height * 0.56 * k),
           Paint()..color = HSLColor.fromColor(color).withLightness(0.62).toColor());
     }
     final s = Stroke(
@@ -316,8 +319,8 @@ class BrushPreviewPainter extends CustomPainter {
     const n = 90;
     for (var i = 0; i <= n; i++) {
       final t = i / n;
-      final x = 14 + t * (size.width - 28);
-      final y = size.height / 2 + math.sin(t * math.pi * 2) * size.height * 0.2;
+      final x = (14 + t * (size.width - 28)) * k;
+      final y = (size.height / 2 + math.sin(t * math.pi * 2) * size.height * 0.2) * k;
       final p = (0.25 + 0.75 * math.sin(t * math.pi)).clamp(0.15, 1.0);
       s.add(StrokePoint(x, y, p));
     }

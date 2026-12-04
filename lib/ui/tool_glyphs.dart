@@ -188,7 +188,7 @@ class ToolGlyphPainter extends CustomPainter {
 
   void _picker(Canvas c) {
     const bulb = Rect.fromLTWH(6, 40, 24, 20);
-    c.drawRRect(RRect.fromRectAndRadius(bulb, const Radius.circular(10)), _fill(bulb, const Color(0xFF3A3A40)));
+    c.drawRRect(RRect.fromRectAndRadius(bulb, const Radius.circular(10)), _fill(bulb, const Color(0xFFD84B3A)));
     const collar = Rect.fromLTWH(28, 42, 8, 16);
     c.drawRect(collar, _fill(collar, const Color(0xFFBDBDBD)));
     final glass = Path()
