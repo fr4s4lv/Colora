@@ -1,0 +1,60 @@
+name: Colora per iPhone, iPad e Mac
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Crea i progetti iOS e macOS
+        run: flutter create --platforms=ios,macos --org it.colora --project-name colora .
+
+      - name: Permessi e nome dell'app
+        run: |
+          PB=/usr/libexec/PlistBuddy
+          setbool () { $PB -c "Set :$2 $3" "$1" 2>/dev/null || $PB -c "Add :$2 bool $3" "$1"; }
+          setstr ()  { $PB -c "Set :$2 $3" "$1" 2>/dev/null || $PB -c "Add :$2 string $3" "$1"; }
+          for f in macos/Runner/DebugProfile.entitlements macos/Runner/Release.entitlements; do
+            setbool "$f" com.apple.security.files.user-selected.read-write true
+            setbool "$f" com.apple.security.network.client true
+          done
+          PL=ios/Runner/Info.plist
+          setstr  "$PL" CFBundleDisplayName "Colora"
+          setstr  "$PL" NSPhotoLibraryUsageDescription "Colora apre le immagini da colorare dalla libreria Foto."
+          setstr  "$PL" NSPhotoLibraryAddUsageDescription "Colora salva i disegni nella libreria Foto."
+          setbool "$PL" UIFileSharingEnabled true
+          setbool "$PL" LSSupportsOpeningDocumentsInPlace true
+          sed -i '' 's/^PRODUCT_NAME = .*/PRODUCT_NAME = Colora/' macos/Runner/Configs/AppInfo.xcconfig
+
+      - name: Pacchetti
+        run: flutter pub get
+
+      - name: Compila per iPhone e iPad (IPA non firmato)
+        run: |
+          flutter build ios --release --no-codesign
+          mkdir -p dist/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app dist/ipa/Payload/
+          (cd dist/ipa && zip -qry ../Colora.ipa Payload)
+          rm -rf dist/ipa
+
+      - name: Compila per Mac (Intel e Apple Silicon)
+        run: |
+          flutter build macos --release
+          ditto -c -k --keepParent build/macos/Build/Products/Release/Colora.app dist/Colora-Mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Colora-Apple
+          path: |
+            dist/Colora.ipa
+            dist/Colora-Mac.zip
