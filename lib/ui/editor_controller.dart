@@ -12,6 +12,7 @@ import '../engine/settings.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
 import '../engine/textures.dart';
+import 'reference.dart';
 
 enum EditorTool { brush, fill, picker, spiro }
 
@@ -85,7 +86,11 @@ class EditorController extends ChangeNotifier {
   double lessonOpacity = 0.7;
   bool _disposed = false;
 
-  EditorController(this.app, this.doc, {EditorTool? initialTool, this.lesson}) {
+  /// Foto modello da copiare (ritratto da foto).
+  final ReferenceState ref;
+
+  EditorController(this.app, this.doc, {EditorTool? initialTool, this.lesson, ReferenceState? reference})
+      : ref = reference ?? ReferenceState() {
     color = Color(app.settings.lastColor);
     for (final c in BrushCategory.values) {
       lastOfCategory[c] = brushesOf(c).first;
@@ -106,6 +111,13 @@ class EditorController extends ChangeNotifier {
       color = const Color(0xFF3A3632);
     }
     if (guided) _warmUpRegions();
+    ref.addListener(_refChanged);
+  }
+
+  void _refChanged() {
+    if (_disposed) return;
+    notifyListeners();
+    repaint.ping();
   }
 
   void setLessonStep(int i) {
@@ -740,6 +752,8 @@ class EditorController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    ref.removeListener(_refChanged);
+    ref.dispose();
     _saveTimer?.cancel();
     _spiroTimer?.cancel();
     if (_settingsTimer?.isActive ?? false) {

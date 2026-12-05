@@ -265,6 +265,12 @@ class CanvasPainter extends CustomPainter {
             ..filterQuality = fq
             ..blendMode = BlendMode.multiply);
     }
+    final ref = c.ref;
+    if (ref.loaded) {
+      final rr = ref.fitIn(r);
+      if (ref.overlay) ref.paintImage(canvas, rr, opacity: ref.opacity);
+      ref.paintGrid(canvas, rr, width: 2 / c.scale);
+    }
     final lesson = c.lesson;
     if (lesson != null && c.lessonGuide) {
       final op = c.lessonOpacity;

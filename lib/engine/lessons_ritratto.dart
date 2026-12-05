@@ -910,4 +910,278 @@ final List<Lesson> kRitratto = [
       }),
     ],
   ),
+  Lesson(
+    id: 'ritratto_foto',
+    area: 'Ritratto',
+    title: 'Ritratto da foto',
+    subtitle: 'Griglia, misure e valori per la somiglianza',
+    level: 'Intermedio',
+    minutes: 60,
+    intro: 'Copiare un volto da una foto è il modo migliore per imparare la somiglianza, perché il modello sta fermo e si può misurare con calma. '
+        'Il metodo è sempre lo stesso: forma generale, punti chiave, masse di ombra e solo alla fine i dettagli. '
+        'Nell\'esercizio la foto si apre dal pulsante in alto nella barra della lezione, con griglia, vista a valori e possibilità di capovolgerla.',
+    goals: [
+      'Scegliere una foto adatta al ritratto.',
+      'Riportare le proporzioni con la griglia e con le misure relative.',
+      'Costruire la somiglianza con le masse di chiaro e scuro.',
+    ],
+    materials: 'Una foto nitida del volto (nell\'esercizio: «Foto modello»); matita HB, 2B e 4B, gomma pane, eventualmente sfumino.',
+    tips: [
+      'La somiglianza dipende più dalle distanze (occhi, naso, bocca, mento) che dalla perfezione dei singoli elementi.',
+      'Socchiudere gli occhi guardando la foto: i dettagli spariscono e restano le masse di ombra.',
+      'Copiare la foto capovolta obbliga a vedere forme e non «un occhio» o «un naso»: è un esercizio classico per disegnare ciò che si vede davvero.',
+    ],
+    mistakes: [
+      'Partire da un occhio e finirlo prima di aver costruito la testa: tutto il resto non torna.',
+      'Disegnare gli elementi «come si sa che sono» invece di come appaiono nella foto.',
+      'Ombre troppo timide: senza un vero scuro la somiglianza si perde.',
+      'Foto con il flash frontale: il volto appare piatto e senza ombre.',
+    ],
+    exercises: [
+      'Copiare la stessa foto due volte: una con la griglia e una senza, poi confrontare.',
+      'Copiare una foto capovolta senza mai girarla prima della fine.',
+      'Disegnare un ritratto solo a masse (tre valori) in quindici minuti.',
+    ],
+    steps: [
+      LessonStep(
+        'Scegliere la foto',
+        'Serve una foto nitida, con il volto grande e una luce laterale che crei ombre chiare. '
+            'Evitare il flash frontale, gli occhiali da sole e le pose troppo di scorcio per i primi ritratti.',
+        (c, k) {
+          c.drawRRect(RRect.fromLTRBR(220, 120, 780, 880, const Radius.circular(16)), k.b);
+          _face(c, k, 500, 520, 0.72, shade: true);
+          for (var i = 0; i < 4; i++) {
+            ln(c, k.l, 70, 200.0 + i * 40, 180, 260.0 + i * 40);
+          }
+          ci(c, k.l, 70, 190, 34);
+        },
+        tip: 'Nell\'esercizio, il pulsante con la foto nella barra della lezione apre la foto modello.',
+      ),
+      LessonStep(
+        'La griglia',
+        'Dividere la foto e il foglio nella stessa griglia (per esempio 4×4). Il foglio deve avere le stesse proporzioni della foto: '
+            'si copia un quadrato alla volta, guardando dove le linee del volto tagliano i lati di ogni cella.',
+        (c, k) {
+          const small = Rect.fromLTWH(60, 300, 260, 340);
+          const big = Rect.fromLTWH(420, 120, 520, 680);
+          for (final r in [small, big]) {
+            c.drawRect(r, k.l);
+            for (var i = 1; i < 4; i++) {
+              ln(c, k.g, r.left + r.width * i / 4, r.top, r.left + r.width * i / 4, r.bottom);
+              ln(c, k.g, r.left, r.top + r.height * i / 4, r.right, r.top + r.height * i / 4);
+            }
+          }
+          _face(c, k, 190, 475, 0.24, shade: true);
+          dash(c, k.g, 330, 470, 400, 470);
+          poly(c, k.l, [385, 455, 405, 470, 385, 485]);
+        },
+        guide: true,
+        tip: 'Nell\'esercizio la griglia compare insieme sulla foto e sul foglio: si cambia con il pulsante a griglia.',
+      ),
+      LessonStep(
+        'La forma a blocchi',
+        'Con linee dritte e leggere tracciare la sagoma di testa, capelli, collo e spalle. Niente curve per ora: '
+            'pochi segmenti che seguono gli angoli principali. Controllare la larghezza rispetto all\'altezza.',
+        (c, k) {
+          poly(c, k.l, [540, 250, 680, 170, 800, 210, 860, 330, 860, 470, 830, 560, 760, 650, 680, 690, 610, 650, 560, 560, 540, 450], close: true);
+          poly(c, k.l, [520, 300, 600, 150, 760, 130, 880, 220, 900, 400, 870, 470]);
+          poly(c, k.l, [620, 660, 600, 760, 440, 800]);
+          poly(c, k.l, [760, 650, 780, 760, 940, 800]);
+        },
+      ),
+      LessonStep(
+        'I punti chiave',
+        'Segnare con piccoli tratti la linea degli occhi, la base del naso, la bocca e il mento. '
+            'Misurare con la matita: quanti «occhi» ci sono tra gli occhi? La bocca arriva sotto le pupille? '
+            'Il triangolo occhi-bocca è la chiave della somiglianza.',
+        (c, k) {
+          dash(c, k.g, 530, 400, 880, 400);
+          dash(c, k.g, 560, 510, 860, 510);
+          dash(c, k.g, 580, 580, 840, 580);
+          poly(c, k.l, [640, 400, 770, 400, 705, 580], close: true);
+          for (final x in [640.0, 770.0]) {
+            curve(c, k.l, [x - 40, 402, x, 385, x + 40, 402]);
+            curve(c, k.t, [x - 36, 405, x, 414, x + 36, 405]);
+          }
+          curve(c, k.l, [680, 505, 705, 518, 730, 505]);
+          curve(c, k.l, [655, 580, 705, 574, 755, 580]);
+        },
+        guide: true,
+      ),
+      LessonStep(
+        'Le masse di ombra',
+        'Guardare la foto nella vista a tre valori: ogni zona è chiara, media o scura. Riempire tutte le zone scure con un tono uniforme, '
+            'senza dettagli: lato del volto in ombra, orbite, sotto il naso, sotto il labbro, sotto il mento e capelli.',
+        (c, k) {
+          final head = polyPath([540, 250, 680, 170, 800, 210, 860, 330, 860, 470, 830, 560, 760, 650, 680, 690, 610, 650, 560, 560, 540, 450], close: true);
+          c.save();
+          c.clipPath(head);
+          k.hatch(c, curvePath([760, 200, 800, 350, 790, 500, 740, 640, 900, 700, 900, 200], close: true), gap: 8, cross: true, strength: 0.7);
+          c.restore();
+          for (final x in [640.0, 770.0]) {
+            k.tone(c, ovPath(x, 395, 110, 60), Offset(x, 375), Offset(x, 410), strength: 0.5);
+          }
+          k.hatch(c, ovPath(715, 535, 70, 24), gap: 6, strength: 0.7);
+          k.hatch(c, ovPath(705, 610, 80, 20), gap: 6, strength: 0.6);
+          k.hatch(c, polyPath([610, 650, 680, 690, 760, 650, 780, 760, 600, 760], close: true), gap: 8, strength: 0.6);
+          k.hatch(c, polyPath([520, 300, 600, 150, 760, 130, 880, 220, 900, 400, 870, 470, 860, 330, 800, 210, 680, 170, 540, 250], close: true), angle: -1.1, gap: 7, cross: true, strength: 0.75);
+        },
+        tip: 'Il pulsante «Vista» del riquadro modello passa da colori a grigi, tre valori e cinque valori.',
+      ),
+      LessonStep(
+        'Mezzetoni e dettagli',
+        'Sfumare il passaggio tra luce e ombra, poi definire occhi, narici e labbra solo dove la foto li mostra netti. '
+            'Il punto più scuro (pupille, angolo della bocca) e il più chiaro (riflesso negli occhi) si mettono per ultimi.',
+        (c, k) {
+          final head = polyPath([540, 250, 680, 170, 800, 210, 860, 330, 860, 470, 830, 560, 760, 650, 680, 690, 610, 650, 560, 560, 540, 450], close: true);
+          k.tone(c, head, const Offset(860, 420), const Offset(680, 420), strength: 0.45);
+          for (final x in [640.0, 770.0]) {
+            ci(c, k.solid, x, 400, 11);
+            ci(c, Paint()..color = const Color(0xFFFFFFFF), x + 4, 396, 3.5);
+          }
+          k.taper(c, [600, 360, 640, 345, 682, 356], 10);
+          k.taper(c, [728, 356, 770, 345, 810, 362], 10);
+          curve(c, k.b, [655, 580, 690, 575, 705, 582, 720, 575, 755, 580]);
+        },
+      ),
+      LessonStep(
+        'Il controllo',
+        'Allontanarsi dal disegno, guardarlo capovolto o allo specchio: gli errori di simmetria e di proporzione saltano all\'occhio. '
+            'Correggere le distanze prima dei dettagli.',
+        (c, k) {
+          c.drawPath(Path()..addArc(Rect.fromCircle(center: const Offset(180, 220), radius: 90), -0.3, 4.6), k.l);
+          poly(c, k.l, [252, 150, 262, 190, 222, 185]);
+          ln(c, k.g, 150, 820, 470, 820);
+          ln(c, k.g, 150, 860, 400, 860);
+        },
+      ),
+    ],
+  ),
+  Lesson(
+    id: 'ritratto_vivo',
+    area: 'Ritratto',
+    title: 'Ritratto dal vivo',
+    subtitle: 'Posa, misure a braccio teso e gesto',
+    level: 'Avanzato',
+    minutes: 90,
+    intro: 'Dal vivo il modello si muove, la luce cambia e si vede in tre dimensioni: è più difficile della foto, ma insegna a vedere i volumi. '
+        'Si lavora per sessioni brevi, misurando con la matita a braccio teso e fissando subito le cose importanti.',
+    goals: [
+      'Organizzare posa, luce e punto di vista.',
+      'Misurare proporzioni e angoli con la matita a braccio teso.',
+      'Costruire il ritratto per masse in tempi brevi.',
+    ],
+    materials: 'Matite HB, 2B, 4B (o carboncino), gomma pane, una lampada laterale; un modello disposto a stare fermo, oppure il proprio volto allo specchio.',
+    tips: [
+      'Stare sempre nella stessa posizione e tenere il braccio sempre ben teso: altrimenti le misure cambiano.',
+      'Fare pause ogni 20 minuti: rimettere il modello nella stessa posa segnando a terra la posizione della sedia.',
+      'L\'autoritratto allo specchio è il modello più paziente che esista.',
+    ],
+    mistakes: [
+      'Muovere la testa mentre si misura.',
+      'Inseguire i dettagli mentre la posa cambia: prima le masse, poi i particolari.',
+      'Luce dall\'alto della stanza: il volto risulta piatto o con orbite tutte nere.',
+    ],
+    exercises: [
+      'Autoritratto allo specchio in 30 minuti, solo a masse.',
+      'Dieci schizzi di 3 minuti di persone che leggono o guardano la TV.',
+      'Ritratto di un amico in tre sedute da 20 minuti.',
+    ],
+    steps: [
+      LessonStep(
+        'Posa e luce',
+        'Il modello siede comodo, un po\' ruotato (tre quarti), con una lampada laterale leggermente in alto. '
+            'Chi disegna si mette a circa due metri, con il foglio verticale accanto al modello per guardare l\'uno e l\'altro senza muovere la testa.',
+        (c, k) {
+          _face(c, k, 640, 380, 0.42, shade: true);
+          curve(c, k.l, [560, 520, 470, 560, 430, 700]);
+          curve(c, k.l, [720, 520, 810, 560, 850, 700]);
+          ln(c, k.l, 160, 820, 160, 300);
+          poly(c, k.l, [110, 300, 210, 300, 190, 230, 130, 230], close: true);
+          for (var i = 0; i < 4; i++) {
+            dash(c, k.g, 215, 280.0 + i * 25, 420, 260.0 + i * 55);
+          }
+          ln(c, k.g, 60, 880, 940, 880);
+        },
+      ),
+      LessonStep(
+        'Misurare a braccio teso',
+        'Chiudere un occhio, tendere il braccio e allineare la punta della matita al mento: con il pollice si segna l\'altezza della testa. '
+            'Questa diventa l\'unità per confrontare larghezze e distanze (spalle, collo, occhi).',
+        (c, k) {
+          _face(c, k, 640, 420, 0.42);
+          k.taper(c, [140, 900, 260, 700, 360, 560], 46);
+          k.taper(c, [370, 560, 400, 520, 410, 500], 38);
+          k.taper(c, [395, 140, 395, 520], 14, smooth: false);
+          dash(c, k.g, 410, 290, 820, 290);
+          dash(c, k.g, 410, 545, 820, 545);
+          poly(c, k.l, [870, 290, 870, 545]);
+          poly(c, k.l, [855, 305, 870, 290, 885, 305]);
+          poly(c, k.l, [855, 530, 870, 545, 885, 530]);
+        },
+        tip: 'Non serve misurare in centimetri: si confrontano rapporti, ad esempio «le spalle sono larghe due teste».',
+      ),
+      LessonStep(
+        'Angoli e allineamenti',
+        'Tenere la matita orizzontale o verticale davanti al modello per leggere gli angoli: inclinazione degli occhi, della bocca, della mascella. '
+            'Una verticale dall\'angolo dell\'occhio mostra cosa c\'è sotto (narice, angolo della bocca).',
+        (c, k) {
+          c.drawPath(curvePath([400, 300, 520, 180, 700, 190, 760, 330, 770, 450, 730, 560, 640, 640, 540, 630, 450, 540, 400, 420], close: true), k.l);
+          dash(c, k.g, 330, 370, 840, 400);
+          dash(c, k.g, 380, 560, 820, 520);
+          dash(c, k.g, 560, 150, 560, 760);
+          dash(c, k.g, 690, 150, 690, 760);
+          ci(c, k.solid, 560, 380, 8);
+          ci(c, k.solid, 690, 390, 8);
+          ci(c, k.solid, 560, 545, 8);
+          ci(c, k.solid, 690, 535, 8);
+        },
+        guide: true,
+      ),
+      LessonStep(
+        'Il gesto in pochi minuti',
+        'In cinque minuti fissare inclinazione della testa, collo e spalle, e la massa dei capelli. È lo scheletro del ritratto: '
+            'se il modello si muove, si torna a questo schema.',
+        (c, k) {
+          curve(c, k.b, [400, 300, 520, 180, 700, 190, 760, 330, 770, 450, 730, 560, 640, 640, 540, 630, 450, 540, 400, 420]);
+          curve(c, k.b, [480, 600, 470, 700, 420, 760, 220, 820]);
+          curve(c, k.b, [690, 610, 700, 700, 760, 760, 920, 820]);
+          final hair = curvePath([390, 420, 370, 230, 500, 120, 700, 130, 800, 260, 780, 380, 720, 260, 580, 230, 470, 280], close: true);
+          c.drawPath(hair, k.l);
+          k.hatch(c, hair, angle: -1.0, gap: 9, strength: 0.6);
+        },
+      ),
+      LessonStep(
+        'Masse di chiaroscuro',
+        'Socchiudere gli occhi e stendere un tono unico su tutta la parte in ombra; poi le ombre più profonde: orbite, sotto il naso, sotto il mento.',
+        (c, k) {
+          final head = curvePath([400, 300, 520, 180, 700, 190, 760, 330, 770, 450, 730, 560, 640, 640, 540, 630, 450, 540, 400, 420], close: true);
+          c.save();
+          c.clipPath(head);
+          k.hatch(c, curvePath([680, 180, 720, 330, 700, 470, 640, 650, 800, 650, 800, 180], close: true), gap: 8, cross: true, strength: 0.65);
+          c.restore();
+          for (final p in const [[560.0, 380.0], [690.0, 390.0]]) {
+            k.tone(c, ovPath(p[0], p[1], 100, 56), Offset(p[0], p[1] - 20), Offset(p[0], p[1] + 20), strength: 0.5);
+          }
+          k.hatch(c, ovPath(630, 490, 70, 22), gap: 6, strength: 0.7);
+          k.hatch(c, polyPath([520, 630, 640, 645, 700, 610, 700, 720, 500, 720], close: true), gap: 8, strength: 0.55);
+        },
+      ),
+      LessonStep(
+        'Il punto focale',
+        'Rifinire solo la zona più importante, di solito gli occhi: pupille, palpebre, sopracciglia. Il resto può restare più libero: '
+            'un ritratto dal vivo vive anche dei segni lasciati aperti.',
+        (c, k) {
+          for (final p in const [[560.0, 385.0], [690.0, 392.0]]) {
+            c.drawPath(eyeShape(p[0], p[1], 84), k.l);
+            ci(c, k.solid, p[0] + 4, p[1] - 2, 13);
+            ci(c, Paint()..color = const Color(0xFFFFFFFF), p[0] + 8, p[1] - 6, 4);
+            k.taper(c, [p[0] - 48, p[1] - 40, p[0], p[1] - 58, p[0] + 48, p[1] - 42], 11);
+          }
+          curve(c, k.l, [610, 470, 630, 500, 660, 492]);
+          curve(c, k.b, [580, 560, 630, 555, 690, 548]);
+        },
+      ),
+    ],
+  ),
 ];

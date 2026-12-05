@@ -10,11 +10,13 @@ import 'package:colora/engine/lessons.dart';
 import 'package:colora/engine/paper.dart';
 import 'package:colora/engine/stroke.dart';
 import 'package:colora/engine/textures.dart';
+import 'package:colora/engine/util.dart';
 import 'package:colora/ui/colors_screen.dart';
 import 'package:colora/ui/course_screen.dart';
 import 'package:colora/ui/editor_screen.dart';
 import 'package:colora/ui/home_screen.dart';
 import 'package:colora/ui/import_flow.dart';
+import 'package:colora/ui/reference.dart';
 import 'package:colora/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -177,6 +179,23 @@ void main() {
     await t.pump();
     await t.tap(find.byTooltip('Passo successivo'));
     await _shot(t, '10_esercizio');
+    late CanvasDocument fotoDoc;
+    final refState = ReferenceState();
+    await t.runAsync(() async {
+      fotoDoc = await CanvasDocument.create(
+          name: 'Ritratto', width: 1536, height: 2048, paper: PaperType.drawing, textures: app.textures);
+      final photo = await renderImage(600, 800, (c) {
+        c.drawRect(const Rect.fromLTWH(0, 0, 600, 800), Paint()..color = const Color(0xFFB8A994));
+        paintLesson(c, lessonById('viso')!, 6, const Rect.fromLTWH(0, 60, 600, 680),
+            past: const Color(0xFF3A2A20), current: const Color(0xFF3A2A20), finalStyle: false);
+      });
+      await refState.setImage(photo);
+    });
+    refState.view = 2;
+    await t.pumpWidget(_wrap(EditorScreen(
+        key: const ValueKey('foto'), app: app, doc: fotoDoc, lesson: lessonById('ritratto_foto')!, reference: refState)));
+    await t.pump();
+    await _shot(t, '14_ritratto_da_foto');
     await t.pumpWidget(_wrap(ColorsScreen(key: const ValueKey('colori'), app: app)));
     await _shot(t, '11_colori');
     await t.pumpWidget(_wrap(Container(
@@ -188,7 +207,7 @@ void main() {
       ]),
     )));
     await _shot(t, '12_lezioni_tutte');
-    for (final id in ['viso', 'occhi', 'mani', 'albero']) {
+    for (final id in ['viso', 'ritratto_foto', 'ritratto_vivo']) {
       final l = lessonById(id)!;
       await t.pumpWidget(_wrap(Container(
         key: ValueKey('passi-$id'),

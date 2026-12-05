@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'canvas_view.dart';
 import 'color_picker.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
+import 'reference.dart';
 import 'theme.dart';
 import 'tool_panels.dart';
 
@@ -22,7 +24,10 @@ class EditorScreen extends StatefulWidget {
   final CanvasDocument doc;
   final EditorTool? initialTool;
   final Lesson? lesson;
-  const EditorScreen({super.key, required this.app, required this.doc, this.initialTool, this.lesson});
+
+  /// Foto modello già caricata (usata dalle anteprime automatiche).
+  final ReferenceState? reference;
+  const EditorScreen({super.key, required this.app, required this.doc, this.initialTool, this.lesson, this.reference});
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
@@ -33,11 +38,32 @@ class _EditorScreenState extends State<EditorScreen> {
   BrushCategory? openCategory;
   bool showFillOptions = false;
   bool? colorDockOpen;
+  Offset? refPos;
+
+  Widget _refPanel(BoxConstraints cons, {required bool compact, required double defaultLeft, required double defaultTop}) {
+    if (!ctrl.ref.loaded) return const SizedBox.shrink();
+    final w = compact ? 170.0 : 270.0;
+    final p = refPos ?? Offset(defaultLeft, defaultTop);
+    final pos = Offset(
+      p.dx.clamp(0.0, math.max(0.0, cons.maxWidth - w - 16)),
+      p.dy.clamp(0.0, math.max(0.0, cons.maxHeight - 120)),
+    );
+    return Positioned(
+      left: pos.dx,
+      top: pos.dy,
+      child: ReferencePanel(
+        ref: ctrl.ref,
+        width: w,
+        onDrag: (d) => setState(() => refPos = pos + d.delta),
+        onChange: () => setState(() {}),
+      ),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
-    ctrl = EditorController(widget.app, widget.doc, initialTool: widget.initialTool, lesson: widget.lesson);
+    ctrl = EditorController(widget.app, widget.doc, initialTool: widget.initialTool, lesson: widget.lesson, reference: widget.reference);
   }
 
   @override
@@ -139,6 +165,14 @@ class _EditorScreenState extends State<EditorScreen> {
       case 'share':
         await _export(share: true, origin: _originOf(buttonContext));
         break;
+      case 'ref':
+        if (ctrl.ref.loaded) {
+          ctrl.ref.clear();
+        } else {
+          await pickReference(context, ctrl.ref);
+        }
+        setState(() {});
+        break;
       case 'paper':
         final p = await pickPaper(context, widget.app.textures, doc.paper);
         if (p != null) {
@@ -206,6 +240,7 @@ class _EditorScreenState extends State<EditorScreen> {
           if (desktop) _item('save', Icons.save_alt_rounded, 'Esporta PNG…'),
           _item('share', Icons.ios_share_rounded, desktop ? 'Condividi…' : 'Condividi o salva in Foto…'),
           const PopupMenuDivider(),
+          _item('ref', Icons.photo_rounded, ctrl.ref.loaded ? 'Togli la foto modello' : 'Foto modello da copiare…'),
           _item('paper', Icons.texture_rounded, 'Carta: ${doc.paper.label}'),
           if (doc.lines != null) ...[
             _item(
@@ -384,6 +419,7 @@ class _EditorScreenState extends State<EditorScreen> {
             bottom: 14,
             child: _fading(Center(child: LessonBar(ctrl: ctrl))),
           ),
+        _refPanel(cons, compact: false, defaultLeft: cons.maxWidth - (dockOpen ? 268 : 72) - 300, defaultTop: 80),
         Positioned(left: 12, right: 12, top: 12, child: _fading(_topBar(compact: false))),
         Positioned.fill(child: _popovers(compact: false, leftInset: 92, bottomInset: 0)),
       ],
@@ -425,8 +461,9 @@ class _EditorScreenState extends State<EditorScreen> {
     return Stack(
       children: [
         Positioned.fill(child: CanvasView(ctrl: ctrl)),
-        Positioned(left: 8, right: 8, top: 8, child: _fading(_topBar(compact: true))),
         Positioned(left: 8, right: 8, bottom: 8, child: _fading(bottom)),
+        _refPanel(cons, compact: true, defaultLeft: cons.maxWidth - 200, defaultTop: 64),
+        Positioned(left: 8, right: 8, top: 8, child: _fading(_topBar(compact: true))),
         Positioned.fill(child: _popovers(compact: true, leftInset: 0, bottomInset: bottomInset)),
       ],
     );
@@ -488,6 +525,14 @@ class _LessonBarState extends State<LessonBar> {
               Text('PASSO ${c.lessonStep + 1}/$n', style: Studio.label.copyWith(color: Studio.accent)),
               const SizedBox(width: 10),
               Expanded(child: Text(st.title, style: Studio.title, overflow: TextOverflow.ellipsis)),
+              if (l.id == 'ritratto_foto')
+                StudioIconButton(
+                  icon: Icons.add_photo_alternate_rounded,
+                  tooltip: c.ref.loaded ? 'Cambia la foto modello' : 'Scegli la foto modello',
+                  size: 34,
+                  active: !c.ref.loaded,
+                  onPressed: () => pickReference(context, c.ref),
+                ),
               StudioIconButton(
                 icon: c.lessonGuide ? Icons.visibility_rounded : Icons.visibility_off_rounded,
                 tooltip: c.lessonGuide ? 'Nascondi la guida' : 'Mostra la guida',
