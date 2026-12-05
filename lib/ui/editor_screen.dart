@@ -41,7 +41,8 @@ class _EditorScreenState extends State<EditorScreen> {
   Offset? refPos;
 
   Widget _refPanel(BoxConstraints cons, {required bool compact, required double defaultLeft, required double defaultTop}) {
-    if (!ctrl.ref.loaded) return const SizedBox.shrink();
+    // Sempre un Positioned: un figlio non posizionato ridurrebbe lo Stack a zero.
+    if (!ctrl.ref.loaded) return const Positioned(left: 0, top: 0, child: SizedBox.shrink());
     final w = compact ? 170.0 : 270.0;
     final p = refPos ?? Offset(defaultLeft, defaultTop);
     final pos = Offset(
