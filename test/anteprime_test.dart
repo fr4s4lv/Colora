@@ -136,6 +136,13 @@ void main() {
 
     // 2. Editor
     await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('e-${doc.id}'), app: app, doc: doc)));
+    {
+      final e = t.takeException();
+      if (e != null) {
+        // ignore: avoid_print
+        print('ECCEZIONE editor: $e');
+      }
+    }
     await _shot(t, '02_editor');
 
     // 3. Scelta delle matite
