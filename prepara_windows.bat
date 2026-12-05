@@ -11,7 +11,7 @@ powershell -NoProfile -Command "(Get-Content windows/CMakeLists.txt) -replace 's
 powershell -NoProfile -Command "(Get-Content windows/runner/main.cpp) -replace 'L\"colora\"', 'L\"Pictura\"' | Set-Content windows/runner/main.cpp"
 call flutter pub get
 if errorlevel 1 goto :err
-call dart run flutter_launcher_icons
+call dart run flutter_launcher_icons -f icone_windows.yaml
 call flutter build windows --release
 if errorlevel 1 goto :err
 

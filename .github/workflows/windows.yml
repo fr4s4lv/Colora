@@ -26,7 +26,7 @@ jobs:
           (Get-Content windows/CMakeLists.txt) -replace 'set\(BINARY_NAME "colora"\)', 'set(BINARY_NAME "Pictura")' | Set-Content windows/CMakeLists.txt
           (Get-Content windows/runner/main.cpp) -replace 'L"colora"', 'L"Pictura"' | Set-Content windows/runner/main.cpp
           flutter pub get
-          dart run flutter_launcher_icons
+          dart run flutter_launcher_icons -f icone_windows.yaml
 
       - name: Compila
         run: flutter build windows --release

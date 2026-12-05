@@ -1,0 +1,8 @@
+flutter_launcher_icons:
+  image_path: "assets/icon/icon_macos.png"
+  android: false
+  ios: false
+  windows:
+    generate: true
+    image_path: "assets/icon/icon_macos.png"
+    icon_size: 256

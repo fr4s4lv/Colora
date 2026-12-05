@@ -30,7 +30,7 @@ sed -i '' 's/^PRODUCT_NAME = .*/PRODUCT_NAME = Pictura/' macos/Runner/Configs/Ap
 
 echo "▶ Scarico i pacchetti…"
 flutter pub get
-dart run flutter_launcher_icons
+dart run flutter_launcher_icons -f icone_apple.yaml
 
 echo ""
 echo "✅ Fatto. Ora puoi:"

@@ -40,7 +40,7 @@ jobs:
       - name: Pacchetti e icone
         run: |
           flutter pub get
-          dart run flutter_launcher_icons
+          dart run flutter_launcher_icons -f icone_apple.yaml
 
       - name: Compila per iPhone e iPad (IPA non firmato)
         run: |
