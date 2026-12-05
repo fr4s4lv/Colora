@@ -94,7 +94,7 @@ void _face(Canvas c, LessonInk k, double cx, double cy, double s, {int mood = 0,
   if (hair) {
     final hp = Path()
       ..moveTo(cx - w / 2 - 6 * s, cy - 20 * s)
-      ..cubicTo(cx - w / 2 - 30 * s, top - 40 * s, cx + w / 2 + 30 * s, top - 40 * s, cx + w / 2 + 6 * s, cy - 20 * s)
+      ..cubicTo(cx - w / 2 - 40 * s, top - 150 * s, cx + w / 2 + 40 * s, top - 150 * s, cx + w / 2 + 6 * s, cy - 20 * s)
       ..cubicTo(cx + w / 2 - 20 * s, top + 120 * s, cx + 60 * s, top + 80 * s, cx - 30 * s, top + 100 * s)
       ..cubicTo(cx - 120 * s, top + 120 * s, cx - w / 2 + 10 * s, top + 140 * s, cx - w / 2 - 6 * s, cy - 20 * s)
       ..close();
@@ -202,7 +202,7 @@ final List<Lesson> kRitratto = [
           curve(c, k.l, [718, 430, 748, 440, 752, 520, 714, 595]);
           final hp = Path()
             ..moveTo(272, 450)
-            ..cubicTo(240, 120, 760, 120, 728, 450)
+            ..cubicTo(220, 20, 780, 20, 728, 450)
             ..cubicTo(700, 300, 600, 250, 470, 275)
             ..cubicTo(380, 290, 300, 330, 272, 450)
             ..close();
@@ -541,6 +541,8 @@ final List<Lesson> kRitratto = [
         curve(c, k.b, [350, 700, 345, 650, 380, 625, 430, 640]);
         curve(c, k.b, [650, 700, 655, 650, 620, 625, 570, 640]);
         curve(c, k.l, [440, 690, 500, 718, 560, 690]);
+        curve(c, k.t, [540, 200, 548, 380, 566, 560, 572, 620]);
+        curve(c, k.t, [462, 200, 456, 300, 448, 420]);
       }),
       LessonStep('Le ombre', 'Con la luce da sinistra: ombra sul lato destro del dorso, sotto la punta e intorno alle ali. La punta resta chiara.', (c, k) {
         k.tone(c, polyPath([540, 200, 600, 620, 560, 620, 520, 200], close: true), const Offset(600, 400), const Offset(520, 400), strength: 0.55);
@@ -634,6 +636,8 @@ final List<Lesson> kRitratto = [
         ci(c, k.g, 500, 400, 210);
         curve(c, k.l, [270, 560, 250, 330, 360, 170, 520, 150, 680, 190, 760, 330, 740, 560, 760, 760, 700, 840]);
         curve(c, k.l, [270, 560, 250, 700, 300, 830]);
+        curve(c, k.l, [330, 420, 330, 590, 410, 700, 500, 730, 590, 700, 670, 590, 670, 420]);
+        curve(c, k.l, [500, 730, 495, 800, 470, 900]);
       }),
       LessonStep('La riga e la direzione', 'Segnare la riga e alcune linee che indicano la direzione in cui cadono le ciocche.', (c, k) {
         curve(c, k.g, [560, 160, 540, 230, 520, 290]);
@@ -845,6 +849,9 @@ final List<Lesson> kRitratto = [
       LessonStep('Il pollice', 'Parte dal lato del palmo vicino al polso, con un grosso muscolo alla base e due falangi.', (c, k) {
         curve(c, k.b, [385, 760, 320, 690, 285, 600, 262, 510, 275, 485, 300, 500, 330, 590, 380, 640]);
         curve(c, k.t, [300, 560, 322, 548]);
+        curve(c, k.b, [612, 528, 628, 640, 622, 760, 595, 880]);
+        curve(c, k.b, [385, 760, 400, 820, 420, 880]);
+        curve(c, k.t, [378, 530, 368, 600, 372, 660]);
       }),
       LessonStep('Pieghe e unghie', 'Piccole linee curve alle articolazioni, le unghie sulle punte e le linee del palmo vicino alla base delle dita.', (c, k) {
         for (final f in const [[400.0, 525.0, 388.0, 345.0], [463.0, 515.0, 452.0, 275.0], [527.0, 515.0, 527.0, 258.0], [590.0, 525.0, 605.0, 300.0]]) {

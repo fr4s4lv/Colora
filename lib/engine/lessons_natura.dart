@@ -104,7 +104,7 @@ final List<Lesson> kNatura = [
           c.restore();
         }
         ln(c, k.g, 40, 900, 960, 900);
-        k.tone(c, Path()..addRect(const Rect.fromLTWH(40, 40, 920, 200)), const Offset(500, 40), const Offset(500, 240), strength: 0.3);
+        k.tone(c, Path()..addRect(const Rect.fromLTWH(40, 40, 920, 860)), const Offset(500, 40), const Offset(500, 700), strength: 0.14);
       }),
     ],
   ),
