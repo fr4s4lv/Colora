@@ -207,6 +207,13 @@ void main() {
       ]),
     )));
     await _shot(t, '12_lezioni_tutte');
+    await t.pumpWidget(_wrap(Container(
+      key: const ValueKey('ritratto-grande'),
+      color: const Color(0xFFF4F1EA),
+      alignment: Alignment.center,
+      child: SizedBox(width: 900, height: 900, child: CustomPaint(painter: LessonPainter(lessonById('viso')!, 6, finalStyle: true))),
+    )));
+    await _shot(t, '15_ritratto');
     for (final id in ['viso', 'ritratto_foto']) {
       final l = lessonById(id)!;
       await t.pumpWidget(_wrap(Container(

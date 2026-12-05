@@ -182,9 +182,9 @@ void portraitMouth(Canvas c, LessonInk k) {
 // ----------------------------------------------------- capelli, orecchio, collo
 
 const _leftInner = <double>[470, 180, 420, 206, 360, 258, 318, 340, 300, 440, 300, 540, 318, 640, 340, 740, 346, 830, 334, 930];
-const _leftOuter = <double>[470, 150, 378, 138, 288, 186, 238, 292, 220, 430, 224, 570, 236, 700, 234, 800, 218, 880, 188, 950];
+const _leftOuter = <double>[470, 136, 368, 114, 272, 166, 224, 284, 208, 430, 224, 570, 236, 700, 234, 800, 218, 880, 188, 950];
 const _rightInner = <double>[470, 180, 556, 196, 632, 240, 684, 318, 712, 400, 744, 470, 756, 560, 750, 660, 742, 760, 752, 860];
-const _rightOuter = <double>[470, 150, 572, 134, 684, 168, 754, 258, 786, 380, 800, 500, 802, 620, 792, 740, 792, 840, 804, 940];
+const _rightOuter = <double>[470, 136, 584, 112, 700, 152, 770, 252, 798, 380, 800, 500, 802, 620, 792, 740, 792, 840, 804, 940];
 
 Path _hairMass(List<double> inner, List<double> outer) {
   final pts = <double>[...inner];
@@ -197,9 +197,11 @@ Path _hairMass(List<double> inner, List<double> outer) {
 void _strands(Canvas c, LessonInk k, List<double> inner, List<double> outer, int seed, {required bool shadowSide}) {
   final rnd = math.Random(seed);
   final n = inner.length ~/ 2;
-  const count = 46;
+  const count = 78;
   for (var s = 0; s < count; s++) {
-    final u = (s + rnd.nextDouble() * 0.8) / count;
+    // Ciocche: i capelli si raggruppano invece di essere equidistanti.
+    final clump = (s ~/ 6) / (count / 6);
+    final u = (clump + rnd.nextDouble() * 0.11).clamp(0.0, 1.0);
     final phase = rnd.nextDouble() * 6;
     final end = n - (rnd.nextDouble() < 0.35 ? 1 + rnd.nextInt(3) : 0);
     final start = rnd.nextDouble() < 0.25 ? 1 + rnd.nextInt(2) : 0;
@@ -207,12 +209,13 @@ void _strands(Canvas c, LessonInk k, List<double> inner, List<double> outer, int
     for (var j = start; j < end; j++) {
       final ix = inner[j * 2], iy = inner[j * 2 + 1], ox = outer[j * 2], oy = outer[j * 2 + 1];
       final wave = math.sin(j * 0.9 + phase) * 7 * u * (j / n);
-      xy.addAll([ix + (ox - ix) * u + wave, iy + (oy - iy) * u]);
+      final tail = j == end - 1 ? (rnd.nextDouble() - 0.3) * 50 : 0.0;
+      xy.addAll([ix + (ox - ix) * u + wave, iy + (oy - iy) * u + tail]);
     }
     if (xy.length < 6) continue;
     // Più scure vicino al viso e sul lato in ombra.
     final dark = (1 - u) * 0.35 + (shadowSide ? 0.25 : 0.0);
-    k.stroke(c, xy, w0: 1.6, w1: 0.2, peak: 2.4 + rnd.nextDouble() * 1.8, alpha: 0.45 + dark + rnd.nextDouble() * 0.2);
+    k.stroke(c, xy, w0: 1.2, w1: 0.1, peak: 1.6 + rnd.nextDouble() * 1.6, alpha: 0.3 + dark + rnd.nextDouble() * 0.2);
   }
 }
 
@@ -233,8 +236,10 @@ void portraitHair(Canvas c, LessonInk k) {
   final left = _hairMass(_leftInner, _leftOuter);
   final right = _hairMass(_rightInner, _rightOuter);
   // Massa tonale: scura sotto e verso il viso, più chiara sulla calotta (luce).
-  k.tone(c, left, const Offset(300, 900), const Offset(330, 260), strength: 0.35);
-  k.tone(c, right, const Offset(760, 880), const Offset(640, 230), strength: 0.5);
+  k.tone(c, left, const Offset(300, 900), const Offset(330, 300), strength: 0.32);
+  k.tone(c, right, const Offset(760, 880), const Offset(640, 300), strength: 0.45);
+  k.soft(c, _hairMass(_leftInner.sublist(0, 6), _leftOuter.sublist(0, 6)), strength: 0.18, blur: 14);
+  k.soft(c, _hairMass(_rightInner.sublist(0, 6), _rightOuter.sublist(0, 6)), strength: 0.28, blur: 14);
   _strands(c, k, _leftInner, _leftOuter, 3, shadowSide: false);
   _strands(c, k, _rightInner, _rightOuter, 5, shadowSide: true);
   // Ombra della massa sul viso lungo l'attaccatura.
@@ -248,6 +253,8 @@ void portraitHair(Canvas c, LessonInk k) {
   c.drawPath(curvePath(_leftInner.sublist(0, 14)), edge);
   c.drawPath(curvePath(_rightInner.sublist(0, 12)), edge);
   c.restore();
+  // La riga.
+  k.stroke(c, [470, 182, 476, 160, 486, 140], w0: 1.6, w1: 0.2, peak: 2.2, alpha: 0.7);
   // Ciocche isolate che danno leggerezza.
   final rnd = math.Random(9);
   for (var i = 0; i < 7; i++) {
@@ -296,17 +303,23 @@ void portraitShading(Canvas c, LessonInk k, {bool bust = true}) {
   k.soft(c, polyPath([580, 720, 660, 720, 660, 920, 600, 920], close: true), strength: 0.3, blur: 16);
   c.restore();
   if (!bust) return;
-  // Fondo tratteggiato dal lato in luce, per staccare la figura.
-  final bg = Path.combine(
-    PathOperation.difference,
-    Path()..addRect(const Rect.fromLTWH(40, 90, 230, 790)),
-    _hairMass(_leftInner, _leftOuter),
-  );
+  // Fondo a tratteggio libero dal lato in luce, per staccare la figura.
+  final rnd = math.Random(21);
   c.save();
-  c.clipPath(bg);
-  k.soft(c, Path()..addRect(const Rect.fromLTWH(170, 90, 120, 860)), strength: 0.25, blur: 30);
+  c.clipPath(Path.combine(
+    PathOperation.difference,
+    Path()..addRect(const Rect.fromLTWH(0, 0, 1000, 880)),
+    _hairMass(_leftInner, _leftOuter),
+  ));
+  for (var i = 0; i < 70; i++) {
+    final y = 150 + i * 10.0 + rnd.nextDouble() * 6;
+    // Il tratteggio segue la sagoma dei capelli e sfuma allontanandosi.
+    final edge = 232 - 30 * math.sin((y - 150) / 700 * math.pi) * 0.3;
+    final len = 70 + rnd.nextDouble() * 110 * (1 - (y - 150) / 900);
+    final x1 = edge + 8, x0 = x1 - len;
+    k.stroke(c, [x0, y + len * 0.45, (x0 + x1) / 2, y + len * 0.2, x1, y], w0: 0.2, w1: 1.0, peak: 1.6, alpha: 0.18 + rnd.nextDouble() * 0.22);
+  }
   c.restore();
-  k.hatch(c, bg, angle: -1.05, gap: 9, strength: 0.28, width: 1.6);
 }
 
 /// Ritratto completo (per miniature e per la «foto» di esempio).
