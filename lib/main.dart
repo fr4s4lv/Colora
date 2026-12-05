@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app_services.dart';
 import 'ui/home_screen.dart';
+import 'engine/plates.dart';
 import 'ui/theme.dart';
 
 bool get _isDesktop => !kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
@@ -31,6 +32,7 @@ Future<void> main() async {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   }
   final app = await AppServices.init();
+  await loadPlates();
   runApp(PicturaApp(app: app));
 }
 

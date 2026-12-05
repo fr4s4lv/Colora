@@ -6,6 +6,7 @@ import '../engine/lessons.dart';
 import '../engine/paper.dart';
 import 'dialogs.dart';
 import 'editor_screen.dart';
+import 'reference.dart';
 import 'theme.dart';
 
 /// Elenco delle lezioni del corso di disegno, diviso in sezioni.
@@ -270,8 +271,17 @@ class _LessonScreenState extends State<LessonScreen> {
       ),
     );
     if (!mounted) return;
+    // Metodo Bargue: la tavola come modello da copiare, con la griglia.
+    ReferenceState? ref;
+    final plate = lesson.practicePlate == null ? null : plateImage(lesson.practicePlate!);
+    if (plate != null) {
+      ref = ReferenceState();
+      await ref.setImage(plate.clone());
+      ref.grid = 4;
+    }
+    if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => EditorScreen(app: widget.app, doc: doc, lesson: lesson),
+      builder: (_) => EditorScreen(app: widget.app, doc: doc, lesson: lesson, reference: ref),
     ));
     if (doc.dirty) await widget.app.store.save(doc);
   }
@@ -347,6 +357,10 @@ class _LessonScreenState extends State<LessonScreen> {
         _section('OBIETTIVI', Icons.flag_outlined, Studio.accent, lesson.goals),
         _section('MATERIALI', Icons.edit_outlined, Studio.accent, [lesson.materials]),
         _section('CONSIGLI', Icons.lightbulb_outline_rounded, Studio.accent, lesson.tips),
+        if (lesson.usesPlates) ...[
+          const SizedBox(height: 14),
+          const Text(kPlateCredit, style: TextStyle(color: Studio.textFaint, fontSize: 11.5, fontStyle: FontStyle.italic)),
+        ],
       ]);
     } else if (summary) {
       textPart = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

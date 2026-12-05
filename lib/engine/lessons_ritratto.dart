@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'lesson_core.dart';
+import 'plates.dart';
 import 'portrait.dart';
 
 // =============================== RITRATTO ===============================
@@ -156,74 +157,41 @@ final List<Lesson> kRitratto = [
       'Disegnare solo le linee guida di dieci teste in pochi minuti.',
       'Fotografarsi allo specchio e verificare le proporzioni sul proprio volto.',
     ],
+    plate: 'viso_finito',
+    practicePlate: 'viso_finito',
     steps: [
-      LessonStep(
-        'La forma della testa',
-        'Disegnare un ovale per il cranio e, sotto, la mascella che si stringe verso il mento: la testa vista di fronte è come un uovo capovolto, '
-            'alta circa una volta e mezza la larghezza. Poi ripassare con una linea sensibile il contorno del viso, più marcata dal lato in ombra.',
-        (c, k) {
-          portraitConstruction(c, k);
-          portraitContour(c, k);
-        },
-        tip: 'Variare la pressione: linea sottile dove arriva la luce, più piena dove la forma gira in ombra.',
+      LessonStep.tavola(
+        'Lo schema a linee dritte',
+        'Nella tavola di Bargue la testa si costruisce con pochi segmenti dritti, senza curve: prima la sagoma generale (testa, collo, busto), '
+            'poi l\'asse verticale e la linea degli occhi, che cade a metà della testa. Le sopracciglia, la base del naso e la bocca sono solo tacche orizzontali. '
+            'Copiare lo schema misurando ogni segmento rispetto all\'altezza della testa.',
+        'viso_costruzione',
+        tip: 'I segmenti dritti costringono a vedere gli angoli reali della forma: le curve si aggiungono solo alla fine.',
       ),
-      LessonStep(
-        'Asse e linee dei terzi',
-        'Una linea verticale al centro divide il volto in due metà simmetriche. A metà altezza della testa c\'è la linea degli occhi. '
-            'Attaccatura dei capelli, sopracciglia, base del naso e mento dividono il volto in tre terzi uguali; '
-            'la bocca sta a un terzo della distanza tra naso e mento.',
-        (c, k) {
-          dash(c, k.g, 500, 130, 500, 800);
-          dash(c, k.g, 270, 470, 730, 470);
-          for (final y in [230.0, 410.0, 590.0, 770.0]) {
-            dash(c, k.g, 320, y, 680, y, on: 9, off: 9);
-          }
-          dash(c, k.g, 400, 652, 600, 652, on: 9, off: 9);
-          for (final x in [362.0, 462.0, 538.0, 638.0]) {
-            ln(c, k.g, x, 458, x, 482);
-          }
-        },
-        guide: true,
+      LessonStep.tavola(
+        'Le masse d\'ombra',
+        'Prima di sfumare si stabiliscono tre valori: la luce (la carta), il mezzo tono e l\'ombra. Le ombre della testa sono forme precise: '
+            'le orbite, il lato del naso, sotto il naso e sotto il labbro, il piano laterale del volto e la grande ombra della mandibola sul collo.',
+        'viso_valori',
+        tip: 'Socchiudere gli occhi guardando il modello: i dettagli spariscono e restano solo queste masse.',
       ),
-      LessonStep(
-        'Gli occhi',
-        'Sulla linea degli occhi la testa è larga circa cinque occhi; tra i due occhi c\'è lo spazio di un occhio. '
-            'Disegnare la mandorla con la palpebra superiore spessa e la sua piega, l\'iride coperta in parte dalla palpebra, '
-            'la pupilla e il riflesso di luce nello stesso punto in entrambi gli occhi. Le ciglia si allungano verso l\'esterno.',
-        portraitEyes,
-        tip: 'Lasciare bianco il riflesso fin dall\'inizio: è il dettaglio che rende vivo lo sguardo.',
+      LessonStep.tavola(
+        'Il modellato finito',
+        'Dentro le masse si sfuma il passaggio fra luce e ombra (il mezzo tono), si scuriscono gli accenti (narici, angolo della bocca, attaccatura dell\'orecchio) '
+            'e si lascia la luce piena sulla fronte, sul dorso del naso e sullo zigomo. Le linee di costruzione spariscono sotto il chiaroscuro.',
+        'viso_finito',
       ),
-      LessonStep(
-        'Sopracciglia e naso',
-        'Le sopracciglia si disegnano pelo per pelo nella direzione di crescita: verticali all\'attacco, poi inclinate verso la coda. '
-            'Il naso non ha contorno: bastano le ali, le narici e un accenno del dorso sul lato in luce. La base è larga quanto lo spazio tra gli occhi.',
-        (c, k) {
-          portraitBrows(c, k);
-          portraitNose(c, k);
-        },
+      LessonStep.tavola(
+        'Un secondo modello: lo schema',
+        'La testa di Omero è più complessa per barba e capelli, ma il metodo non cambia: un poligono per la sagoma, l\'asse, le linee orizzontali '
+            'e poche linee che dividono le masse di barba e capelli.',
+        'omero_costruzione',
       ),
-      LessonStep(
-        'La bocca',
-        'La linea tra le labbra è la più scura, con gli angoli che affondano leggermente. Il labbro superiore, rivolto verso il basso, è in ombra; '
-            'quello inferiore prende luce e si definisce con l\'ombra che proietta sotto. Due lievi solchi uniscono naso e labbro.',
-        portraitMouth,
-      ),
-      LessonStep(
-        'Capelli, orecchio e collo',
-        'Il collo scende dalla mascella ed è largo quasi quanto lei. I capelli hanno spessore oltre il cranio: si disegnano a ciocche che partono dalla riga, '
-            'più scure vicino al viso e sul lato in ombra. L\'orecchio sta tra sopracciglia e base del naso; qui uno è coperto dai capelli.',
-        (c, k) {
-          portraitNeck(c, k);
-          portraitHair(c, k);
-          portraitEar(c, k);
-        },
-      ),
-      LessonStep(
-        'Il chiaroscuro',
-        'Con la luce da sinistra si sfuma il piano laterale destro del volto, le orbite, il lato in ombra del naso, l\'ombra sotto il naso e sotto il labbro, '
-            'e l\'ombra che la mascella proietta sul collo. Un fondo tratteggiato dal lato in luce stacca la figura dal foglio.',
-        portraitShading,
-        tip: 'Sfumare con passaggi leggeri sovrapposti invece di premere: le ombre restano trasparenti.',
+      LessonStep.tavola(
+        'Omero finito',
+        'Barba e capelli non si disegnano pelo per pelo: si trattano come grandi ciocche, ognuna con un lato in luce e uno in ombra. '
+            'Le ombre più scure stanno negli incavi tra le ciocche e sotto la barba.',
+        'omero_finito',
       ),
     ],
   ),
@@ -250,6 +218,8 @@ final List<Lesson> kRitratto = [
       'Disegnare cinque profili di persone diverse da fotografie.',
       'Confrontare un profilo maschile e uno femminile: mento, naso, arcata.',
     ],
+    plate: 'profilo',
+    practicePlate: 'profilo',
     steps: [
       LessonStep(
         'Cranio e mascella',
@@ -312,6 +282,16 @@ final List<Lesson> kRitratto = [
               const Offset(260, 400), const Offset(560, 250), strength: 0.5);
         },
       ),
+      LessonStep.tavola(
+        'Il modello di Bargue',
+        'Il profilo finito: l\'orecchio dietro la metà della testa, l\'ombra che separa il piano frontale da quello laterale, il collo che parte obliquo. Copiare la tavola con la griglia è il miglior esercizio per fissare queste proporzioni.',
+        'profilo',
+      ),
+      LessonStep.tavola(
+        'Un profilo femminile',
+        'Un profilo più delicato: fronte e naso quasi in linea, labbra morbide, capelli raccolti trattati come masse con riflessi di luce.',
+        'acconciatura',
+      ),
     ],
   ),
   Lesson(
@@ -336,72 +316,35 @@ final List<Lesson> kRitratto = [
       'Disegnare la stessa testa ruotata in cinque posizioni, da frontale a profilo.',
       'Disegnare una sfera con le linee guida e ruotarla prima di aggiungere i lineamenti.',
     ],
+    plate: 'tremezzi_finito',
+    practicePlate: 'tremezzi_finito',
     steps: [
-      LessonStep(
-        'Sfera e piano laterale',
-        'Disegnare una sfera per il cranio e tagliarne un lato con un\'ellisse: è il piano laterale della testa, da cui partirà l\'orecchio.',
-        (c, k) {
-          ci(c, k.g, 500, 400, 230);
-          ov(c, k.g, 360, 410, 150, 260);
-        },
-        guide: true,
+      LessonStep.tavola(
+        'Lo schema in rotazione',
+        'Nella vista di tre quarti l\'asse centrale si piega seguendo la forma del volto e le linee degli occhi e della bocca restano perpendicolari ad esso. '
+            'La metà lontana del viso si restringe: l\'occhio lontano è più stretto e in parte coperto dalla radice del naso.',
+        'tremezzi_costruzione',
       ),
-      LessonStep(
-        'Asse curvo e linee guida',
-        'L\'asse centrale curva seguendo la sfera e scende fino al mento. Le linee orizzontali si piegano con la stessa curvatura.',
-        (c, k) {
-          curve(c, k.g, [600, 170, 640, 300, 650, 420, 640, 560, 600, 760]);
-          curve(c, k.g, [300, 400, 450, 440, 600, 450, 720, 420]);
-          curve(c, k.g, [340, 560, 480, 600, 640, 600, 720, 560]);
-          curve(c, k.g, [380, 650, 500, 690, 620, 690]);
-        },
-        guide: true,
+      LessonStep.tavola(
+        'Le masse di luce e ombra',
+        'La luce arriva da un lato: tutta la parte girata dall\'altra parte è un\'unica massa d\'ombra. Dentro la luce si distinguono solo pochi mezzi toni.',
+        'tremezzi_valori',
       ),
-      LessonStep(
-        'Mascella e contorno',
-        'Dal piano laterale la mascella scende verso il mento; dalla parte lontana il contorno passa per lo zigomo e la guancia.',
-        (c, k) {
-          curve(c, k.b, [290, 300, 300, 470, 340, 600, 440, 720, 560, 770, 620, 760, 680, 700]);
-          curve(c, k.b, [700, 230, 730, 340, 745, 420, 720, 470, 735, 520, 720, 600, 700, 690]);
-          curve(c, k.b, [290, 300, 360, 170, 520, 150, 650, 190, 700, 230]);
-        },
+      LessonStep.tavola(
+        'Il modellato finito',
+        'Le palpebre abbassate, le guance e il mento sono piani morbidi: si passa dalla luce all\'ombra con gradazioni lente, '
+            'mentre il bordo dell\'ombra sul collo e sotto i capelli è più netto.',
+        'tremezzi_finito',
       ),
-      LessonStep(
-        'Occhi in scorcio',
-        'L\'occhio vicino è intero; quello lontano è più stretto e in parte nascosto dalla radice del naso.',
-        (c, k) {
-          eye(c, k, 520, 450, 96);
-          c.save();
-          c.translate(690, 447);
-          c.scale(0.6, 1);
-          eye(c, k, 0, 0, 92, left: false);
-          c.restore();
-          k.taper(c, [460, 405, 520, 392, 570, 402], 12);
-          k.taper(c, [655, 400, 690, 395, 715, 408], 10);
-        },
+      LessonStep.tavola(
+        'Un volto maschile: lo schema',
+        'Lo stesso metodo su un volto più spigoloso: i piani si leggono meglio, ogni cambio di direzione della forma diventa un segmento.',
+        'uomo_costruzione',
       ),
-      LessonStep(
-        'Naso, bocca e orecchio',
-        'Il naso sporge oltre l\'asse e copre parte della guancia lontana. La bocca è più corta dalla parte lontana. '
-            'L\'orecchio parte dal piano laterale.',
-        (c, k) {
-          curve(c, k.l, [640, 450, 650, 530, 690, 590, 660, 610, 630, 600]);
-          curve(c, k.t, [590, 595, 610, 610, 630, 600]);
-          curve(c, k.b, [560, 680, 610, 676, 660, 670]);
-          curve(c, k.t, [570, 700, 615, 715, 650, 690]);
-          curve(c, k.b, [340, 440, 300, 450, 290, 530, 330, 600]);
-        },
-      ),
-      LessonStep(
-        'Capelli e chiaroscuro',
-        'I capelli coprono il cranio con volume; ombreggiare il piano laterale e il lato in ombra della guancia.',
-        (c, k) {
-          final hp = curvePath([280, 420, 260, 250, 380, 140, 560, 130, 700, 210, 720, 300, 620, 250, 480, 270, 380, 330, 330, 420], close: true);
-          c.drawPath(hp, k.l);
-          k.hatch(c, hp, angle: -1.0, gap: 11, width: 2, strength: 0.55);
-          k.tone(c, curvePath([290, 300, 300, 470, 340, 600, 440, 720, 470, 560, 420, 420], close: true),
-              const Offset(300, 500), const Offset(470, 500), strength: 0.5);
-        },
+      LessonStep.tavola(
+        'Il volto maschile finito',
+        'Con la luce radente l\'ombra disegna la struttura: orbita, zigomo, solco della guancia, barba. Si confronti ogni ombra con il segmento dello schema che la delimita.',
+        'uomo_finito',
       ),
     ],
   ),
@@ -432,6 +375,8 @@ final List<Lesson> kRitratto = [
       'Disegnare lo stesso occhio che guarda a sinistra, a destra, in alto e in basso.',
       'Disegnare il proprio occhio allo specchio a grandezza doppia.',
     ],
+    plate: 'occhi',
+    practicePlate: 'occhi',
     steps: [
       LessonStep(
         'La sfera e la mandorla',
@@ -512,6 +457,11 @@ final List<Lesson> kRitratto = [
           }
         },
       ),
+      LessonStep.tavola(
+        'La tavola di Bargue',
+        'La tavola di Bargue mostra l\'occhio in molte posizioni, costruito con linee dritte: palpebra superiore spessa, iride tagliata, angoli diversi. Copiare un occhio per volta, prima lo schema poi le ombre.',
+        'occhi',
+      ),
     ],
   ),
   Lesson(
@@ -526,6 +476,8 @@ final List<Lesson> kRitratto = [
     goals: ['Costruire il naso con volumi.', 'Disegnare narici e ali senza contornare tutto.', 'Dare forma con il chiaroscuro.'],
     mistakes: ['Contornare tutto il naso.', 'Narici come due puntini neri.', 'Dimenticare l\'ombra sotto la punta.'],
     exercises: ['Disegnare il naso di fronte, di tre quarti e di profilo.', 'Copiare cinque nasi diversi da fotografie.'],
+    plate: 'nasi',
+    practicePlate: 'nasi',
     steps: [
       LessonStep('Il cuneo del dorso', 'Due linee leggere scendono dalla radice e si allargano verso il basso, come un cuneo.', (c, k) {
         dash(c, k.g, 460, 170, 410, 620);
@@ -550,6 +502,11 @@ final List<Lesson> kRitratto = [
         k.hatch(c, curvePath([430, 712, 500, 735, 570, 712, 560, 750, 440, 750], close: true), gap: 8, strength: 0.6);
         k.tone(c, ciPath(612, 676, 52), const Offset(660, 690), const Offset(590, 660), strength: 0.5);
       }),
+      LessonStep.tavola(
+        'La tavola di Bargue',
+        'Nasi visti in molte angolazioni, costruiti con segmenti: le narici e l\'ombra sotto la punta sono le parti più scure.',
+        'nasi',
+      ),
     ],
   ),
   Lesson(
@@ -564,6 +521,8 @@ final List<Lesson> kRitratto = [
     goals: ['Disegnare la linea centrale e l\'arco di Cupido.', 'Rendere il volume delle labbra con le ombre.'],
     mistakes: ['Contorno esterno scuro come la linea centrale.', 'Labbra simmetriche e rigide come un timbro.'],
     exercises: ['Disegnare una bocca sorridente, una seria e una aperta.', 'Disegnare la bocca di tre quarti.'],
+    plate: 'bocche',
+    practicePlate: 'bocche',
     steps: [
       LessonStep('Asse e linea centrale', 'Un asse verticale per la simmetria e la linea tra le labbra, con un piccolo avvallamento al centro.', (c, k) {
         dash(c, k.g, 500, 330, 500, 720);
@@ -582,6 +541,11 @@ final List<Lesson> kRitratto = [
         ln(c, k.t, 470, 360, 466, 450);
         ln(c, k.t, 530, 360, 534, 450);
       }),
+      LessonStep.tavola(
+        'La tavola di Bargue',
+        'Labbra di profilo e di tre quarti, costruite con segmenti: la linea centrale è sempre la più scura e decisa.',
+        'bocche',
+      ),
     ],
   ),
   Lesson(
@@ -596,6 +560,8 @@ final List<Lesson> kRitratto = [
     goals: ['Riconoscere le parti dell\'orecchio.', 'Disegnarle con le giuste sovrapposizioni.'],
     mistakes: ['Orecchio piatto senza l\'ombra della conca.', 'Lobo appuntito: è morbido e arrotondato.'],
     exercises: ['Disegnare l\'orecchio di fronte e di dietro.', 'Disegnare tre orecchie di persone diverse.'],
+    plate: 'orecchie',
+    practicePlate: 'orecchie',
     steps: [
       LessonStep('La forma a C', 'Disegnare una grande C con la parte alta più larga, come un punto interrogativo.', (c, k) {
         curve(c, k.g, [500, 180, 640, 200, 690, 330, 670, 480, 610, 600, 560, 720, 500, 790]);
@@ -618,6 +584,11 @@ final List<Lesson> kRitratto = [
         k.tone(c, curvePath([460, 300, 500, 220, 600, 215, 650, 290, 650, 420, 610, 540, 600, 420, 560, 330, 500, 300], close: true),
             const Offset(560, 240), const Offset(560, 360), strength: 0.45);
       }),
+      LessonStep.tavola(
+        'La tavola di Bargue',
+        'Orecchie costruite prima con un poligono e poi con le ombre: la conca è la zona più scura, l\'elice ha sempre spessore.',
+        'orecchie',
+      ),
     ],
   ),
   Lesson(
@@ -665,6 +636,11 @@ final List<Lesson> kRitratto = [
           k.taper(c, [400.0 + i * 50, 180.0 - (i % 2) * 10, 420.0 + i * 52, 140.0 - (i % 3) * 8, 450.0 + i * 50, 120.0], 3);
         }
       }),
+      LessonStep.tavola(
+        'Capelli in un disegno finito',
+        'In questo studio i capelli sono grandi masse scure con il bordo frastagliato; dentro la massa poche ciocche più chiare danno il volume.',
+        'sorriso',
+      ),
     ],
   ),
   Lesson(
@@ -684,6 +660,11 @@ final List<Lesson> kRitratto = [
       LessonStep('Tristezza', 'Gli angoli interni delle sopracciglia salgono, la bocca scende ai lati.', (c, k) => _face(c, k, 730, 270, 0.4, mood: 2)),
       LessonStep('Sorpresa', 'Sopracciglia alte e arcuate, occhi spalancati, bocca aperta a O.', (c, k) => _face(c, k, 270, 730, 0.4, mood: 3)),
       LessonStep('Rabbia', 'Sopracciglia basse e unite verso il centro, bocca serrata e tesa.', (c, k) => _face(c, k, 730, 730, 0.4, mood: 4)),
+      LessonStep.tavola(
+        'Un sorriso vero',
+        'Nel sorriso autentico le guance salgono, gli occhi si socchiudono e si formano piccole pieghe agli angoli; la testa spesso si inclina.',
+        'sorriso',
+      ),
     ],
   ),
   Lesson(
@@ -943,6 +924,8 @@ final List<Lesson> kRitratto = [
       'Copiare una foto capovolta senza mai girarla prima della fine.',
       'Disegnare un ritratto solo a masse (tre valori) in quindici minuti.',
     ],
+    plate: 'ragazza',
+    practicePlate: 'ragazza',
     steps: [
       LessonStep(
         'Scegliere la foto',
@@ -950,10 +933,12 @@ final List<Lesson> kRitratto = [
             'Evitare il flash frontale, gli occhiali da sole e le pose troppo di scorcio per i primi ritratti.',
         (c, k) {
           c.drawRRect(RRect.fromLTRBR(50, 250, 330, 610, const Radius.circular(10)), k.b);
-          c.save();
-          c.clipRRect(RRect.fromLTRBR(50, 250, 330, 610, const Radius.circular(10)));
-          portraitAt(c, k, 190, 420, 0.36);
-          c.restore();
+          if (!drawPlate(c, 'ragazza', box: const Rect.fromLTWH(50, 250, 280, 360))) {
+            c.save();
+            c.clipRRect(RRect.fromLTRBR(50, 250, 330, 610, const Radius.circular(10)));
+            portraitAt(c, k, 190, 420, 0.36);
+            c.restore();
+          }
           ci(c, k.l, 90, 150, 26);
           for (var i = 0; i < 6; i++) {
             final a = i * math.pi / 3;
@@ -1097,6 +1082,7 @@ final List<Lesson> kRitratto = [
       'Dieci schizzi di 3 minuti di persone che leggono o guardano la TV.',
       'Ritratto di un amico in tre sedute da 20 minuti.',
     ],
+    plate: 'giovane',
     steps: [
       LessonStep(
         'Posa e luce',
@@ -1190,6 +1176,73 @@ final List<Lesson> kRitratto = [
           curve(c, k.l, [610, 470, 630, 500, 660, 492]);
           curve(c, k.b, [580, 560, 630, 555, 690, 548]);
         }),
+      ),
+      LessonStep.tavola(
+        'Un ritratto finito',
+        'Uno studio di testa a matita: le masse d\'ombra sono grandi e semplici, solo gli occhi e la bocca sono rifiniti. È il risultato a cui tendere dopo alcune sedute.',
+        'giovane',
+      ),
+    ],
+  ),
+  Lesson(
+    id: 'tavole',
+    area: 'Ritratto',
+    title: 'Copiare dai maestri',
+    subtitle: 'Il metodo delle tavole di Bargue',
+    level: 'Intermedio',
+    minutes: 120,
+    intro: 'Nell\'Ottocento le accademie insegnavano il ritratto facendo copiare tavole come queste, disegnate o scelte da Charles Bargue e Jean-Léon Gérôme: '
+        'anche Van Gogh e Picasso si sono formati così. Si copia la tavola alla stessa grandezza, affiancata al foglio, controllando di continuo misure e masse. '
+        'Nell\'esercizio la tavola compare come modello, con la griglia.',
+    goals: [
+      'Copiare un ritratto finito con il metodo dello schema e delle masse.',
+      'Allenare l\'occhio a confrontare misure, angoli e valori.',
+    ],
+    materials: 'Matite HB, 2B, 4B (o carboncino), gomma pane, sfumino; la tavola nel riquadro modello.',
+    tips: [
+      'Stare a distanza dal foglio ogni tanto: gli errori di proporzione si vedono da lontano.',
+      'Copiare per molte sedute la stessa tavola è più utile che copiarne tante in fretta.',
+    ],
+    mistakes: [
+      'Iniziare dagli occhi finiti invece che dallo schema.',
+      'Sfumare tutto con lo stesso grigio: servono veri scuri e vere luci.',
+    ],
+    exercises: [
+      'Copiare la prima tavola in tre sedute: schema, masse, modellato.',
+      'Copiare una tavola capovolta, poi confrontarla con quella copiata dritta.',
+    ],
+    plate: 'berretto',
+    practicePlate: 'ragazza',
+    steps: [
+      LessonStep.tavola(
+        'Testa di ragazza',
+        'Un modellato morbidissimo: quasi nessuna linea di contorno, la forma nasce dai passaggi di tono. Osservare come le palpebre abbassate e il collo restano in mezza luce.',
+        'ragazza',
+      ),
+      LessonStep.tavola(
+        'Giovane con berretto',
+        'Contrasto forte: il berretto e i capelli sono masse quasi nere che fanno risaltare il volto. La luce frontale lascia poche ombre, ma decise.',
+        'berretto',
+      ),
+      LessonStep.tavola(
+        'Giovane di tre quarti',
+        'L\'ombra copre metà del volto: lo sguardo si costruisce con il bianco dell\'occhio e il riflesso, i soli punti chiari nella zona scura.',
+        'giovane',
+      ),
+      LessonStep.tavola(
+        'Testa di bambino',
+        'Nei bambini la fronte è ampia, gli occhi sono più bassi della metà della testa e i tratti morbidi: poche linee, ombre leggere.',
+        'bambino',
+      ),
+      LessonStep.tavola(
+        'Il sorriso',
+        'Una testa inclinata e vista dall\'alto: lo scorcio accorcia la fronte e allunga i capelli. Le masse dei capelli si disegnano prima, poi il volto.',
+        'sorriso',
+      ),
+      LessonStep.tavola(
+        'Profilo con acconciatura',
+        'Un profilo delicato, con i capelli raccolti in ciocche lucide: ogni ciocca ha luce, mezzo tono e ombra come un piccolo cilindro.',
+        'acconciatura',
       ),
     ],
   ),

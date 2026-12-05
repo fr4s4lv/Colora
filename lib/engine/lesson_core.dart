@@ -17,8 +17,18 @@ class LessonStep {
 
   /// Linee di costruzione: nel disegno finito restano appena visibili.
   final bool guide;
-  const LessonStep(this.title, this.text, this.draw, {this.tip, this.guide = false});
+
+  /// Tavola d'autore mostrata in questo passo (al posto dei passi precedenti).
+  final String? plate;
+  const LessonStep(this.title, this.text, this.draw, {this.tip, this.guide = false, this.plate});
+
+  /// Passo illustrato da una tavola del corso di Bargue.
+  const LessonStep.tavola(this.title, this.text, String this.plate, {this.tip, StepPainter? overlay})
+      : draw = overlay ?? _noDraw,
+        guide = false;
 }
+
+void _noDraw(Canvas c, LessonInk k) {}
 
 class Lesson {
   final String id;
@@ -34,6 +44,12 @@ class Lesson {
   final List<String> mistakes;
   final List<String> exercises;
   final List<LessonStep> steps;
+
+  /// Tavola che rappresenta la lezione (copertina e disegno finito).
+  final String? plate;
+
+  /// Tavola proposta come modello da copiare nell'esercizio.
+  final String? practicePlate;
   const Lesson({
     required this.id,
     required this.area,
@@ -48,7 +64,11 @@ class Lesson {
     this.tips = const [],
     this.mistakes = const [],
     this.exercises = const [],
+    this.plate,
+    this.practicePlate,
   });
+
+  bool get usesPlates => plate != null || steps.any((s) => s.plate != null);
 }
 
 class LessonArea {

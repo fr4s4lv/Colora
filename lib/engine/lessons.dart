@@ -7,8 +7,10 @@ import 'lessons_fondamenti.dart';
 import 'lessons_natura.dart';
 import 'lessons_oggetti.dart';
 import 'lessons_ritratto.dart';
+import 'plates.dart';
 
 export 'lesson_core.dart' show Lesson, LessonStep, LessonArea;
+export 'plates.dart' show loadPlates, plateImage, kPlateCredit;
 
 /// Sezioni del corso, nell'ordine in cui conviene seguirle.
 const List<LessonArea> kLessonAreas = [
@@ -41,8 +43,20 @@ void paintLesson(Canvas c, Lesson lesson, int upTo, Rect box,
   final s = math.min(box.width, box.height) / 1000;
   c.translate((box.width - 1000 * s) / 2, (box.height - 1000 * s) / 2);
   c.scale(s);
+  // Disegno finito: la tavola della lezione, se c'è.
+  if (finalStyle && lesson.plate != null && drawPlate(c, lesson.plate!)) {
+    c.restore();
+    return;
+  }
+  // Una tavola copre i passi precedenti: si parte dall'ultima tavola visibile.
+  var from = 0;
   for (var i = 0; i <= upTo && i < lesson.steps.length; i++) {
+    final pl = lesson.steps[i].plate;
+    if (pl != null && plateImage(pl) != null) from = i;
+  }
+  for (var i = from; i <= upTo && i < lesson.steps.length; i++) {
     final step = lesson.steps[i];
+    if (i == from && step.plate != null) drawPlate(c, step.plate!);
     final isCur = i == upTo && !finalStyle;
     final k = LessonInk(isCur ? current : past, current: isCur, finished: finalStyle, guideStep: step.guide);
     step.draw(c, k);

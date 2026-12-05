@@ -84,6 +84,7 @@ void main() {
       await _loadFonts();
       final tmp = Directory.systemTemp.createTempSync('colora');
       app = await AppServices.inDirectory(tmp);
+      await loadPlates();
       doc = await createFromColoringPage(app, kColoringPages.first);
       final st = app.settings;
       const colors = [
@@ -214,7 +215,7 @@ void main() {
       child: SizedBox(width: 900, height: 900, child: CustomPaint(painter: LessonPainter(lessonById('viso')!, 6, finalStyle: true))),
     )));
     await _shot(t, '15_ritratto');
-    for (final id in ['viso', 'ritratto_foto']) {
+    for (final id in ['viso', 'tremezzi', 'occhi', 'tavole']) {
       final l = lessonById(id)!;
       await t.pumpWidget(_wrap(Container(
         key: ValueKey('passi-$id'),
