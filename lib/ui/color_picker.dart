@@ -319,6 +319,15 @@ class _PaletteTabsState extends State<PaletteTabs> {
           ),
         ),
         const SizedBox(height: 8),
+        if (identical(g, kSpectrum))
+          LayoutBuilder(builder: (context, cons) {
+            final sw = (cons.maxWidth / 12 - 5.6).clamp(10.0, 40.0);
+            return Wrap(children: [
+              for (final v in g.colors)
+                ColorDot(color: Color(v), size: sw, selected: v == cur, onTap: () => widget.onPick(Color(v))),
+            ]);
+          })
+        else
         Wrap(
           children: [
             for (final v in g.colors)

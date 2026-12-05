@@ -193,9 +193,11 @@ class _LessonScreenState extends State<LessonScreen> {
         aspectRatio: 1,
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
-          child: CustomPaint(
+          child: SizedBox.expand(
             key: ValueKey(step),
-            painter: LessonPainter(lesson, step < 0 ? n - 1 : step, finalStyle: step < 0 || step == n),
+            child: CustomPaint(
+              painter: LessonPainter(lesson, step < 0 ? n - 1 : step, finalStyle: step < 0),
+            ),
           ),
         ),
       ),
