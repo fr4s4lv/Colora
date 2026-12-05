@@ -463,7 +463,9 @@ class _NamedColorPickerState extends State<NamedColorPicker> {
     final list = cat.colors.where((c) {
       if (family != null && c.family != family) return false;
       if (q.isEmpty) return true;
-      return c.name.toLowerCase().contains(q) || c.code.toLowerCase().contains(q);
+      return c.name.toLowerCase().contains(q) ||
+          c.code.toLowerCase().contains(q) ||
+          c.family.toLowerCase().contains(q);
     }).toList();
     final cur = widget.current.toARGB32();
     return Column(
