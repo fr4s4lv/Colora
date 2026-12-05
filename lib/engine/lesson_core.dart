@@ -133,6 +133,43 @@ class LessonInk {
     c.drawPath(area, Paint()..shader = ui.Gradient.radial(center, radius, colors));
   }
 
+  /// Ombra morbida di grafite: riempie [area] con un tono sfocato di raggio [blur].
+  void soft(Canvas c, Path area, {double strength = 0.3, double blur = 18}) {
+    c.drawPath(
+      area,
+      Paint()
+        ..color = _a(_lineF * strength)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
+    );
+  }
+
+  /// Linea a pressione variabile: [w0] all'inizio, [w1] alla fine, più spessa al centro di [peak].
+  void stroke(Canvas c, List<double> xy, {double w0 = 1.5, double w1 = 1.5, double peak = 4, double alpha = 1, bool smooth = true}) {
+    final pts = sampleCurve(xy, smooth: smooth);
+    if (pts.length < 2) return;
+    final left = <Offset>[], right = <Offset>[];
+    for (var i = 0; i < pts.length; i++) {
+      final a = pts[math.max(0, i - 1)], b = pts[math.min(pts.length - 1, i + 1)];
+      final d = b - a;
+      final len = d.distance == 0 ? 1.0 : d.distance;
+      final n = Offset(-d.dy / len, d.dx / len);
+      final t = i / (pts.length - 1);
+      final base = w0 + (w1 - w0) * t;
+      final w = (base + (peak - base) * math.sin(math.pi * t)) / 2;
+      left.add(pts[i] + n * w);
+      right.add(pts[i] - n * w);
+    }
+    final path = Path()..moveTo(left.first.dx, left.first.dy);
+    for (final p in left.skip(1)) {
+      path.lineTo(p.dx, p.dy);
+    }
+    for (final p in right.reversed) {
+      path.lineTo(p.dx, p.dy);
+    }
+    path.close();
+    c.drawPath(path, Paint()..color = _a(_lineF * alpha));
+  }
+
   /// Tratto affusolato (più spesso al centro): per contorni eleganti, capelli, petali.
   void taper(Canvas c, List<double> xy, double width, {bool smooth = true}) {
     final pts = sampleCurve(xy, smooth: smooth);

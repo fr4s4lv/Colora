@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'lesson_core.dart';
+import 'portrait.dart';
 
 // =============================== RITRATTO ===============================
 
@@ -158,84 +159,71 @@ final List<Lesson> kRitratto = [
     steps: [
       LessonStep(
         'La forma della testa',
-        'Disegnare un ovale più stretto in basso, come un uovo capovolto, con la mascella che si arrotonda verso il mento. '
-            'L\'altezza è circa una volta e mezza la larghezza.',
-        (c, k) => c.drawPath(_headPath(500, 170, 440, 600), k.l),
+        'Disegnare un ovale per il cranio e, sotto, la mascella che si stringe verso il mento: la testa vista di fronte è come un uovo capovolto, '
+            'alta circa una volta e mezza la larghezza. Poi ripassare con una linea sensibile il contorno del viso, più marcata dal lato in ombra.',
+        (c, k) {
+          portraitConstruction(c, k);
+          portraitContour(c, k);
+        },
+        tip: 'Variare la pressione: linea sottile dove arriva la luce, più piena dove la forma gira in ombra.',
       ),
       LessonStep(
         'Asse e linee dei terzi',
-        'Una linea verticale al centro divide il volto in due metà simmetriche. A metà altezza c\'è la linea degli occhi. '
-            'Attaccatura dei capelli, sopracciglia, base del naso e mento dividono il volto in tre terzi uguali.',
+        'Una linea verticale al centro divide il volto in due metà simmetriche. A metà altezza della testa c\'è la linea degli occhi. '
+            'Attaccatura dei capelli, sopracciglia, base del naso e mento dividono il volto in tre terzi uguali; '
+            'la bocca sta a un terzo della distanza tra naso e mento.',
         (c, k) {
-          dash(c, k.g, 500, 140, 500, 800);
-          dash(c, k.g, 260, 470, 740, 470);
-          for (final y in [270.0, 420.0, 605.0]) {
-            dash(c, k.g, 300, y, 700, y, on: 9, off: 9);
+          dash(c, k.g, 500, 130, 500, 800);
+          dash(c, k.g, 270, 470, 730, 470);
+          for (final y in [230.0, 410.0, 590.0, 770.0]) {
+            dash(c, k.g, 320, y, 680, y, on: 9, off: 9);
           }
-          dash(c, k.g, 390, 670, 610, 670, on: 9, off: 9);
+          dash(c, k.g, 400, 652, 600, 652, on: 9, off: 9);
+          for (final x in [362.0, 462.0, 538.0, 638.0]) {
+            ln(c, k.g, x, 458, x, 482);
+          }
         },
         guide: true,
       ),
       LessonStep(
         'Gli occhi',
-        'La larghezza della testa sulla linea degli occhi vale circa cinque occhi; tra i due occhi c\'è lo spazio di un occhio. '
-            'Disegnare due mandorle con l\'angolo interno più basso, l\'iride coperta in parte dalla palpebra e il riflesso di luce.',
-        (c, k) {
-          eye(c, k, 412, 470, 92, left: true);
-          eye(c, k, 588, 470, 92, left: false);
-        },
+        'Sulla linea degli occhi la testa è larga circa cinque occhi; tra i due occhi c\'è lo spazio di un occhio. '
+            'Disegnare la mandorla con la palpebra superiore spessa e la sua piega, l\'iride coperta in parte dalla palpebra, '
+            'la pupilla e il riflesso di luce nello stesso punto in entrambi gli occhi. Le ciglia si allungano verso l\'esterno.',
+        portraitEyes,
+        tip: 'Lasciare bianco il riflesso fin dall\'inizio: è il dettaglio che rende vivo lo sguardo.',
       ),
       LessonStep(
         'Sopracciglia e naso',
-        'Le sopracciglia seguono l\'arcata, più spesse verso l\'interno. La base del naso è larga quanto lo spazio tra gli occhi: '
-            'punta, narici e ali; il dorso si suggerisce con una sola linea leggera.',
+        'Le sopracciglia si disegnano pelo per pelo nella direzione di crescita: verticali all\'attacco, poi inclinate verso la coda. '
+            'Il naso non ha contorno: bastano le ali, le narici e un accenno del dorso sul lato in luce. La base è larga quanto lo spazio tra gli occhi.',
         (c, k) {
-          k.taper(c, [360, 426, 405, 408, 455, 416], 12);
-          k.taper(c, [545, 416, 595, 408, 640, 426], 12);
-          curve(c, k.l, [478, 600, 500, 612, 522, 600]);
-          curve(c, k.l, [456, 588, 450, 606, 472, 612]);
-          curve(c, k.l, [544, 588, 550, 606, 528, 612]);
-          curve(c, k.t, [480, 485, 476, 545, 462, 580]);
+          portraitBrows(c, k);
+          portraitNose(c, k);
         },
       ),
       LessonStep(
         'La bocca',
-        'Gli angoli della bocca cadono sotto le pupille. Prima la linea tra le labbra, poi l\'arco di Cupido e il labbro inferiore più pieno.',
-        (c, k) {
-          curve(c, k.b, [438, 670, 475, 666, 500, 672, 525, 666, 562, 670]);
-          curve(c, k.t, [444, 668, 482, 644, 500, 652, 518, 644, 556, 668]);
-          curve(c, k.t, [456, 680, 500, 708, 544, 680]);
-        },
+        'La linea tra le labbra è la più scura, con gli angoli che affondano leggermente. Il labbro superiore, rivolto verso il basso, è in ombra; '
+            'quello inferiore prende luce e si definisce con l\'ombra che proietta sotto. Due lievi solchi uniscono naso e labbro.',
+        portraitMouth,
       ),
       LessonStep(
-        'Orecchie, capelli e collo',
-        'Le orecchie stanno tra sopracciglia e base del naso. I capelli hanno volume oltre il cranio; il collo scende dalla mascella.',
+        'Capelli, orecchio e collo',
+        'Il collo scende dalla mascella ed è largo quasi quanto lei. I capelli hanno spessore oltre il cranio: si disegnano a ciocche che partono dalla riga, '
+            'più scure vicino al viso e sul lato in ombra. L\'orecchio sta tra sopracciglia e base del naso; qui uno è coperto dai capelli.',
         (c, k) {
-          curve(c, k.l, [282, 430, 252, 440, 248, 520, 286, 595]);
-          curve(c, k.l, [718, 430, 748, 440, 752, 520, 714, 595]);
-          final hp = Path()
-            ..moveTo(272, 450)
-            ..cubicTo(220, 20, 780, 20, 728, 450)
-            ..cubicTo(700, 300, 600, 250, 470, 275)
-            ..cubicTo(380, 290, 300, 330, 272, 450)
-            ..close();
-          c.drawPath(hp, k.l);
-          k.hatch(c, hp, angle: -1.25, gap: 12, width: 2, strength: 0.5);
-          curve(c, k.l, [400, 740, 398, 820, 380, 900]);
-          curve(c, k.l, [600, 740, 602, 820, 620, 900]);
+          portraitNeck(c, k);
+          portraitHair(c, k);
+          portraitEar(c, k);
         },
       ),
       LessonStep(
         'Il chiaroscuro',
-        'Con la luce da sinistra, ombreggiare leggermente il lato destro del volto, sotto il naso, sotto il labbro inferiore e sotto il mento sul collo. '
-            'Poche ombre ben messe bastano a dare volume.',
-        (c, k) {
-          final head = _headPath(500, 170, 440, 600);
-          k.tone(c, head, const Offset(720, 470), const Offset(560, 470), strength: 0.5);
-          k.tone(c, ovPath(512, 622, 60, 18), const Offset(512, 630), const Offset(512, 612), strength: 0.5);
-          k.tone(c, ovPath(500, 718, 70, 16), const Offset(500, 724), const Offset(500, 710), strength: 0.45);
-          k.hatch(c, polyPath([400, 770, 600, 770, 604, 830, 398, 830], close: true), gap: 9, strength: 0.55);
-        },
+        'Con la luce da sinistra si sfuma il piano laterale destro del volto, le orbite, il lato in ombra del naso, l\'ombra sotto il naso e sotto il labbro, '
+            'e l\'ombra che la mascella proietta sul collo. Un fondo tratteggiato dal lato in luce stacca la figura dal foglio.',
+        portraitShading,
+        tip: 'Sfumare con passaggi leggeri sovrapposti invece di premere: le ombre restano trasparenti.',
       ),
     ],
   ),
@@ -962,7 +950,10 @@ final List<Lesson> kRitratto = [
             'Evitare il flash frontale, gli occhiali da sole e le pose troppo di scorcio per i primi ritratti.',
         (c, k) {
           c.drawRRect(RRect.fromLTRBR(50, 250, 330, 610, const Radius.circular(10)), k.b);
-          _face(c, k, 190, 440, 0.4, shade: true);
+          c.save();
+          c.clipRRect(RRect.fromLTRBR(50, 250, 330, 610, const Radius.circular(10)));
+          portraitAt(c, k, 190, 420, 0.36);
+          c.restore();
           ci(c, k.l, 90, 150, 26);
           for (var i = 0; i < 6; i++) {
             final a = i * math.pi / 3;
@@ -1112,7 +1103,7 @@ final List<Lesson> kRitratto = [
         'Il modello siede comodo, un po\' ruotato (tre quarti), con una lampada laterale leggermente in alto. '
             'Chi disegna si mette a circa due metri, con il foglio verticale accanto al modello per guardare l\'uno e l\'altro senza muovere la testa.',
         (c, k) {
-          _face(c, k, 270, 380, 0.3, shade: true);
+          portraitAt(c, k, 270, 380, 0.3);
           curve(c, k.l, [215, 470, 150, 500, 120, 620]);
           curve(c, k.l, [325, 470, 390, 500, 420, 620]);
           ln(c, k.l, 70, 840, 70, 300);

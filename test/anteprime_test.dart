@@ -207,7 +207,7 @@ void main() {
       ]),
     )));
     await _shot(t, '12_lezioni_tutte');
-    for (final id in ['viso', 'ritratto_foto', 'ritratto_vivo']) {
+    for (final id in ['viso', 'ritratto_foto']) {
       final l = lessonById(id)!;
       await t.pumpWidget(_wrap(Container(
         key: ValueKey('passi-$id'),
