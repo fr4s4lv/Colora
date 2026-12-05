@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
@@ -21,6 +20,13 @@ class Region {
   Region(this.mask, this.rect);
 }
 
+/// Stato della bomboletta (posizione dell'ultimo spruzzo) per disegnare a pezzi.
+class SprayState {
+  final double carry;
+  final int dab;
+  const SprayState(this.carry, this.dab);
+}
+
 class Stroke {
   final BrushPreset brush;
   final Color color;
@@ -34,10 +40,17 @@ class Stroke {
   Future<Region?>? clipFuture;
   bool clipPending = false;
 
-  /// In modalità guidata, tratto iniziato fuori da ogni zona: non disegna nulla.
+  /// Tratto senza effetto (es. annullato prima di iniziare).
   bool blocked = false;
 
   bool _uniform = true;
+  double _minX = double.infinity, _minY = double.infinity;
+  double _maxX = -double.infinity, _maxY = -double.infinity;
+
+  /// Parte del tratto già disegnata in un'immagine (per restare fluidi con tratti lunghi).
+  ui.Image? cache;
+  int cachedUpTo = 0;
+  SprayState sprayState = const SprayState(0, 0);
 
   Stroke({
     required this.brush,
@@ -50,23 +63,41 @@ class Stroke {
   void add(StrokePoint p) {
     if (points.isNotEmpty && (p.p - points.first.p).abs() > 0.02) _uniform = false;
     points.add(p);
+    if (p.x < _minX) _minX = p.x;
+    if (p.y < _minY) _minY = p.y;
+    if (p.x > _maxX) _maxX = p.x;
+    if (p.y > _maxY) _maxY = p.y;
   }
 
   bool get uniformPressure => _uniform;
 
-  Rect bounds() {
-    double minX = double.infinity, minY = double.infinity;
-    double maxX = -double.infinity, maxY = -double.infinity;
-    for (final p in points) {
-      if (p.x < minX) minX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y > maxY) maxY = p.y;
+  /// Stili disegnati segmento per segmento, che conviene memorizzare a pezzi.
+  bool get cacheable {
+    switch (brush.style) {
+      case BrushStyle.flat:
+      case BrushStyle.bristle:
+      case BrushStyle.spray:
+      case BrushStyle.glitter:
+        return true;
+      case BrushStyle.round:
+        return !_uniform && brush.pressureSize > 0;
+      case BrushStyle.soft:
+      case BrushStyle.watercolor:
+      case BrushStyle.neon:
+        return false;
     }
+  }
+
+  Rect bounds() {
     final st = brush.style;
     final k = (st == BrushStyle.neon || st == BrushStyle.soft || st == BrushStyle.watercolor) ? 2.8 : 1.2;
     final pad = size * k + 6;
-    return Rect.fromLTRB(minX - pad, minY - pad, maxX + pad, maxY + pad);
+    return Rect.fromLTRB(_minX - pad, _minY - pad, _maxX + pad, _maxY + pad);
+  }
+
+  void disposeCache() {
+    cache?.dispose();
+    cache = null;
   }
 }
 
@@ -78,27 +109,46 @@ double _w(Stroke s, double p) {
 double _avgP(Stroke s) {
   if (s.points.isEmpty) return 1;
   double t = 0;
-  for (final p in s.points) {
-    t += p.p;
+  final n = math.min(s.points.length, 200);
+  for (var i = 0; i < n; i++) {
+    t += s.points[i].p;
   }
-  return t / s.points.length;
+  return t / n;
 }
 
-Path _smoothPath(List<StrokePoint> pts) {
-  final path = Path()..moveTo(pts[0].x, pts[0].y);
-  if (pts.length < 3) {
-    for (var i = 1; i < pts.length; i++) {
+Path _smoothPath(List<StrokePoint> pts, [int from = 0]) {
+  final path = Path()..moveTo(pts[from].x, pts[from].y);
+  if (pts.length - from < 3) {
+    for (var i = from + 1; i < pts.length; i++) {
       path.lineTo(pts[i].x, pts[i].y);
     }
     return path;
   }
-  for (var i = 1; i < pts.length - 1; i++) {
+  for (var i = from + 1; i < pts.length - 1; i++) {
     final mx = (pts[i].x + pts[i + 1].x) / 2;
     final my = (pts[i].y + pts[i + 1].y) / 2;
     path.quadraticBezierTo(pts[i].x, pts[i].y, mx, my);
   }
   path.lineTo(pts.last.x, pts.last.y);
   return path;
+}
+
+Color _bodyColor(Stroke s) => s.brush.eraser ? const Color(0xFF000000) : s.color;
+
+/// Memorizza in un'immagine la parte del tratto disegnata finora.
+void cacheStroke(Stroke s, int width, int height) {
+  if (s.points.length < 2) return;
+  final rec = ui.PictureRecorder();
+  final c = Canvas(rec, Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()));
+  final old = s.cache;
+  if (old != null) c.drawImage(old, Offset.zero, Paint());
+  final st = _body(c, s, _bodyColor(s), s.cachedUpTo, s.sprayState);
+  final pic = rec.endRecording();
+  s.cache = pic.toImageSync(width, height);
+  pic.dispose();
+  old?.dispose();
+  s.cachedUpTo = s.points.length;
+  s.sprayState = st;
 }
 
 /// Disegna un tratto completo sul canvas (coordinate del disegno).
@@ -116,32 +166,12 @@ void drawStroke(Canvas canvas, Stroke s, BrushTextures tex) {
     ..blendMode = b.eraser ? BlendMode.dstOut : b.blend;
   canvas.saveLayer(r, layer);
   canvas.clipRect(r);
-  final color = b.eraser ? const Color(0xFF000000) : s.color;
-  switch (b.style) {
-    case BrushStyle.round:
-      _round(canvas, s, color);
-      break;
-    case BrushStyle.flat:
-      _flat(canvas, s, color);
-      break;
-    case BrushStyle.bristle:
-      _bristle(canvas, s, color);
-      break;
-    case BrushStyle.soft:
-      _soft(canvas, s, color);
-      break;
-    case BrushStyle.spray:
-      _spray(canvas, s, color, glitter: false);
-      break;
-    case BrushStyle.glitter:
-      _spray(canvas, s, color, glitter: true);
-      break;
-    case BrushStyle.watercolor:
-      _watercolor(canvas, s, color);
-      break;
-    case BrushStyle.neon:
-      _neon(canvas, s, color);
-      break;
+  final cached = s.cache;
+  if (cached != null && s.cachedUpTo > 0) {
+    canvas.drawImage(cached, Offset.zero, Paint());
+    if (s.cachedUpTo < s.points.length) _body(canvas, s, _bodyColor(s), s.cachedUpTo, s.sprayState);
+  } else {
+    _body(canvas, s, _bodyColor(s), 0, const SprayState(0, 0));
   }
   if (b.texture != TextureKind.none) {
     canvas.drawRect(r, tex.maskPaint(b.texture));
@@ -152,7 +182,36 @@ void drawStroke(Canvas canvas, Stroke s, BrushTextures tex) {
   canvas.restore();
 }
 
-void _round(Canvas c, Stroke s, Color color, {double widthMul = 1}) {
+/// Corpo del tratto dai punti [from] in poi. Restituisce lo stato dello spray.
+SprayState _body(Canvas c, Stroke s, Color color, int from, SprayState spray) {
+  switch (s.brush.style) {
+    case BrushStyle.round:
+      _round(c, s, color, from: from);
+      break;
+    case BrushStyle.flat:
+      _flat(c, s, color, from);
+      break;
+    case BrushStyle.bristle:
+      _bristle(c, s, color, from);
+      break;
+    case BrushStyle.soft:
+      _soft(c, s, color);
+      break;
+    case BrushStyle.spray:
+      return _spray(c, s, color, glitter: false, from: from, state: spray);
+    case BrushStyle.glitter:
+      return _spray(c, s, color, glitter: true, from: from, state: spray);
+    case BrushStyle.watercolor:
+      _watercolor(c, s, color);
+      break;
+    case BrushStyle.neon:
+      _neon(c, s, color);
+      break;
+  }
+  return spray;
+}
+
+void _round(Canvas c, Stroke s, Color color, {double widthMul = 1, int from = 0}) {
   final pts = s.points;
   if (pts.length == 1) {
     c.drawCircle(pts.first.o, _w(s, pts.first.p) * widthMul / 2, Paint()..color = color);
@@ -165,17 +224,17 @@ void _round(Canvas c, Stroke s, Color color, {double widthMul = 1}) {
     ..strokeJoin = StrokeJoin.round;
   if (s.uniformPressure || s.brush.pressureSize == 0) {
     paint.strokeWidth = _w(s, pts.first.p) * widthMul;
-    c.drawPath(_smoothPath(pts), paint);
+    c.drawPath(_smoothPath(pts, math.max(0, from - 1)), paint);
     return;
   }
-  for (var i = 1; i < pts.length; i++) {
+  for (var i = math.max(1, from); i < pts.length; i++) {
     final a = pts[i - 1], b = pts[i];
     paint.strokeWidth = _w(s, (a.p + b.p) / 2) * widthMul;
     c.drawLine(a.o, b.o, paint);
   }
 }
 
-void _flat(Canvas c, Stroke s, Color color) {
+void _flat(Canvas c, Stroke s, Color color, int from) {
   final ang = s.brush.angle * math.pi / 180;
   final nx = math.cos(ang), ny = math.sin(ang);
   final fill = Paint()
@@ -195,7 +254,12 @@ void _flat(Canvas c, Stroke s, Color color) {
     );
     return;
   }
-  for (var i = 1; i < pts.length; i++) {
+  final thin = Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeWidth = math.max(1.0, s.size * 0.18);
+  for (var i = math.max(1, from); i < pts.length; i++) {
     final a = pts[i - 1], b = pts[i];
     final wa = _w(s, a.p) / 2, wb = _w(s, b.p) / 2;
     final path = Path()
@@ -205,28 +269,23 @@ void _flat(Canvas c, Stroke s, Color color) {
       ..lineTo(a.x - nx * wa, a.y - ny * wa)
       ..close();
     c.drawPath(path, fill);
+    // filo sottile: evita interruzioni quando si muove lungo la punta
+    c.drawLine(a.o, b.o, thin);
   }
-  // Filo sottile che evita interruzioni quando si muove lungo la punta.
-  _round(c, s, color, widthMul: 0.18);
 }
 
-List<Offset> _normals(List<StrokePoint> pts) {
-  final n = List<Offset>.filled(pts.length, const Offset(0, 1));
-  for (var i = 0; i < pts.length; i++) {
-    final a = pts[math.max(0, i - 2)];
-    final b = pts[math.min(pts.length - 1, i + 2)];
+Offset _normalAt(List<StrokePoint> pts, int i) {
+  for (var k = 2; k <= 8; k++) {
+    final a = pts[math.max(0, i - k)];
+    final b = pts[math.min(pts.length - 1, i + k)];
     final dx = b.x - a.x, dy = b.y - a.y;
     final len = math.sqrt(dx * dx + dy * dy);
-    if (len > 0.001) {
-      n[i] = Offset(-dy / len, dx / len);
-    } else if (i > 0) {
-      n[i] = n[i - 1];
-    }
+    if (len > 0.5) return Offset(-dy / len, dx / len);
   }
-  return n;
+  return const Offset(0, 1);
 }
 
-void _bristle(Canvas c, Stroke s, Color color) {
+void _bristle(Canvas c, Stroke s, Color color, int from) {
   final pts = s.points;
   if (pts.length < 2) {
     _round(c, s, color);
@@ -234,30 +293,32 @@ void _bristle(Canvas c, Stroke s, Color color) {
   }
   final count = (s.size / 2.2).clamp(6, 26).round();
   final rnd = math.Random(s.seed);
-  final normals = _normals(pts);
+  final start = math.max(0, from - 1);
+  final normals = <Offset>[for (var i = start; i < pts.length; i++) _normalAt(pts, i)];
   final avg = _w(s, _avgP(s));
   final paint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
-  // Corpo pieno al centro per evitare un effetto "rastrello".
+  // corpo pieno al centro
   paint
     ..color = color
     ..strokeWidth = avg * 0.55;
-  c.drawPath(_smoothPath(pts), paint);
+  c.drawPath(_smoothPath(pts, start), paint);
+  final hsl = HSLColor.fromColor(color);
   for (var j = 0; j < count; j++) {
     final off = (j / (count - 1) - 0.5) + (rnd.nextDouble() - 0.5) * 0.08;
     final alpha = 0.5 + rnd.nextDouble() * 0.5;
     final light = rnd.nextDouble() < 0.25;
-    final hsl = HSLColor.fromColor(color);
     final varied = hsl
         .withLightness((hsl.lightness + (light ? 0.08 : -0.06) * rnd.nextDouble()).clamp(0.0, 1.0))
         .toColor();
+    final widthK = 1.2 + rnd.nextDouble() * 1.4;
     final path = Path();
-    for (var i = 0; i < pts.length; i++) {
+    for (var i = start; i < pts.length; i++) {
       final w = _w(s, pts[i].p);
-      final p = pts[i].o + normals[i] * (off * w);
-      if (i == 0) {
+      final p = pts[i].o + normals[i - start] * (off * w);
+      if (i == start) {
         path.moveTo(p.dx, p.dy);
       } else {
         path.lineTo(p.dx, p.dy);
@@ -265,7 +326,7 @@ void _bristle(Canvas c, Stroke s, Color color) {
     }
     paint
       ..color = varied.withAlpha((alpha * 255).round())
-      ..strokeWidth = math.max(0.8, avg / count * (1.2 + rnd.nextDouble() * 1.4));
+      ..strokeWidth = math.max(0.8, avg / count * widthK);
     c.drawPath(path, paint);
   }
 }
@@ -306,14 +367,13 @@ void _watercolor(Canvas c, Stroke s, Color color) {
   c.drawPath(
     path,
     Paint()
-      ..color = color.withAlpha(200)
+      ..color = color.withAlpha(210)
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = w
       ..maskFilter = blur,
   );
-  // Bordo leggermente più carico, tipico dell'acquerello.
   final hsl = HSLColor.fromColor(color);
   final edge = hsl.withLightness((hsl.lightness - 0.12).clamp(0.0, 1.0)).toColor();
   c.drawPath(
@@ -340,37 +400,25 @@ void _neon(Canvas c, Stroke s, Color color) {
     return;
   }
   final path = _smoothPath(pts);
-  final base = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round;
-  c.drawPath(
-      path,
-      base
-        ..color = color
-        ..strokeWidth = w * 1.8
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.7));
-  c.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = color
-        ..strokeWidth = w * 0.8);
-  c.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = core
-        ..strokeWidth = w * 0.35);
+  Paint line(Color col, double width, [MaskFilter? mf]) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = col
+      ..strokeWidth = width;
+    if (mf != null) p.maskFilter = mf;
+    return p;
+  }
+
+  c.drawPath(path, line(color, w * 1.8, MaskFilter.blur(BlurStyle.normal, w * 0.7)));
+  c.drawPath(path, line(color, w * 0.8));
+  c.drawPath(path, line(core, w * 0.35));
 }
 
-void _spray(Canvas c, Stroke s, Color color, {required bool glitter}) {
+SprayState _spray(Canvas c, Stroke s, Color color,
+    {required bool glitter, required int from, required SprayState state}) {
   final pts = s.points;
-  final rnd = math.Random(s.seed);
   final spacing = math.max(1.5, s.size * 0.12);
   final dot = math.max(0.8, s.size * (glitter ? 0.06 : 0.025));
   final perDab = (s.size * (glitter ? 0.35 : 0.8)).clamp(5, 60).round();
@@ -378,8 +426,11 @@ void _spray(Canvas c, Stroke s, Color color, {required bool glitter}) {
   final light = <Offset>[];
   final dark = <Offset>[];
   final sparkle = <Offset>[];
+  var dabIndex = state.dab;
 
   void dab(Offset center, double w) {
+    final rnd = math.Random(s.seed ^ (dabIndex * 7919));
+    dabIndex++;
     for (var k = 0; k < perDab; k++) {
       final a = rnd.nextDouble() * math.pi * 2;
       final rr = math.sqrt(rnd.nextDouble()) * w / 2;
@@ -401,14 +452,17 @@ void _spray(Canvas c, Stroke s, Color color, {required bool glitter}) {
     }
   }
 
-  dab(pts.first.o, _w(s, pts.first.p));
-  double carry = 0;
-  for (var i = 1; i < pts.length; i++) {
+  var carry = state.carry;
+  if (from == 0) {
+    dab(pts.first.o, _w(s, pts.first.p));
+    carry = 0;
+  }
+  for (var i = math.max(1, from); i < pts.length; i++) {
     final a = pts[i - 1], b = pts[i];
     final seg = (b.o - a.o).distance;
     var d = spacing - carry;
     while (d <= seg) {
-      final t = d / seg;
+      final t = seg > 0 ? d / seg : 0.0;
       dab(Offset.lerp(a.o, b.o, t)!, _w(s, a.p + (b.p - a.p) * t));
       d += spacing;
     }
@@ -418,32 +472,42 @@ void _spray(Canvas c, Stroke s, Color color, {required bool glitter}) {
   final paint = Paint()
     ..strokeCap = StrokeCap.round
     ..strokeWidth = dot;
-  c.drawPoints(ui.PointMode.points, main, paint..color = color);
+  if (main.isNotEmpty) c.drawPoints(ui.PointMode.points, main, paint..color = color);
   if (glitter) {
     final hsl = HSLColor.fromColor(color);
-    c.drawPoints(ui.PointMode.points, light,
-        paint..color = hsl.withLightness((hsl.lightness + 0.25).clamp(0.0, 1.0)).toColor());
-    c.drawPoints(ui.PointMode.points, dark,
-        paint..color = hsl.withLightness((hsl.lightness - 0.2).clamp(0.0, 1.0)).toColor());
-    c.drawPoints(ui.PointMode.points, sparkle,
-        paint
-          ..color = const Color(0xFFFFFFFF)
-          ..strokeWidth = dot * 1.3);
+    if (light.isNotEmpty) {
+      c.drawPoints(ui.PointMode.points, light,
+          paint..color = hsl.withLightness((hsl.lightness + 0.25).clamp(0.0, 1.0)).toColor());
+    }
+    if (dark.isNotEmpty) {
+      c.drawPoints(ui.PointMode.points, dark,
+          paint..color = hsl.withLightness((hsl.lightness - 0.2).clamp(0.0, 1.0)).toColor());
+    }
+    if (sparkle.isNotEmpty) {
+      c.drawPoints(
+          ui.PointMode.points,
+          sparkle,
+          paint
+            ..color = const Color(0xFFFFFFFF)
+            ..strokeWidth = dot * 1.3);
+    }
   }
+  return SprayState(carry, dabIndex);
 }
 
 // ---------------------------------------------------------------------------
 // Operazioni di pittura (applicate al livello colore)
 
-enum FillStyle { solid, texture, gradient }
+enum FillStyle { solid, texture, gradient, linear }
 
 abstract class PaintOp {
   Future<void> get ready;
   bool get isNoop;
   void paint(Canvas c, BrushTextures tex);
+  void dispose() {}
 }
 
-class StrokeOp implements PaintOp {
+class StrokeOp extends PaintOp {
   final Stroke stroke;
   StrokeOp(this.stroke);
 
@@ -455,9 +519,12 @@ class StrokeOp implements PaintOp {
 
   @override
   void paint(Canvas c, BrushTextures tex) => drawStroke(c, stroke, tex);
+
+  @override
+  void dispose() => stroke.disposeCache();
 }
 
-class FillOp implements PaintOp {
+class FillOp extends PaintOp {
   final Region region;
   final Color color;
   final double opacity;
@@ -490,31 +557,35 @@ class FillOp implements PaintOp {
         Paint()
           ..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0))
           ..blendMode = blend);
-    if (style == FillStyle.gradient) {
-      final hsl = HSLColor.fromColor(color);
-      final light = hsl.withLightness((hsl.lightness + 0.28).clamp(0.0, 1.0)).toColor();
-      final dark = hsl.withLightness((hsl.lightness - 0.18).clamp(0.0, 1.0)).toColor();
-      double radius = 1;
-      for (final corner in [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight]) {
-        radius = math.max(radius, (corner - origin).distance);
-      }
-      c.drawRect(
-          r,
-          Paint()
-            ..shader = ui.Gradient.radial(origin, radius, [light, color, dark], [0.0, 0.5, 1.0]));
-    } else {
-      c.drawRect(r, Paint()..color = color);
-      if (style == FillStyle.texture) {
-        final k = texture == TextureKind.none ? TextureKind.crayon : texture;
-        c.drawRect(r, tex.maskPaint(k));
-      }
+    final hsl = HSLColor.fromColor(color);
+    final light = hsl.withLightness((hsl.lightness + 0.28).clamp(0.0, 1.0)).toColor();
+    final dark = hsl.withLightness((hsl.lightness - 0.18).clamp(0.0, 1.0)).toColor();
+    switch (style) {
+      case FillStyle.gradient:
+        double radius = 1;
+        for (final corner in [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight]) {
+          radius = math.max(radius, (corner - origin).distance);
+        }
+        c.drawRect(r, Paint()..shader = ui.Gradient.radial(origin, radius, [light, color, dark], [0.0, 0.5, 1.0]));
+        break;
+      case FillStyle.linear:
+        c.drawRect(r, Paint()..shader = ui.Gradient.linear(r.topCenter, r.bottomCenter, [light, color, dark], [0.0, 0.5, 1.0]));
+        break;
+      case FillStyle.solid:
+      case FillStyle.texture:
+        c.drawRect(r, Paint()..color = color);
+        break;
+    }
+    if (style == FillStyle.texture || (texture != TextureKind.none && style != FillStyle.solid)) {
+      final k = texture == TextureKind.none ? TextureKind.crayon : texture;
+      c.drawRect(r, tex.maskPaint(k));
     }
     c.drawImage(region.mask, r.topLeft, Paint()..blendMode = BlendMode.dstIn);
     c.restore();
   }
 }
 
-class ClearOp implements PaintOp {
+class ClearOp extends PaintOp {
   @override
   Future<void> get ready => Future<void>.value();
 

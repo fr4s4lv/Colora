@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../engine/named_colors.dart';
+import '../engine/settings.dart';
 import 'theme.dart';
 
 /// Tavolozze predefinite.
@@ -228,18 +230,27 @@ class ColorDot extends StatelessWidget {
   }
 }
 
-/// Tavolozze con schede (una alla volta), più i colori recenti.
+/// Spettro completo: 12 tinte × 9 luminosità, più i grigi.
+final PaletteGroup kSpectrum = PaletteGroup('Spettro', [
+  for (final l in [0.90, 0.80, 0.70, 0.60, 0.50, 0.40, 0.30, 0.22, 0.14])
+    for (var h = 0; h < 12; h++) HSLColor.fromAHSL(1, h * 30.0, l > 0.85 ? 0.7 : 0.82, l).toColor().toARGB32(),
+  for (var g = 0; g < 12; g++) HSLColor.fromAHSL(1, 0, 0, 1 - g / 11).toColor().toARGB32(),
+]);
+
+/// Tavolozze con schede (spettro, gruppi predefiniti, tavolozze personali) e colori recenti.
 class PaletteTabs extends StatefulWidget {
   final Color current;
   final List<Color> recent;
   final ValueChanged<Color> onPick;
   final double swatch;
+  final AppSettings? settings;
   const PaletteTabs({
     super.key,
     required this.current,
     required this.recent,
     required this.onPick,
     this.swatch = 26,
+    this.settings,
   });
 
   @override
@@ -252,7 +263,17 @@ class _PaletteTabsState extends State<PaletteTabs> {
   @override
   Widget build(BuildContext context) {
     final cur = widget.current.toARGB32();
-    final g = kPalettes[group];
+    final st = widget.settings;
+    final user = st?.palettes ?? const <UserPalette>[];
+    final groups = <PaletteGroup>[
+      kSpectrum,
+      ...kPalettes,
+      for (final p in user) PaletteGroup(p.name, p.colors),
+    ];
+    if (group >= groups.length) group = 0;
+    final g = groups[group];
+    final userIndex = group - 1 - kPalettes.length;
+    final isUser = userIndex >= 0 && userIndex < user.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -277,29 +298,23 @@ class _PaletteTabsState extends State<PaletteTabs> {
           height: 30,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: kPalettes.length,
+            itemCount: groups.length + (st != null ? 1 : 0),
             separatorBuilder: (_, __) => const SizedBox(width: 4),
             itemBuilder: (_, i) {
-              final sel = i == group;
-              return GestureDetector(
-                onTap: () => setState(() => group = i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: sel ? Studio.accentSoft : const Color(0x10FFFFFF),
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Text(
-                    kPalettes[i].name,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: sel ? Studio.accent : Studio.textDim,
-                    ),
-                  ),
-                ),
-              );
+              if (i == groups.length) {
+                return _TabChip(
+                  label: '+ Nuova',
+                  selected: false,
+                  onTap: () async {
+                    final name = await _askName(context, 'Nuova tavolozza');
+                    if (name == null || name.isEmpty || st == null) return;
+                    st.palettes.add(UserPalette(name, [cur]));
+                    await st.save();
+                    setState(() => group = 1 + kPalettes.length + st.palettes.length - 1);
+                  },
+                );
+              }
+              return _TabChip(label: groups[i].name, selected: i == group, onTap: () => setState(() => group = i));
             },
           ),
         ),
@@ -307,16 +322,422 @@ class _PaletteTabsState extends State<PaletteTabs> {
         Wrap(
           children: [
             for (final v in g.colors)
-              ColorDot(color: Color(v), size: widget.swatch, selected: v == cur, onTap: () => widget.onPick(Color(v))),
+              GestureDetector(
+                onLongPress: isUser
+                    ? () async {
+                        user[userIndex].colors.remove(v);
+                        await st!.save();
+                        setState(() {});
+                      }
+                    : null,
+                child: ColorDot(
+                    color: Color(v), size: widget.swatch, selected: v == cur, onTap: () => widget.onPick(Color(v))),
+              ),
+            if (isUser)
+              Tooltip(
+                message: 'Aggiungi il colore attuale',
+                child: GestureDetector(
+                  onTap: () async {
+                    if (!user[userIndex].colors.contains(cur)) user[userIndex].colors.add(cur);
+                    await st!.save();
+                    setState(() {});
+                  },
+                  child: Container(
+                    width: widget.swatch,
+                    height: widget.swatch,
+                    margin: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(widget.swatch * 0.3),
+                      border: Border.all(color: const Color(0x55FFFFFF)),
+                    ),
+                    child: Icon(Icons.add_rounded, size: widget.swatch * 0.7, color: Studio.textDim),
+                  ),
+                ),
+              ),
           ],
+        ),
+        if (isUser)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              const Expanded(
+                child: Text('Tieni premuto un colore per toglierlo.',
+                    style: TextStyle(color: Studio.textFaint, fontSize: 11)),
+              ),
+              TextButton(
+                onPressed: () async {
+                  st!.palettes.removeAt(userIndex);
+                  await st.save();
+                  setState(() => group = 0);
+                },
+                child: const Text('Elimina tavolozza'),
+              ),
+            ]),
+          ),
+      ],
+    );
+  }
+}
+
+Future<String?> _askName(BuildContext context, String title) {
+  final c = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        controller: c,
+        autofocus: true,
+        decoration: const InputDecoration(labelText: 'Nome'),
+        onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annulla')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Crea')),
+      ],
+    ),
+  );
+}
+
+class _TabChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _TabChip({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? Studio.accentSoft : const Color(0x10FFFFFF),
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: selected ? Studio.accent : Studio.textDim,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Colori con nome (RAL, artisti, web)
+
+class NamedColorPicker extends StatefulWidget {
+  final Color current;
+  final ValueChanged<Color> onPick;
+  final bool large;
+  const NamedColorPicker({super.key, required this.current, required this.onPick, this.large = false});
+
+  @override
+  State<NamedColorPicker> createState() => _NamedColorPickerState();
+}
+
+class _NamedColorPickerState extends State<NamedColorPicker> {
+  int catalog = 0;
+  String? family;
+  String query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final cat = kCatalogs[catalog];
+    final q = query.trim().toLowerCase();
+    final list = cat.colors.where((c) {
+      if (family != null && c.family != family) return false;
+      if (q.isEmpty) return true;
+      return c.name.toLowerCase().contains(q) || c.code.toLowerCase().contains(q);
+    }).toList();
+    final cur = widget.current.toARGB32();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 30,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: kCatalogs.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 4),
+            itemBuilder: (_, i) => _TabChip(
+              label: kCatalogs[i].title,
+              selected: i == catalog,
+              onTap: () => setState(() {
+                catalog = i;
+                family = null;
+              }),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 26,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: cat.families.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(width: 4),
+            itemBuilder: (_, i) {
+              final f = i == 0 ? null : cat.families[i - 1];
+              final sel = f == family;
+              return GestureDetector(
+                onTap: () => setState(() => family = f),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: sel ? Studio.accent : Studio.line),
+                  ),
+                  child: Text(f ?? 'Tutti',
+                      style: TextStyle(fontSize: 11, color: sel ? Studio.accent : Studio.textDim)),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 36,
+          child: TextField(
+            style: const TextStyle(color: Studio.text, fontSize: 13),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'Cerca per nome o codice',
+              hintStyle: const TextStyle(color: Studio.textFaint, fontSize: 13),
+              prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Studio.textFaint),
+              filled: true,
+              fillColor: const Color(0x12FFFFFF),
+              contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+            ),
+            onChanged: (v) => setState(() => query = v),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Expanded(
+          child: list.isEmpty
+              ? const Center(child: Text('Nessun colore trovato', style: TextStyle(color: Studio.textFaint)))
+              : widget.large
+                  ? GridView.builder(
+                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 180,
+                        mainAxisExtent: 112,
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                      ),
+                      itemCount: list.length,
+                      itemBuilder: (_, i) => _NamedCard(c: list[i], selected: list[i].argb == cur, onTap: widget.onPick),
+                    )
+                  : ListView.builder(
+                      itemCount: list.length,
+                      itemExtent: 40,
+                      itemBuilder: (_, i) {
+                        final c = list[i];
+                        final sel = c.argb == cur;
+                        return InkWell(
+                          onTap: () => widget.onPick(Color(c.argb)),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Row(children: [
+                              Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  color: Color(c.argb),
+                                  borderRadius: BorderRadius.circular(7),
+                                  border: Border.all(color: sel ? Colors.white : const Color(0x26FFFFFF), width: sel ? 2 : 1),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(c.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            color: sel ? Studio.accent : Studio.text,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600)),
+                                    Text(c.code, style: const TextStyle(color: Studio.textFaint, fontSize: 10.5)),
+                                  ],
+                                ),
+                              ),
+                            ]),
+                          ),
+                        );
+                      },
+                    ),
         ),
       ],
     );
   }
 }
 
-/// Finestra colore (telefono o "Altri colori"): ruota, codice esadecimale e tavolozze.
-Future<void> showColorSheet(BuildContext context, Color initial, List<Color> recent, ValueChanged<Color> onPick) {
+class _NamedCard extends StatelessWidget {
+  final NamedColor c;
+  final bool selected;
+  final ValueChanged<Color> onTap;
+  const _NamedCard({required this.c, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onTap(Color(c.argb)),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Studio.raised,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: selected ? Studio.accent : Studio.line, width: selected ? 2 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: Container(color: Color(c.argb))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(c.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Studio.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                Text(c.code, style: const TextStyle(color: Studio.textFaint, fontSize: 11)),
+              ]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Pannello colore completo: ruota, campioni, nomi
+
+class ColorPanel extends StatefulWidget {
+  final Color color;
+  final List<Color> recent;
+  final ValueChanged<Color> onPick;
+  final AppSettings settings;
+  final double wheelSize;
+  final double listHeight;
+  const ColorPanel({
+    super.key,
+    required this.color,
+    required this.recent,
+    required this.onPick,
+    required this.settings,
+    this.wheelSize = 216,
+    this.listHeight = 330,
+  });
+
+  @override
+  State<ColorPanel> createState() => _ColorPanelState();
+}
+
+class _ColorPanelState extends State<ColorPanel> {
+  int tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget body;
+    switch (tab) {
+      case 0:
+        body = Column(mainAxisSize: MainAxisSize.min, children: [
+          Center(child: ColorWheel(color: widget.color, size: widget.wheelSize, onChanged: widget.onPick)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: widget.color,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0x40FFFFFF)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: HexField(color: widget.color, onChanged: widget.onPick)),
+          ]),
+          if (widget.recent.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(children: [
+                for (final c in widget.recent.take(14))
+                  ColorDot(
+                    color: c,
+                    size: 24,
+                    selected: c.toARGB32() == widget.color.toARGB32(),
+                    onTap: () => widget.onPick(c),
+                  ),
+              ]),
+            ),
+          ],
+        ]);
+        break;
+      case 1:
+        body = PaletteTabs(
+          current: widget.color,
+          recent: const [],
+          onPick: widget.onPick,
+          swatch: 24,
+          settings: widget.settings,
+        );
+        break;
+      default:
+        body = SizedBox(
+          height: widget.listHeight,
+          child: NamedColorPicker(current: widget.color, onPick: widget.onPick),
+        );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          for (final (i, label) in const [(0, 'Ruota'), (1, 'Campioni'), (2, 'Nomi')])
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => tab = i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: BoxDecoration(
+                    color: tab == i ? Studio.accentSoft : const Color(0x0DFFFFFF),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(label,
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: tab == i ? Studio.accent : Studio.textDim)),
+                ),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 12),
+        body,
+      ],
+    );
+  }
+}
+
+/// Finestra colore (telefono): ruota, campioni e nomi.
+Future<void> showColorSheet(
+    BuildContext context, Color initial, List<Color> recent, AppSettings settings, ValueChanged<Color> onPick) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Studio.panelSolid,
@@ -328,36 +749,16 @@ Future<void> showColorSheet(BuildContext context, Color initial, List<Color> rec
         return SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ColorWheel(
-                  color: current,
-                  size: 250,
-                  onChanged: (c) {
-                    setState(() => current = c);
-                    onPick(c);
-                  },
-                ),
-                const SizedBox(height: 10),
-                HexField(
-                  color: current,
-                  onChanged: (c) {
-                    setState(() => current = c);
-                    onPick(c);
-                  },
-                ),
-                const SizedBox(height: 14),
-                PaletteTabs(
-                  current: current,
-                  recent: recent,
-                  swatch: 32,
-                  onPick: (c) {
-                    setState(() => current = c);
-                    onPick(c);
-                  },
-                ),
-              ],
+            child: ColorPanel(
+              color: current,
+              recent: recent,
+              settings: settings,
+              wheelSize: 250,
+              listHeight: 380,
+              onPick: (c) {
+                setState(() => current = c);
+                onPick(c);
+              },
             ),
           ),
         );

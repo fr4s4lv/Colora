@@ -64,17 +64,22 @@ class EditorController extends ChangeNotifier {
 
   // Spirografo
   final SpiroRig spiro = SpiroRig();
-  bool spiroMoveMode = false;
+  /// Bloccato: trascinando si disegna. Sbloccato: si spostano ruota e anello.
+  bool spiroLocked = true;
   bool spiroGuideVisible = true;
   double? _spiroLastAngle;
   Timer? _spiroTimer;
   Offset? _spiroDragStart;
   Offset? _spiroCenterStart;
+  bool _spiroWheelDrag = false;
+  bool _spiroConsumed = false;
 
   Timer? _saveTimer;
+  Timer? _settingsTimer;
   bool _disposed = false;
 
   EditorController(this.app, this.doc, {EditorTool? initialTool}) {
+    color = Color(app.settings.lastColor);
     for (final c in BrushCategory.values) {
       lastOfCategory[c] = brushesOf(c).first;
     }
@@ -96,16 +101,69 @@ class EditorController extends ChangeNotifier {
   // -------------------------------------------------------------------------
   // Strumenti e colori
 
-  double get size => _sizes[brush.id] ?? brush.size;
+  Map<String, dynamic> _tw(String id) => app.settings.brushTweaks[id] ?? const {};
+
+  double sizeOf(BrushPreset b) => _sizes[b.id] ?? (_tw(b.id)['size'] as num?)?.toDouble() ?? b.size;
+  double opacityOf(BrushPreset b) => _opacities[b.id] ?? (_tw(b.id)['opacity'] as num?)?.toDouble() ?? b.opacity;
+
+  double get size => sizeOf(brush);
   set size(double v) {
     _sizes[brush.id] = v;
+    setTweak('size', v, quiet: true);
     notifyListeners();
     repaint.ping();
   }
 
-  double get opacity => _opacities[brush.id] ?? brush.opacity;
+  double get opacity => opacityOf(brush);
   set opacity(double v) {
     _opacities[brush.id] = v;
+    setTweak('opacity', v, quiet: true);
+    notifyListeners();
+  }
+
+  /// Strumento con le regolazioni personali applicate.
+  BrushPreset effective(BrushPreset b) {
+    final t = _tw(b.id);
+    if (t.isEmpty) return b;
+    final tex = t['texture'] as String?;
+    final mul = t['multiply'] as bool?;
+    return b.copyWith(
+      pressureSize: (t['pressure'] as num?)?.toDouble(),
+      angle: (t['angle'] as num?)?.toDouble(),
+      texture: tex == null ? null : TextureKind.values.firstWhere((k) => k.name == tex, orElse: () => b.texture),
+      blend: mul == null ? null : (mul ? BlendMode.multiply : BlendMode.srcOver),
+    );
+  }
+
+  BrushPreset get effectiveBrush => effective(brush);
+
+  void setTweak(String key, Object value, {bool quiet = false}) {
+    final m = Map<String, dynamic>.from(app.settings.brushTweaks[brush.id] ?? const {});
+    m[key] = value;
+    app.settings.brushTweaks[brush.id] = m;
+    _saveSettingsSoon();
+    if (!quiet) {
+      notifyListeners();
+      repaint.ping();
+    }
+  }
+
+  void resetTweaks() {
+    app.settings.brushTweaks.remove(brush.id);
+    _sizes.remove(brush.id);
+    _opacities.remove(brush.id);
+    _saveSettingsSoon();
+    notifyListeners();
+    repaint.ping();
+  }
+
+  void _saveSettingsSoon() {
+    _settingsTimer?.cancel();
+    _settingsTimer = Timer(const Duration(milliseconds: 800), () => app.settings.save());
+  }
+
+  void saveSettings() {
+    _saveSettingsSoon();
     notifyListeners();
   }
 
@@ -130,6 +188,8 @@ class EditorController extends ChangeNotifier {
 
   void setColor(Color c) {
     color = c;
+    app.settings.lastColor = c.toARGB32();
+    _saveSettingsSoon();
     recent.removeWhere((x) => x.toARGB32() == c.toARGB32());
     recent.insert(0, c);
     if (recent.length > 16) recent.removeLast();
@@ -148,9 +208,7 @@ class EditorController extends ChangeNotifier {
   }
 
   void _warmUpRegions() {
-    if (doc.hasLineRegions) {
-      doc.ensureLabels(app.settings.lineThreshold, app.settings.gapClose);
-    }
+    doc.ensureLabels(app.settings.lineThreshold, app.settings.gapClose);
   }
 
   void settingsChanged() {
@@ -250,12 +308,12 @@ class EditorController extends ChangeNotifier {
   }
 
   void _beginStroke(Offset d, double p, {bool invertedPen = false}) {
-    final b = invertedPen ? brushById('gomma') : brush;
+    final b = effective(invertedPen ? brushById('gomma') : brush);
     final s = Stroke(
       brush: b,
       color: color,
-      size: invertedPen ? (_sizes[b.id] ?? b.size) : size,
-      opacity: invertedPen ? b.opacity : opacity,
+      size: sizeOf(b),
+      opacity: opacityOf(b),
       seed: _rnd.nextInt(1 << 30),
     );
     s.add(StrokePoint(d.dx, d.dy, p));
@@ -263,11 +321,10 @@ class EditorController extends ChangeNotifier {
       s.clipPending = true;
       final st = app.settings;
       s.clipFuture = doc
-          .regionAt(d, threshold: st.lineThreshold, gap: st.gapClose, tolerance: st.fillTolerance)
+          .regionAt(d, threshold: st.lineThreshold, gap: st.gapClose, tolerance: st.fillTolerance, grow: st.fillGrow)
           .then((r) {
-        s.clip = r;
+        s.clip = r; // se null (iniziato su una linea) il tratto resta libero
         s.clipPending = false;
-        if (r == null) s.blocked = true;
         repaint.ping();
         return r;
       });
@@ -287,7 +344,7 @@ class EditorController extends ChangeNotifier {
       case EditorTool.picker:
         break;
       case EditorTool.spiro:
-        if (current != null && _spiroLastAngle == null && !spiroMoveMode) {
+        if (current != null && _spiroLastAngle == null) {
           _moveStroke(d, p); // gomma della penna
         } else {
           _spiroMove(d);
@@ -306,7 +363,14 @@ class EditorController extends ChangeNotifier {
     final np = last.p + (p - last.p) * 0.6;
     if ((Offset(nx, ny) - last.o).distance < 0.6 / scale.clamp(0.5, 4.0)) return;
     s.add(StrokePoint(nx, ny, np));
+    _maybeCache(s);
     repaint.ping();
+  }
+
+  void _maybeCache(Stroke s) {
+    if (s.cacheable && s.points.length - s.cachedUpTo >= 48) {
+      cacheStroke(s, doc.width, doc.height);
+    }
   }
 
   void endInput(Offset screen, {required bool tap}) {
@@ -322,7 +386,7 @@ class EditorController extends ChangeNotifier {
         pickAt(d);
         break;
       case EditorTool.spiro:
-        if (current != null && _spiroLastAngle == null && !spiroMoveMode) {
+        if (current != null && _spiroLastAngle == null) {
           _endStroke(d, tap: false);
         } else {
           _spiroEnd();
@@ -358,21 +422,28 @@ class EditorController extends ChangeNotifier {
     busy = true;
     notifyListeners();
     try {
-      final r = await doc.regionAt(d, threshold: st.lineThreshold, gap: st.gapClose, tolerance: st.fillTolerance);
+      final b = asBrush == null ? null : effective(asBrush);
+      final byColor = b == null && (st.fillMode == 2 || (st.fillMode == 0 && !doc.hasLineRegions));
+      final r = await doc.regionAt(d,
+          threshold: st.lineThreshold,
+          gap: st.gapClose,
+          tolerance: st.fillTolerance,
+          grow: st.fillGrow,
+          byColor: byColor);
       if (r == null || _disposed) return;
-      final b = asBrush;
       final FillStyle style;
       if (b == null) {
         style = fillStyle;
       } else {
         style = b.texture != TextureKind.none ? FillStyle.texture : FillStyle.solid;
       }
+      final fillTex = TextureKind.values.firstWhere((k) => k.name == st.fillTexture, orElse: () => TextureKind.crayon);
       final op = FillOp(
         region: r,
         color: color,
-        opacity: b == null ? 1.0 : opacity,
+        opacity: b == null ? st.fillOpacity : opacityOf(b),
         style: style,
-        texture: b?.texture ?? TextureKind.crayon,
+        texture: b?.texture ?? (style == FillStyle.solid ? TextureKind.none : fillTex),
         origin: d,
         blend: b?.blend ?? BlendMode.srcOver,
       );
@@ -394,6 +465,7 @@ class EditorController extends ChangeNotifier {
     repaint.ping();
     notifyListeners();
     _scheduleSave();
+    if (guided && !doc.hasLineRegions) _warmUpRegions();
   }
 
   Future<void> undo() async {
@@ -430,12 +502,12 @@ class EditorController extends ChangeNotifier {
   // Spirografo
 
   Stroke _newSpiroStroke() {
-    final b = brush.eraser ? brushById('gel') : brush;
+    final b = effective(brush.eraser ? brushById('gel') : brush);
     return Stroke(
       brush: b,
       color: color,
-      size: _sizes[b.id] ?? b.size,
-      opacity: _opacities[b.id] ?? b.opacity,
+      size: sizeOf(b),
+      opacity: opacityOf(b),
       seed: _rnd.nextInt(1 << 30),
     );
   }
@@ -445,26 +517,58 @@ class EditorController extends ChangeNotifier {
     current?.add(StrokePoint(p.dx, p.dy, 1));
   }
 
+  /// Indice del foro della ruota sotto il punto (o -1).
+  int spiroHoleAt(Offset d) {
+    final w = spiro.wheelAt(spiro.s);
+    final tol = math.max(spiro.pitch * 0.45, 16 / scale);
+    var best = -1;
+    var bestD = tol;
+    for (var i = 0; i < spiro.holes.length; i++) {
+      final dist = (spiro.holePosition(i, spiro.s, w) - d).distance;
+      if (dist <= bestD) {
+        best = i;
+        bestD = dist;
+      }
+    }
+    return best;
+  }
+
   void _spiroBegin(Offset d) {
     stopSpiroAnim();
-    if (spiroMoveMode) {
-      _spiroDragStart = d;
-      _spiroCenterStart = spiro.center;
+    _spiroConsumed = false;
+    _spiroWheelDrag = false;
+    final hole = spiroGuideVisible ? spiroHoleAt(d) : -1;
+    if (hole >= 0) {
+      // tocco su un foro: lo sceglie, senza disegnare
+      spiro.hole = hole;
+      _spiroConsumed = true;
+      repaint.ping();
+      notifyListeners();
       return;
     }
     _spiroLastAngle = math.atan2(d.dy - spiro.center.dy, d.dx - spiro.center.dx);
+    if (!spiroLocked) {
+      final w = spiro.wheelAt(spiro.s);
+      if ((d - w.center).distance <= spiro.r * spiro.pitch) {
+        _spiroWheelDrag = true; // fa scorrere la ruota senza disegnare
+      } else {
+        _spiroLastAngle = null;
+        _spiroDragStart = d;
+        _spiroCenterStart = spiro.center;
+      }
+      return;
+    }
     current = _newSpiroStroke();
     _addSpiroPoint();
     repaint.ping();
   }
 
   void _spiroMove(Offset d) {
-    if (spiroMoveMode) {
-      final st = _spiroDragStart, cs = _spiroCenterStart;
-      if (st != null && cs != null) {
-        spiro.center = cs + (d - st);
-        repaint.ping();
-      }
+    if (_spiroConsumed) return;
+    final st = _spiroDragStart, cs = _spiroCenterStart;
+    if (st != null && cs != null) {
+      spiro.center = cs + (d - st);
+      repaint.ping();
       return;
     }
     final last = _spiroLastAngle;
@@ -478,7 +582,13 @@ class EditorController extends ChangeNotifier {
       da += 2 * math.pi;
     }
     _spiroLastAngle = a;
-    _spiroAdvance(da / (2 * math.pi) * spiro.track.length);
+    final ds = da / (2 * math.pi) * spiro.track.length;
+    if (_spiroWheelDrag) {
+      spiro.s += ds;
+      repaint.ping();
+    } else {
+      _spiroAdvance(ds);
+    }
   }
 
   void _spiroAdvance(double ds) {
@@ -490,16 +600,31 @@ class EditorController extends ChangeNotifier {
       spiro.s += inc;
       _addSpiroPoint();
     }
+    final cur = current;
+    if (cur != null) _maybeCache(cur);
     repaint.ping();
   }
 
   void _spiroEnd() {
-    if (spiroMoveMode) {
+    if (_spiroConsumed) {
+      _spiroConsumed = false;
+      return;
+    }
+    if (_spiroDragStart != null) {
       _spiroDragStart = null;
+      _spiroCenterStart = null;
       notifyListeners();
       return;
     }
     _spiroLastAngle = null;
+    if (_spiroWheelDrag) {
+      // i denti si incastrano: la ruota si ferma su un dente intero
+      _spiroWheelDrag = false;
+      spiro.s = spiro.s.roundToDouble();
+      repaint.ping();
+      notifyListeners();
+      return;
+    }
     final s = current;
     current = null;
     if (s != null && s.points.length > 1) {
@@ -570,8 +695,8 @@ class EditorController extends ChangeNotifier {
     repaint.ping();
   }
 
-  void toggleSpiroMove() {
-    spiroMoveMode = !spiroMoveMode;
+  void toggleSpiroLock() {
+    spiroLocked = !spiroLocked;
     notifyListeners();
   }
 
@@ -585,6 +710,10 @@ class EditorController extends ChangeNotifier {
     _disposed = true;
     _saveTimer?.cancel();
     _spiroTimer?.cancel();
+    if (_settingsTimer?.isActive ?? false) {
+      _settingsTimer?.cancel();
+      app.settings.save();
+    }
     repaint.dispose();
     interacting.dispose();
     super.dispose();

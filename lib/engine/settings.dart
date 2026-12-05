@@ -42,6 +42,23 @@ class AppSettings extends ChangeNotifier {
   /// Tocco con due dita = annulla.
   bool twoFingerUndo = true;
 
+  /// Secchiello: 0 automatico, 1 zone delimitate, 2 colore simile.
+  int fillMode = 0;
+  String fillTexture = 'crayon';
+  double fillOpacity = 1.0;
+
+  /// Pixel di cui il riempimento si allarga sotto le linee.
+  int fillGrow = 2;
+
+  /// Ultimo colore scelto (condiviso fra sezione Colori ed editor).
+  int lastColor = 0xFF1E88E5;
+
+  /// Tavolozze create dall'utente.
+  List<UserPalette> palettes = [];
+
+  /// Regolazioni personalizzate degli strumenti (per id).
+  Map<String, Map<String, dynamic>> brushTweaks = {};
+
   AppSettings(this._file);
 
   static Future<AppSettings> load(Directory dir) async {
@@ -58,6 +75,25 @@ class AppSettings extends ChangeNotifier {
         s.tapToFill = (j['tapToFill'] as bool?) ?? true;
         s.maxSide = (j['maxSide'] as num?)?.toInt() ?? 2048;
         s.twoFingerUndo = (j['twoFingerUndo'] as bool?) ?? true;
+        s.fillMode = (j['fillMode'] as num?)?.toInt() ?? 0;
+        s.fillTexture = (j['fillTexture'] as String?) ?? 'crayon';
+        s.fillOpacity = (j['fillOpacity'] as num?)?.toDouble() ?? 1.0;
+        s.fillGrow = (j['fillGrow'] as num?)?.toInt() ?? 2;
+        s.lastColor = (j['lastColor'] as num?)?.toInt() ?? 0xFF1E88E5;
+        final pals = j['palettes'];
+        if (pals is List) {
+          s.palettes = [
+            for (final p in pals)
+              if (p is Map) UserPalette.fromJson(Map<String, dynamic>.from(p)),
+          ];
+        }
+        final tw = j['brushTweaks'];
+        if (tw is Map) {
+          s.brushTweaks = {
+            for (final e in tw.entries)
+              if (e.value is Map) e.key.toString(): Map<String, dynamic>.from(e.value as Map),
+          };
+        }
       }
     } catch (_) {}
     return s;
@@ -76,7 +112,27 @@ class AppSettings extends ChangeNotifier {
         'tapToFill': tapToFill,
         'maxSide': maxSide,
         'twoFingerUndo': twoFingerUndo,
+        'fillMode': fillMode,
+        'fillTexture': fillTexture,
+        'fillOpacity': fillOpacity,
+        'fillGrow': fillGrow,
+        'lastColor': lastColor,
+        'palettes': [for (final p in palettes) p.toJson()],
+        'brushTweaks': brushTweaks,
       }));
     } catch (_) {}
   }
+}
+
+class UserPalette {
+  String name;
+  List<int> colors;
+  UserPalette(this.name, this.colors);
+
+  Map<String, dynamic> toJson() => {'name': name, 'colors': colors};
+
+  static UserPalette fromJson(Map<String, dynamic> j) => UserPalette(
+        (j['name'] as String?) ?? 'Tavolozza',
+        [for (final v in (j['colors'] as List? ?? const [])) (v as num).toInt()],
+      );
 }

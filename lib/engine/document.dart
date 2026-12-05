@@ -122,6 +122,7 @@ class CanvasDocument {
         dirty = true;
       } finally {
         pending.remove(op);
+        op.dispose();
         onDone();
       }
     });
@@ -224,19 +225,21 @@ class CanvasDocument {
   }
 
   Future<LabelMap?>? _labelsFuture;
-  int _labelsKey = -1;
+  String _labelsKey = '';
 
+  /// Zone delimitate: dalle linee del disegno importato oppure, se manca,
+  /// dai tratti scuri disegnati sul foglio.
   Future<LabelMap?> ensureLabels(int threshold, int gap) {
-    final l = lines;
-    if (l == null) return Future<LabelMap?>.value(null);
-    final key = threshold * 100 + gap;
+    final l = hasLineRegions ? lines : null;
+    final key = l != null ? 'L-$threshold-$gap' : 'C$revision-$gap';
     final existing = _labelsFuture;
     if (existing != null && _labelsKey == key) return existing;
     _labelsKey = key;
     _regionCache.clear();
     final f = () async {
-      final bytes = await rawRgba(l);
-      final LabelMap m = await compute(computeLabels, LabelJob(bytes, width, height, threshold, gap));
+      final bytes = l != null ? await rawRgba(l) : await compositeBytes();
+      final th = l != null ? threshold : 70;
+      final LabelMap m = await compute(computeLabels, LabelJob(bytes, width, height, th, gap));
       return m;
     }();
     _labelsFuture = f;
@@ -245,19 +248,25 @@ class CanvasDocument {
 
   final Map<int, Region> _regionCache = {};
   LabelMap? _regionCacheMap;
+  int _regionGrow = 2;
 
   bool get hasLineRegions => lines != null && linesVisible;
 
   /// Zona del disegno nel punto [p]. Con un disegno al tratto usa le linee;
   /// altrimenti cerca l'area di colore simile (secchiello classico).
-  Future<Region?> regionAt(Offset p, {required int threshold, required int gap, required int tolerance}) async {
+  Future<Region?> regionAt(Offset p,
+      {required int threshold, required int gap, required int tolerance, int grow = 2, bool byColor = false}) async {
     final x = p.dx.floor(), y = p.dy.floor();
     if (x < 0 || y < 0 || x >= width || y >= height) return null;
-    if (hasLineRegions) {
+    if (!byColor) {
       final m = await ensureLabels(threshold, gap);
       if (m == null) return null;
-      final label = m.findNear(x, y, 8);
+      final label = m.findNear(x, y, 14);
       if (label <= 0) return null;
+      if (grow != _regionGrow) {
+        _regionCache.clear();
+        _regionGrow = grow;
+      }
       final cached = _regionCache.remove(label);
       if (cached != null && identical(_regionCacheMap, m)) {
         _regionCache[label] = cached; // in fondo = usata di recente
@@ -267,7 +276,7 @@ class CanvasDocument {
         _regionCache.clear();
         _regionCacheMap = m;
       }
-      final region = await buildLabelRegion(m, label, gap + 2);
+      final region = await buildLabelRegion(m, label, gap + grow);
       _regionCache[label] = region;
       while (_regionCache.length > 8) {
         _regionCache.remove(_regionCache.keys.first);

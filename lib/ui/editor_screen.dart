@@ -303,7 +303,7 @@ class _EditorScreenState extends State<EditorScreen> {
     final fill = showFillOptions && ctrl.tool == EditorTool.fill;
     if (cat == null && !fill) return const SizedBox.shrink();
     final panel = cat != null
-        ? BrushPopover(ctrl: ctrl, category: cat, onClose: _closePopovers, maxWidth: compact ? 600 : 404)
+        ? BrushPopover(ctrl: ctrl, category: cat, onClose: _closePopovers, maxWidth: compact ? 600 : 700)
         : FillPopover(ctrl: ctrl, onClose: _closePopovers);
     return Stack(children: [
       Positioned.fill(
@@ -394,7 +394,7 @@ class _EditorScreenState extends State<EditorScreen> {
             ColorButton(
               color: ctrl.color,
               size: 42,
-              onTap: () => showColorSheet(context, ctrl.color, ctrl.recent, ctrl.setColor),
+              onTap: () => showColorSheet(context, ctrl.color, ctrl.recent, ctrl.app.settings, ctrl.setColor),
             ),
             const SizedBox(width: 4),
             Expanded(child: CompactSliders(ctrl: ctrl)),

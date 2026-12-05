@@ -237,10 +237,26 @@ class SpiroRig {
     return (center: map(cx, cy), angle: mapAngle(ang));
   }
 
-  Offset penAt(double u) {
-    final w = wheelAt(u);
-    final d = holeDistance * pitch;
-    return w.center + Offset(math.cos(w.angle) * d, math.sin(w.angle) * d);
+  /// Angolo del foro [i] sulla ruota: i fori sono disposti a spirale,
+  /// dal bordo verso il centro, come nelle ruote originali.
+  static double holeAngle(int i) => i * 0.78;
+
+  /// Posizione (coordinate del disegno) del foro [i] con la ruota in [u].
+  Offset holePosition(int i, double u, [({Offset center, double angle})? w]) {
+    final wh = w ?? wheelAt(u);
+    final hs = holes;
+    final d = hs[i.clamp(0, hs.length - 1)] * pitch;
+    final a = wh.angle + holeAngle(i);
+    return wh.center + Offset(math.cos(a) * d, math.sin(a) * d);
+  }
+
+  Offset penAt(double u) => holePosition(hole, u);
+
+  /// Dente del pezzo fisso a contatto con la ruota.
+  int toothAt(double u) {
+    final t = fixed.teeth;
+    final v = u.round() % t;
+    return v < 0 ? v + t : v;
   }
 
   /// Giri attorno al pezzo fisso necessari perché la figura si chiuda.

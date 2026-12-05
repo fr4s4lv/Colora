@@ -162,58 +162,214 @@ class BrushPopover extends StatelessWidget {
     required this.ctrl,
     required this.category,
     required this.onClose,
-    this.maxWidth = 404,
+    this.maxWidth = 700,
   });
 
   @override
   Widget build(BuildContext context) {
     final list = brushesOf(category);
+    final grid = LayoutBuilder(builder: (context, cons) {
+      final cols = cons.maxWidth > 300 ? 2 : 1;
+      final w = (cons.maxWidth - (cols - 1) * 8) / cols;
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final b in list)
+            SizedBox(
+              width: w,
+              child: _BrushTile(
+                preset: b,
+                ctrl: ctrl,
+                selected: ctrl.brush.id == b.id && ctrl.tool != EditorTool.fill,
+                onTap: () => ctrl.selectBrush(b),
+              ),
+            ),
+        ],
+      );
+    });
+    final wide = maxWidth >= 640;
+    final header = Row(
+      children: [
+        SizedBox(width: 30, height: 30, child: CustomPaint(painter: ToolGlyphPainter(glyphFor(category), ctrl.color))),
+        const SizedBox(width: 8),
+        Expanded(child: Text(category.label, style: Studio.title)),
+        StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', size: 32, onPressed: onClose),
+      ],
+    );
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: 540),
+      constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: 600),
       child: StudioPanel(
         padding: const EdgeInsets.fromLTRB(14, 10, 10, 14),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                SizedBox(width: 30, height: 30, child: CustomPaint(painter: ToolGlyphPainter(glyphFor(category), ctrl.color))),
-                const SizedBox(width: 8),
-                Expanded(child: Text(category.label, style: Studio.title)),
-                StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', size: 32, onPressed: onClose),
-              ],
-            ),
+            header,
             const SizedBox(height: 8),
             Flexible(
-              child: SingleChildScrollView(
-                child: LayoutBuilder(builder: (context, cons) {
-                  final cols = cons.maxWidth > 300 ? 2 : 1;
-                  final w = (cons.maxWidth - (cols - 1) * 8) / cols;
-                  return Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final b in list)
-                        SizedBox(
-                          width: w,
-                          child: _BrushTile(
-                            preset: b,
-                            ctrl: ctrl,
-                            selected: ctrl.brush.id == b.id && ctrl.tool != EditorTool.fill,
-                            onTap: () {
-                              ctrl.selectBrush(b);
-                              onClose();
-                            },
-                          ),
-                        ),
-                    ],
-                  );
-                }),
-              ),
+              child: wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 3, child: SingleChildScrollView(child: grid)),
+                        Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 12), color: Studio.line),
+                        SizedBox(width: 240, child: SingleChildScrollView(child: BrushSettingsPanel(ctrl: ctrl))),
+                      ],
+                    )
+                  : SingleChildScrollView(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        grid,
+                        const SizedBox(height: 14),
+                        BrushSettingsPanel(ctrl: ctrl),
+                      ]),
+                    ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Regolazioni dello strumento attivo.
+class BrushSettingsPanel extends StatelessWidget {
+  final EditorController ctrl;
+  const BrushSettingsPanel({super.key, required this.ctrl});
+
+  @override
+  Widget build(BuildContext context) {
+    final b = ctrl.effectiveBrush;
+    final base = ctrl.brush;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('REGOLAZIONI', style: Studio.label.copyWith(color: Studio.accent)),
+        const SizedBox(height: 2),
+        Text(base.name, style: Studio.body),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 46,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: CustomPaint(
+              size: const Size(double.infinity, 46),
+              painter: BrushPreviewPainter(
+                preset: b,
+                color: ctrl.color,
+                textures: ctrl.app.textures,
+                paper: true,
+                sizeOverride: math.min(ctrl.size, 18.0),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        MiniSlider(
+          label: 'Dimensione',
+          value: sizeToSlider(ctrl.size, b.minSize, b.maxSize),
+          min: 0,
+          max: 1,
+          display: formatSize(ctrl.size),
+          onChanged: (t) => ctrl.size = sliderToSize(t, b.minSize, b.maxSize),
+        ),
+        MiniSlider(
+          label: 'Opacità',
+          value: ctrl.opacity,
+          min: 0.02,
+          max: 1,
+          display: '${(ctrl.opacity * 100).round()}%',
+          onChanged: (v) => ctrl.opacity = v,
+        ),
+        MiniSlider(
+          label: 'Pressione → spessore',
+          value: b.pressureSize,
+          min: 0,
+          max: 1,
+          display: '${(b.pressureSize * 100).round()}%',
+          onChanged: (v) => ctrl.setTweak('pressure', v),
+        ),
+        if (b.hasAngle)
+          MiniSlider(
+            label: 'Angolo della punta',
+            value: b.angle,
+            min: 0,
+            max: 180,
+            display: '${b.angle.round()}°',
+            onChanged: (v) => ctrl.setTweak('angle', v),
+          ),
+        MiniSlider(
+          label: 'Stabilizzatore',
+          value: ctrl.app.settings.smoothing,
+          min: 0,
+          max: 0.85,
+          display: '${(ctrl.app.settings.smoothing / 0.85 * 100).round()}%',
+          onChanged: (v) {
+            ctrl.app.settings.smoothing = v;
+            ctrl.saveSettings();
+          },
+        ),
+        if (!b.eraser) ...[
+          const SizedBox(height: 6),
+          const Text('GRANA', style: Studio.label),
+          const SizedBox(height: 6),
+          Wrap(spacing: 5, runSpacing: 5, children: [
+            for (final e in kTextureNames.entries)
+              _SmallChip(
+                label: e.value,
+                selected: b.texture == e.key,
+                onTap: () => ctrl.setTweak('texture', e.key.name),
+              ),
+          ]),
+          const SizedBox(height: 10),
+          const Text('STESURA', style: Studio.label),
+          const SizedBox(height: 6),
+          Wrap(spacing: 5, children: [
+            _SmallChip(
+              label: 'Coprente',
+              selected: b.blend != BlendMode.multiply,
+              onTap: () => ctrl.setTweak('multiply', false),
+            ),
+            _SmallChip(
+              label: 'Trasparente (si somma)',
+              selected: b.blend == BlendMode.multiply,
+              onTap: () => ctrl.setTweak('multiply', true),
+            ),
+          ]),
+        ],
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: ctrl.resetTweaks,
+          icon: const Icon(Icons.restart_alt_rounded, size: 18),
+          label: const Text('Valori originali'),
+        ),
+      ],
+    );
+  }
+}
+
+class _SmallChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _SmallChip({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? Studio.accentSoft : const Color(0x0FFFFFFF),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: selected ? Studio.accent : Studio.line),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 11.5, fontWeight: FontWeight.w600, color: selected ? Studio.accent : Studio.textDim)),
       ),
     );
   }
@@ -534,13 +690,13 @@ class ColorDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 252,
+      width: 262,
       child: StudioPanel(
-        padding: const EdgeInsets.fromLTRB(14, 10, 10, 14),
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
@@ -554,27 +710,12 @@ class ColorDock extends StatelessWidget {
                   ),
                 ],
               ),
-              Center(
-                child: ColorWheel(color: ctrl.color, size: 216, onChanged: ctrl.setColor),
+              ColorPanel(
+                color: ctrl.color,
+                recent: ctrl.recent,
+                onPick: ctrl.setColor,
+                settings: ctrl.app.settings,
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: ctrl.color,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0x40FFFFFF)),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: HexField(color: ctrl.color, onChanged: ctrl.setColor)),
-                ],
-              ),
-              const SizedBox(height: 14),
-              PaletteTabs(current: ctrl.color, recent: ctrl.recent, onPick: ctrl.setColor, swatch: 24),
             ],
           ),
         ),
@@ -583,7 +724,6 @@ class ColorDock extends StatelessWidget {
   }
 }
 
-/// Pulsante colore (pannello ridotto o telefono).
 class ColorButton extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
@@ -633,6 +773,7 @@ class FillPopover extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = ctrl.app.settings;
     final hasLines = ctrl.doc.hasLineRegions;
+    final fillTex = TextureKind.values.firstWhere((k) => k.name == st.fillTexture, orElse: () => TextureKind.crayon);
     Widget styleTile(FillStyle s, String label) {
       final sel = ctrl.fillStyle == s;
       return Expanded(
@@ -650,15 +791,15 @@ class FillPopover extends StatelessWidget {
             child: Column(
               children: [
                 SizedBox(
-                  height: 46,
+                  height: 42,
                   width: double.infinity,
-                  child: CustomPaint(painter: _FillSample(s, ctrl.color, ctrl.app.textures)),
+                  child: CustomPaint(painter: _FillSample(s, ctrl.color, ctrl.app.textures, fillTex)),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Text(label,
                       style: TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600, color: sel ? Studio.accent : Studio.text)),
+                          fontSize: 11.5, fontWeight: FontWeight.w600, color: sel ? Studio.accent : Studio.text)),
                 ),
               ],
             ),
@@ -667,67 +808,149 @@ class FillPopover extends StatelessWidget {
       );
     }
 
+    final byColor = st.fillMode == 2 || (st.fillMode == 0 && !hasLines);
     return SizedBox(
-      width: 320,
+      width: 340,
       child: StudioPanel(
         padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              const SizedBox(width: 30, height: 30, child: ToolGlyphView(glyph: ToolGlyph.bucket, color: Colors.white, size: 30)),
-              const SizedBox(width: 8),
-              const Expanded(child: Text('Secchiello', style: Studio.title)),
-              StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', size: 32, onPressed: onClose),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              styleTile(FillStyle.solid, 'Pieno'),
-              styleTile(FillStyle.texture, 'Pastello'),
-              styleTile(FillStyle.gradient, 'Sfumato'),
-            ]),
-            const SizedBox(height: 12),
-            if (hasLines) ...[
-              _MiniSlider(
-                label: 'Rilevamento linee',
-                value: st.lineThreshold.toDouble(),
-                min: 60,
-                max: 240,
-                display: '${((st.lineThreshold - 60) / 180 * 100).round()}%',
-                onChanged: (v) {
-                  st.lineThreshold = v.round();
-                  ctrl.settingsChanged();
-                },
-                onChangeEnd: (_) => st.save(),
-              ),
-              _MiniSlider(
-                label: 'Chiusura varchi',
-                value: st.gapClose.toDouble(),
-                min: 0,
-                max: 6,
-                divisions: 6,
-                display: '${st.gapClose} px',
-                onChanged: (v) {
-                  st.gapClose = v.round();
-                  ctrl.settingsChanged();
-                },
-                onChangeEnd: (_) => st.save(),
-              ),
-            ] else
-              _MiniSlider(
-                label: 'Tolleranza',
-                value: st.fillTolerance.toDouble(),
-                min: 0,
-                max: 160,
-                display: '${(st.fillTolerance / 1.6).round()}%',
-                onChanged: (v) {
-                  st.fillTolerance = v.round();
-                  ctrl.settingsChanged();
-                },
-                onChangeEnd: (_) => st.save(),
-              ),
-          ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 600),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const SizedBox(
+                      width: 30, height: 30, child: ToolGlyphView(glyph: ToolGlyph.bucket, color: Colors.white, size: 30)),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('Secchiello', style: Studio.title)),
+                  StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', size: 32, onPressed: onClose),
+                ]),
+                const SizedBox(height: 10),
+                const Text('RIEMPIMENTO', style: Studio.label),
+                const SizedBox(height: 6),
+                Row(children: [
+                  styleTile(FillStyle.solid, 'Pieno'),
+                  styleTile(FillStyle.texture, 'Con grana'),
+                  styleTile(FillStyle.gradient, 'Radiale'),
+                  styleTile(FillStyle.linear, 'Lineare'),
+                ]),
+                if (ctrl.fillStyle != FillStyle.solid) ...[
+                  const SizedBox(height: 10),
+                  const Text('GRANA', style: Studio.label),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 5, runSpacing: 5, children: [
+                    for (final e in kTextureNames.entries)
+                      if (e.key != TextureKind.none || ctrl.fillStyle != FillStyle.texture)
+                        _SmallChip(
+                          label: e.value,
+                          selected: (ctrl.fillStyle == FillStyle.texture && e.key == TextureKind.none)
+                              ? false
+                              : fillTex == e.key,
+                          onTap: () {
+                            st.fillTexture = e.key.name;
+                            ctrl.saveSettings();
+                          },
+                        ),
+                  ]),
+                ],
+                const SizedBox(height: 8),
+                MiniSlider(
+                  label: 'Opacità',
+                  value: st.fillOpacity,
+                  min: 0.05,
+                  max: 1,
+                  display: '${(st.fillOpacity * 100).round()}%',
+                  onChanged: (v) {
+                    st.fillOpacity = v;
+                    ctrl.saveSettings();
+                  },
+                ),
+                const SizedBox(height: 6),
+                const Text('COSA RIEMPIRE', style: Studio.label),
+                const SizedBox(height: 6),
+                Wrap(spacing: 5, runSpacing: 5, children: [
+                  _SmallChip(
+                    label: 'Automatico',
+                    selected: st.fillMode == 0,
+                    onTap: () {
+                      st.fillMode = 0;
+                      ctrl.saveSettings();
+                    },
+                  ),
+                  _SmallChip(
+                    label: 'Zona tra le linee',
+                    selected: st.fillMode == 1,
+                    onTap: () {
+                      st.fillMode = 1;
+                      ctrl.saveSettings();
+                    },
+                  ),
+                  _SmallChip(
+                    label: 'Area dello stesso colore',
+                    selected: st.fillMode == 2,
+                    onTap: () {
+                      st.fillMode = 2;
+                      ctrl.saveSettings();
+                    },
+                  ),
+                ]),
+                const SizedBox(height: 6),
+                if (!byColor) ...[
+                  MiniSlider(
+                    label: 'Rilevamento linee',
+                    value: st.lineThreshold.toDouble(),
+                    min: 60,
+                    max: 240,
+                    display: '${((st.lineThreshold - 60) / 180 * 100).round()}%',
+                    onChanged: (v) {
+                      st.lineThreshold = v.round();
+                      ctrl.settingsChanged();
+                    },
+                    onChangeEnd: (_) => st.save(),
+                  ),
+                  MiniSlider(
+                    label: 'Chiusura varchi',
+                    value: st.gapClose.toDouble(),
+                    min: 0,
+                    max: 6,
+                    divisions: 6,
+                    display: '${st.gapClose} px',
+                    onChanged: (v) {
+                      st.gapClose = v.round();
+                      ctrl.settingsChanged();
+                    },
+                    onChangeEnd: (_) => st.save(),
+                  ),
+                  MiniSlider(
+                    label: 'Sotto le linee',
+                    value: st.fillGrow.toDouble(),
+                    min: 0,
+                    max: 6,
+                    divisions: 6,
+                    display: '${st.fillGrow} px',
+                    onChanged: (v) {
+                      st.fillGrow = v.round();
+                      ctrl.saveSettings();
+                    },
+                  ),
+                ] else
+                  MiniSlider(
+                    label: 'Tolleranza',
+                    value: st.fillTolerance.toDouble(),
+                    min: 0,
+                    max: 160,
+                    display: '${(st.fillTolerance / 1.6).round()}%',
+                    onChanged: (v) {
+                      st.fillTolerance = v.round();
+                      ctrl.settingsChanged();
+                    },
+                    onChangeEnd: (_) => st.save(),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -738,52 +961,57 @@ class _FillSample extends CustomPainter {
   final FillStyle style;
   final Color color;
   final BrushTextures tex;
-  _FillSample(this.style, this.color, this.tex);
+  final TextureKind grain;
+  _FillSample(this.style, this.color, this.tex, this.grain);
 
   @override
   void paint(Canvas canvas, Size size) {
     final r = Offset.zero & size;
     canvas.drawRect(r, Paint()..color = Studio.paper);
     canvas.saveLayer(r, Paint());
+    final hsl = HSLColor.fromColor(color);
+    final light = hsl.withLightness((hsl.lightness + 0.28).clamp(0.0, 1.0)).toColor();
+    final dark = hsl.withLightness((hsl.lightness - 0.18).clamp(0.0, 1.0)).toColor();
     switch (style) {
       case FillStyle.solid:
-        canvas.drawRect(r, Paint()..color = color);
-        break;
       case FillStyle.texture:
         canvas.drawRect(r, Paint()..color = color);
-        canvas.drawRect(r, tex.maskPaint(TextureKind.crayon));
         break;
       case FillStyle.gradient:
-        final hsl = HSLColor.fromColor(color);
         canvas.drawRect(
             r,
             Paint()
-              ..shader = RadialGradient(
-                center: const Alignment(-0.4, -0.5),
-                radius: 1.1,
-                colors: [
-                  hsl.withLightness((hsl.lightness + 0.28).clamp(0.0, 1.0)).toColor(),
-                  color,
-                  hsl.withLightness((hsl.lightness - 0.18).clamp(0.0, 1.0)).toColor(),
-                ],
+              ..shader = RadialGradient(center: const Alignment(-0.4, -0.5), radius: 1.1, colors: [light, color, dark])
+                  .createShader(r));
+        break;
+      case FillStyle.linear:
+        canvas.drawRect(
+            r,
+            Paint()
+              ..shader = LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [light, color, dark],
               ).createShader(r));
         break;
     }
+    if (style == FillStyle.texture) canvas.drawRect(r, tex.maskPaint(grain == TextureKind.none ? TextureKind.crayon : grain));
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _FillSample old) => old.style != style || old.color != color;
+  bool shouldRepaint(covariant _FillSample old) => old.style != style || old.color != color || old.grain != grain;
 }
 
-class _MiniSlider extends StatelessWidget {
+class MiniSlider extends StatelessWidget {
   final String label;
   final String display;
   final double value, min, max;
   final int? divisions;
   final ValueChanged<double> onChanged;
   final ValueChanged<double>? onChangeEnd;
-  const _MiniSlider({
+  const MiniSlider({
+    super.key,
     required this.label,
     required this.display,
     required this.value,
@@ -802,13 +1030,12 @@ class _MiniSlider extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Text(label.toUpperCase(), style: Studio.label),
-            const Spacer(),
+            Expanded(child: Text(label.toUpperCase(), style: Studio.label, overflow: TextOverflow.ellipsis)),
             Text(display, style: const TextStyle(color: Studio.text, fontSize: 12, fontWeight: FontWeight.w600)),
             const SizedBox(width: 6),
           ]),
           SizedBox(
-            height: 32,
+            height: 30,
             child: Slider(
               value: value.clamp(min, max),
               min: min,
@@ -1004,13 +1231,34 @@ class SpiroBar extends StatelessWidget {
               size: 36,
               onPressed: () => ctrl.spiroSkipTeeth(1),
             ),
-            StudioIconButton(
-              icon: Icons.open_with_rounded,
-              tooltip: 'Sposta il pezzo trascinandolo',
-              size: 36,
-              active: ctrl.spiroMoveMode,
-              onPressed: ctrl.toggleSpiroMove,
+            Tooltip(
+              message: ctrl.spiroLocked
+                  ? 'Bloccato: trascinando si disegna'
+                  : 'Sbloccato: trascina la ruota per farla scorrere, l\'anello per spostarlo',
+              child: GestureDetector(
+                onTap: ctrl.toggleSpiroLock,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: ctrl.spiroLocked ? const Color(0x14FFFFFF) : Studio.accentSoft,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(ctrl.spiroLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                        size: 17, color: ctrl.spiroLocked ? Studio.text : Studio.accent),
+                    const SizedBox(width: 6),
+                    Text(ctrl.spiroLocked ? 'Bloccato' : 'Sbloccato',
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: ctrl.spiroLocked ? Studio.text : Studio.accent)),
+                  ]),
+                ),
+              ),
             ),
+            const SizedBox(width: 4),
             StudioIconButton(
               icon: Icons.center_focus_strong_rounded,
               tooltip: 'Al centro del foglio',
@@ -1046,7 +1294,8 @@ class SpiroBar extends StatelessWidget {
               label: Text(ctrl.spiroAnimating ? 'Ferma' : 'Disegna'),
             ),
             const SizedBox(width: 6),
-            Text('${rig.lobes} petali', style: const TextStyle(color: Studio.textFaint, fontSize: 12)),
+            Text('Dente ${rig.toothAt(rig.s)}/${rig.fixed.teeth} · ${rig.lobes} petali',
+                style: const TextStyle(color: Studio.textFaint, fontSize: 12)),
             const SizedBox(width: 6),
           ],
         ),

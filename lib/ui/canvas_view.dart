@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../engine/document.dart';
+import '../engine/spiro.dart';
 import '../engine/stroke.dart';
 import 'editor_controller.dart';
 
@@ -270,96 +271,185 @@ class CanvasPainter extends CustomPainter {
     _paintCursor(canvas);
   }
 
+  static final Map<String, TextPainter> _labels = {};
+
+  void _label(Canvas canvas, String text, Offset center, double size, Color color) {
+    final key = '$text|${size.toStringAsFixed(1)}|${color.toARGB32()}';
+    final tp = _labels.putIfAbsent(key, () {
+      if (_labels.length > 400) _labels.clear();
+      return TextPainter(
+        text: TextSpan(text: text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w700)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+    });
+    tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
+  }
+
   void _paintSpiro(Canvas canvas) {
     final rig = c.spiro;
     final tr = rig.track;
     final px = 1 / c.scale;
+    final pitch = rig.pitch;
+    final side = rig.side;
     canvas.save();
     canvas.translate(c.offset.dx, c.offset.dy);
     canvas.scale(c.scale);
 
-    final outline = Path();
-    for (var i = 0; i < tr.n; i += 2) {
-      final p = rig.map(tr.xs[i], tr.ys[i]);
+    // ---------------- pezzo fisso (anello, barra, ruota fissa)
+    const plastic = Color(0xFF4F7BD9);
+    final L = tr.length;
+    final teethPath = Path();
+    final steps = (L * 10).round();
+    for (var i = 0; i <= steps; i++) {
+      final u = i / steps * L;
+      final t = tr.at(u);
+      final nx = math.sin(t.theta), ny = -math.cos(t.theta);
+      final amp = 0.32 * math.cos(2 * math.pi * u) * side;
+      final p = rig.map(t.x + nx * amp, t.y + ny * amp);
       if (i == 0) {
-        outline.moveTo(p.dx, p.dy);
+        teethPath.moveTo(p.dx, p.dy);
       } else {
-        outline.lineTo(p.dx, p.dy);
+        teethPath.lineTo(p.dx, p.dy);
       }
     }
-    outline.close();
-    const pieceColor = Color(0xFF3949AB);
+    teethPath.close();
+    final bodyPaint = Paint()..color = plastic.withAlpha(52);
+    final edgePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4 * px
+      ..color = plastic.withAlpha(190);
     if (rig.fixed.inside) {
-      // Anello: corona attorno al bordo interno.
       final R = rig.fixed.teeth / (2 * math.pi);
-      canvas.drawCircle(
-          rig.center,
-          (R + 1.6) * rig.pitch,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3.2 * rig.pitch
-            ..color = pieceColor.withAlpha(40));
+      final outer = Path()..addOval(Rect.fromCircle(center: rig.center, radius: (R + 3.4) * pitch));
+      final ring = Path.combine(PathOperation.difference, outer, teethPath);
+      canvas.drawPath(ring, bodyPaint);
+      canvas.drawPath(outer, edgePaint);
     } else {
-      canvas.drawPath(outline, Paint()..color = pieceColor.withAlpha(40));
+      canvas.drawPath(teethPath, bodyPaint);
     }
-    canvas.drawPath(
-        outline,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5 * px
-          ..color = pieceColor.withAlpha(170));
-    // Denti del pezzo fisso
-    final teeth = Paint()
-      ..strokeWidth = 1.2 * px
-      ..color = pieceColor.withAlpha(150);
+    canvas.drawPath(teethPath, edgePaint);
+
+    // tacche e numeri sul pezzo fisso (lato opposto alla ruota)
+    final tick = Paint()
+      ..strokeWidth = 1.1 * px
+      ..color = plastic.withAlpha(200);
+    final fontPx = pitch * 0.62;
+    final showNumbers = fontPx * c.scale >= 7;
     for (var k = 0; k < rig.fixed.teeth; k++) {
       final t = tr.at(k.toDouble());
-      final nx = math.sin(t.theta) * rig.side, ny = -math.cos(t.theta) * rig.side;
-      canvas.drawLine(rig.map(t.x - nx * 0.35, t.y - ny * 0.35), rig.map(t.x + nx * 0.35, t.y + ny * 0.35), teeth);
+      final nx = -math.sin(t.theta) * side, ny = math.cos(t.theta) * side; // verso il corpo del pezzo
+      final len = k % 8 == 0 ? 1.3 : (k % 4 == 0 ? 0.9 : 0.55);
+      canvas.drawLine(rig.map(t.x + nx * 0.55, t.y + ny * 0.55), rig.map(t.x + nx * (0.55 + len), t.y + ny * (0.55 + len)),
+          tick);
+      if (showNumbers && k % 8 == 0) {
+        _label(canvas, '$k', rig.map(t.x + nx * 2.45, t.y + ny * 2.45), fontPx, const Color(0xFF2F4F9A));
+      }
     }
-    // Maniglia centrale
+
+    // punto di contatto
+    final tc = tr.at(rig.s);
+    final cnx = -math.sin(tc.theta) * side, cny = math.cos(tc.theta) * side;
+    final tip = rig.map(tc.x + cnx * 0.4, tc.y + cny * 0.4);
+    final base1 = rig.map(tc.x + cnx * 1.3 - cny * 0.45, tc.y + cny * 1.3 + cnx * 0.45);
+    final base2 = rig.map(tc.x + cnx * 1.3 + cny * 0.45, tc.y + cny * 1.3 - cnx * 0.45);
+    canvas.drawPath(
+        Path()
+          ..moveTo(tip.dx, tip.dy)
+          ..lineTo(base1.dx, base1.dy)
+          ..lineTo(base2.dx, base2.dy)
+          ..close(),
+        Paint()..color = const Color(0xFFE53935));
+
+    // maniglia centrale
     canvas.drawCircle(
         rig.center,
         9 * px,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2 * px
-          ..color = pieceColor);
-    canvas.drawLine(rig.center - Offset(14 * px, 0), rig.center + Offset(14 * px, 0), teeth);
-    canvas.drawLine(rig.center - Offset(0, 14 * px), rig.center + Offset(0, 14 * px), teeth);
+          ..color = plastic);
+    canvas.drawLine(rig.center - Offset(14 * px, 0), rig.center + Offset(14 * px, 0), tick);
+    canvas.drawLine(rig.center - Offset(0, 14 * px), rig.center + Offset(0, 14 * px), tick);
 
-    // Ruota
-    const wheelColor = Color(0xFFE65100);
+    // ---------------- ruota
+    const wheelColor = Color(0xFFF08A24);
     final w = rig.wheelAt(rig.s);
-    final rr = rig.r * rig.pitch;
-    canvas.drawCircle(w.center, rr, Paint()..color = wheelColor.withAlpha(45));
-    canvas.drawCircle(
-        w.center,
-        rr,
+    final rr = rig.r * pitch;
+    final wt = rig.wheelTeeth;
+    final wheelPath = Path();
+    final wsteps = wt * 8;
+    for (var i = 0; i <= wsteps; i++) {
+      final a = w.angle + i / wsteps * 2 * math.pi;
+      final rad = rr + 0.32 * pitch * math.cos(wt * (a - w.angle) + math.pi);
+      final p = w.center + Offset(math.cos(a), math.sin(a)) * rad;
+      if (i == 0) {
+        wheelPath.moveTo(p.dx, p.dy);
+      } else {
+        wheelPath.lineTo(p.dx, p.dy);
+      }
+    }
+    wheelPath.close();
+    canvas.drawPath(wheelPath, Paint()..color = wheelColor.withAlpha(60));
+    canvas.drawPath(
+        wheelPath,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5 * px
-          ..color = wheelColor.withAlpha(190));
-    final wt = Paint()
-      ..strokeWidth = 1.2 * px
-      ..color = wheelColor.withAlpha(150);
-    for (var k = 0; k < rig.wheelTeeth; k++) {
-      final a = w.angle + k * 2 * math.pi / rig.wheelTeeth;
+          ..strokeWidth = 1.4 * px
+          ..color = wheelColor.withAlpha(210));
+    // tacche della ruota: zero (triangolo) e quarti
+    final markPaint = Paint()
+      ..strokeWidth = 1.6 * px
+      ..color = const Color(0xFF8A4300);
+    for (var q = 0; q < 4; q++) {
+      final a = w.angle + q * math.pi / 2;
       final dir = Offset(math.cos(a), math.sin(a));
-      canvas.drawLine(w.center + dir * (rr - 0.35 * rig.pitch), w.center + dir * (rr + 0.35 * rig.pitch), wt);
+      canvas.drawLine(w.center + dir * (rr - 1.4 * pitch), w.center + dir * (rr - 0.5 * pitch), markPaint);
     }
+    final z = Offset(math.cos(w.angle), math.sin(w.angle));
+    final zp = Offset(-z.dy, z.dx);
+    final zTip = w.center + z * (rr - 0.45 * pitch);
+    canvas.drawPath(
+        Path()
+          ..moveTo(zTip.dx, zTip.dy)
+          ..lineTo((w.center + z * (rr - 1.4 * pitch) + zp * 0.45 * pitch).dx,
+              (w.center + z * (rr - 1.4 * pitch) + zp * 0.45 * pitch).dy)
+          ..lineTo((w.center + z * (rr - 1.4 * pitch) - zp * 0.45 * pitch).dx,
+              (w.center + z * (rr - 1.4 * pitch) - zp * 0.45 * pitch).dy)
+          ..close(),
+        Paint()..color = const Color(0xFF8A4300));
+    if (showNumbers) {
+      _label(canvas, '$wt', w.center, pitch * 0.9, const Color(0xFF8A4300));
+    }
+
+    // fori a spirale, numerati e selezionabili
     final holes = rig.holes;
-    final holeR = math.max(2.5 * px, 0.22 * rig.pitch);
+    final holeR = math.max(3.2 * px, 0.26 * pitch);
+    final sel = rig.hole.clamp(0, holes.length - 1);
     for (var i = 0; i < holes.length; i++) {
-      final p = w.center + Offset(math.cos(w.angle), math.sin(w.angle)) * (holes[i] * rig.pitch);
-      final sel = i == rig.hole.clamp(0, holes.length - 1);
+      final p = rig.holePosition(i, rig.s, w);
+      final isSel = i == sel;
+      canvas.drawCircle(p, holeR, Paint()..color = isSel ? const Color(0xFFD50000) : const Color(0xCCFFFFFF));
       canvas.drawCircle(
           p,
-          sel ? holeR * 1.4 : holeR,
+          holeR,
           Paint()
-            ..style = sel ? PaintingStyle.fill : PaintingStyle.stroke
+            ..style = PaintingStyle.stroke
             ..strokeWidth = 1 * px
-            ..color = sel ? const Color(0xFFD50000) : wheelColor.withAlpha(170));
+            ..color = const Color(0xFF8A4300));
+      if (isSel) {
+        canvas.drawCircle(
+            p,
+            holeR * 1.8,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2 * px
+              ..color = const Color(0xFFD50000));
+      }
+      if (showNumbers) {
+        final a = w.angle + SpiroRig.holeAngle(i);
+        final off = Offset(math.cos(a + math.pi / 2), math.sin(a + math.pi / 2)) * (holeR + pitch * 0.42);
+        _label(canvas, '${i + 1}', p + off, pitch * 0.5, const Color(0xFF8A4300));
+      }
     }
     canvas.restore();
   }

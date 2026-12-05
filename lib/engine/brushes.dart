@@ -65,13 +65,43 @@ class BrushPreset {
     this.blend = BlendMode.srcOver,
     this.eraser = false,
   });
+
+  BrushPreset copyWith({double? pressureSize, double? angle, TextureKind? texture, BlendMode? blend}) => BrushPreset(
+        id: id,
+        name: name,
+        category: category,
+        style: style,
+        size: size,
+        minSize: minSize,
+        maxSize: maxSize,
+        opacity: opacity,
+        pressureSize: pressureSize ?? this.pressureSize,
+        angle: angle ?? this.angle,
+        texture: texture ?? this.texture,
+        blend: blend ?? this.blend,
+        eraser: eraser,
+      );
+
+  bool get hasAngle => style == BrushStyle.flat;
 }
+
+/// Nomi delle grane per le regolazioni.
+const Map<TextureKind, String> kTextureNames = {
+  TextureKind.none: 'Liscia',
+  TextureKind.pencil: 'Matita',
+  TextureKind.crayon: 'Cera',
+  TextureKind.chalk: 'Gesso',
+  TextureKind.charcoal: 'Carboncino',
+  TextureKind.canvas: 'Tela',
+  TextureKind.watercolor: 'Acquerello',
+  TextureKind.oil: 'Olio',
+};
 
 const List<BrushPreset> kBrushes = [
   // ---------------- Matite
   BrushPreset(
       id: 'matita_hb', name: 'Matita HB', category: BrushCategory.pencils, style: BrushStyle.round,
-      size: 4, minSize: 1, maxSize: 30, opacity: 0.85, pressureSize: 0.6, texture: TextureKind.pencil),
+      size: 5, minSize: 1, maxSize: 30, opacity: 0.9, pressureSize: 0.6, texture: TextureKind.pencil),
   BrushPreset(
       id: 'matita_4b', name: 'Matita morbida 4B', category: BrushCategory.pencils, style: BrushStyle.round,
       size: 7, minSize: 1, maxSize: 40, opacity: 0.95, pressureSize: 0.7, texture: TextureKind.charcoal),
@@ -131,7 +161,7 @@ const List<BrushPreset> kBrushes = [
       size: 22, minSize: 4, maxSize: 80, opacity: 0.85, pressureSize: 0.1, angle: 30, blend: BlendMode.multiply),
   BrushPreset(
       id: 'alcool', name: 'Marker ad alcool', category: BrushCategory.markers, style: BrushStyle.round,
-      size: 26, minSize: 4, maxSize: 100, opacity: 0.45, pressureSize: 0.2, blend: BlendMode.multiply),
+      size: 26, minSize: 4, maxSize: 100, opacity: 0.6, pressureSize: 0.2, blend: BlendMode.multiply),
   BrushPreset(
       id: 'brushpen', name: 'Pennarello a pennello', category: BrushCategory.markers, style: BrushStyle.round,
       size: 16, minSize: 2, maxSize: 60, opacity: 0.95, pressureSize: 0.9, blend: BlendMode.multiply),
@@ -151,7 +181,7 @@ const List<BrushPreset> kBrushes = [
       size: 34, minSize: 6, maxSize: 140, opacity: 0.95, pressureSize: 0.3, angle: 80, texture: TextureKind.oil),
   BrushPreset(
       id: 'acquerello', name: 'Acquerello', category: BrushCategory.brushes, style: BrushStyle.watercolor,
-      size: 40, minSize: 6, maxSize: 160, opacity: 0.4, pressureSize: 0.5, texture: TextureKind.watercolor,
+      size: 40, minSize: 6, maxSize: 160, opacity: 0.55, pressureSize: 0.5, texture: TextureKind.watercolor,
       blend: BlendMode.multiply),
   BrushPreset(
       id: 'acrilico', name: 'Acrilico', category: BrushCategory.brushes, style: BrushStyle.bristle,
@@ -181,7 +211,7 @@ const List<BrushPreset> kBrushes = [
       size: 12, minSize: 3, maxSize: 50, opacity: 1, pressureSize: 0.2),
   BrushPreset(
       id: 'sfumino', name: 'Velatura morbida', category: BrushCategory.effects, style: BrushStyle.soft,
-      size: 90, minSize: 10, maxSize: 300, opacity: 0.2, pressureSize: 0.2, blend: BlendMode.multiply),
+      size: 90, minSize: 10, maxSize: 300, opacity: 0.35, pressureSize: 0.2, blend: BlendMode.multiply),
 
   // ---------------- Gomme
   BrushPreset(
