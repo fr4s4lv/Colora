@@ -109,6 +109,8 @@ class EditorController extends ChangeNotifier {
       brush = brushById('matita_hb');
       lastOfCategory[BrushCategory.pencils] = brush;
       color = const Color(0xFF3A3632);
+      // Nel ritratto da foto o dal vivo si copia il proprio modello: la guida resta spenta.
+      if (lesson!.id == 'ritratto_foto' || lesson!.id == 'ritratto_vivo') lessonGuide = false;
     }
     if (guided) _warmUpRegions();
     ref.addListener(_refChanged);
