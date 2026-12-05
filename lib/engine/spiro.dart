@@ -172,7 +172,7 @@ List<Offset> _roundedPolygon(List<Offset> verts, double rho, {int perArc = 60, i
 class SpiroRig {
   int fixedIndex = 0;
   int wheelTeeth = 52;
-  int hole = 4;
+  int hole = 8;
 
   /// Pixel per dente.
   double pitch = 30;
@@ -200,15 +200,30 @@ class SpiroRig {
 
   bool wheelFits(int teeth) => !fixed.inside || teeth <= fixed.teeth - 12;
 
-  static List<double> holesFor(int teeth) {
-    final r = teeth / (2 * math.pi);
-    final out = <double>[];
-    for (var d = r - 1.6; d >= 0.0; d -= 0.9) {
-      out.add(d);
-    }
-    if (out.isEmpty) out.add(r * 0.5);
-    return out;
-  }
+  /// Fori della ruota: una spirale fitta dal bordo verso il centro, come nelle
+  /// ruote originali (le più grandi hanno qualche decina di fori).
+  /// Restituisce le distanze dal centro, in denti.
+  static List<double> holesFor(int teeth) => _holeLayout(teeth).$1;
+
+  static final Map<int, (List<double>, List<double>)> _layouts = {};
+
+  static (List<double>, List<double>) _holeLayout(int teeth) => _layouts.putIfAbsent(teeth, () {
+        final r = teeth / (2 * math.pi);
+        final dist = <double>[];
+        final ang = <double>[];
+        var a = 0.0;
+        for (var d = r - 1.25; d >= 0.45; d -= 0.36) {
+          dist.add(d);
+          ang.add(a);
+          // passo angolare tale che fori vicini restino distanziati (~0,9 denti)
+          a += math.max(0.35, 0.9 / d);
+        }
+        if (dist.isEmpty) {
+          dist.add(r * 0.5);
+          ang.add(0);
+        }
+        return (dist, ang);
+      });
 
   List<double> get holes => holesFor(wheelTeeth);
   double get holeDistance => holes[hole.clamp(0, holes.length - 1)];
@@ -239,7 +254,10 @@ class SpiroRig {
 
   /// Angolo del foro [i] sulla ruota: i fori sono disposti a spirale,
   /// dal bordo verso il centro, come nelle ruote originali.
-  static double holeAngle(int i) => i * 0.78;
+  double holeAngle(int i) {
+    final a = _holeLayout(wheelTeeth).$2;
+    return a[i.clamp(0, a.length - 1)];
+  }
 
   /// Posizione (coordinate del disegno) del foro [i] con la ruota in [u].
   Offset holePosition(int i, double u, [({Offset center, double angle})? w]) {

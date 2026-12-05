@@ -73,7 +73,7 @@ class EditorController extends ChangeNotifier {
   Offset? _spiroDragStart;
   Offset? _spiroCenterStart;
   bool _spiroWheelDrag = false;
-  bool _spiroConsumed = false;
+  int _spiroHoleCandidate = -1;
 
   Timer? _saveTimer;
   Timer? _settingsTimer;
@@ -421,7 +421,7 @@ class EditorController extends ChangeNotifier {
         if (current != null && _spiroLastAngle == null) {
           _endStroke(d, tap: false);
         } else {
-          _spiroEnd();
+          _spiroEnd(tap: tap);
         }
         break;
     }
@@ -567,17 +567,9 @@ class EditorController extends ChangeNotifier {
 
   void _spiroBegin(Offset d) {
     stopSpiroAnim();
-    _spiroConsumed = false;
     _spiroWheelDrag = false;
-    final hole = spiroGuideVisible ? spiroHoleAt(d) : -1;
-    if (hole >= 0) {
-      // tocco su un foro: lo sceglie, senza disegnare
-      spiro.hole = hole;
-      _spiroConsumed = true;
-      repaint.ping();
-      notifyListeners();
-      return;
-    }
+    // un tocco breve su un foro lo sceglie (deciso al rilascio)
+    _spiroHoleCandidate = spiroGuideVisible ? spiroHoleAt(d) : -1;
     _spiroLastAngle = math.atan2(d.dy - spiro.center.dy, d.dx - spiro.center.dx);
     if (!spiroLocked) {
       final w = spiro.wheelAt(spiro.s);
@@ -596,7 +588,6 @@ class EditorController extends ChangeNotifier {
   }
 
   void _spiroMove(Offset d) {
-    if (_spiroConsumed) return;
     final st = _spiroDragStart, cs = _spiroCenterStart;
     if (st != null && cs != null) {
       spiro.center = cs + (d - st);
@@ -637,11 +628,20 @@ class EditorController extends ChangeNotifier {
     repaint.ping();
   }
 
-  void _spiroEnd() {
-    if (_spiroConsumed) {
-      _spiroConsumed = false;
+  void _spiroEnd({bool tap = false}) {
+    if (tap && _spiroHoleCandidate >= 0) {
+      spiro.hole = _spiroHoleCandidate;
+      _spiroHoleCandidate = -1;
+      _spiroLastAngle = null;
+      _spiroDragStart = null;
+      _spiroCenterStart = null;
+      _spiroWheelDrag = false;
+      current = null; // il tocco non disegna
+      repaint.ping();
+      notifyListeners();
       return;
     }
+    _spiroHoleCandidate = -1;
     if (_spiroDragStart != null) {
       _spiroDragStart = null;
       _spiroCenterStart = null;

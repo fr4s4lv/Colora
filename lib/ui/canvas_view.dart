@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 
 import '../engine/document.dart';
 import '../engine/lessons.dart';
-import '../engine/spiro.dart';
 import '../engine/stroke.dart';
 import 'editor_controller.dart';
 
@@ -439,7 +438,8 @@ class CanvasPainter extends CustomPainter {
 
     // fori a spirale, numerati e selezionabili
     final holes = rig.holes;
-    final holeR = math.max(3.2 * px, 0.26 * pitch);
+    final holeR = math.max(2.6 * px, 0.19 * pitch);
+    final labelEvery = pitch * c.scale >= 14 ? 1 : (pitch * c.scale >= 8 ? 5 : 0);
     final sel = rig.hole.clamp(0, holes.length - 1);
     for (var i = 0; i < holes.length; i++) {
       final p = rig.holePosition(i, rig.s, w);
@@ -461,10 +461,10 @@ class CanvasPainter extends CustomPainter {
               ..strokeWidth = 2 * px
               ..color = const Color(0xFFD50000));
       }
-      if (showNumbers) {
-        final a = w.angle + SpiroRig.holeAngle(i);
-        final off = Offset(math.cos(a + math.pi / 2), math.sin(a + math.pi / 2)) * (holeR + pitch * 0.42);
-        _label(canvas, '${i + 1}', p + off, pitch * 0.5, const Color(0xFF8A4300));
+      if (labelEvery > 0 && (i % labelEvery == 0 || isSel)) {
+        final a = w.angle + rig.holeAngle(i);
+        final off = Offset(math.cos(a), math.sin(a)) * (holeR + pitch * 0.34);
+        _label(canvas, '${i + 1}', p + off, pitch * 0.38, const Color(0xFF8A4300));
       }
     }
     canvas.restore();
