@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../engine/document.dart';
+import '../engine/lessons.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
 import 'editor_controller.dart';
@@ -264,6 +265,21 @@ class CanvasPainter extends CustomPainter {
           Paint()
             ..filterQuality = fq
             ..blendMode = BlendMode.multiply);
+    }
+    final lesson = c.lesson;
+    if (lesson != null && c.lessonGuide) {
+      final op = c.lessonOpacity;
+      canvas.saveLayer(r, Paint()..color = Color.fromRGBO(0, 0, 0, op));
+      paintLesson(
+        canvas,
+        lesson,
+        c.lessonStep,
+        r.deflate(math.min(r.width, r.height) * 0.04),
+        past: const Color(0xFF9A948C),
+        current: const Color(0xFF1F6FE0),
+        width: 5,
+      );
+      canvas.restore();
     }
     canvas.restore();
 

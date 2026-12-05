@@ -8,8 +8,11 @@ import 'package:share_plus/share_plus.dart';
 import '../app_services.dart';
 import '../engine/coloring_pages.dart';
 import '../engine/document.dart';
+import '../engine/lessons.dart';
 import '../engine/paper.dart';
 import '../engine/store.dart';
+import 'colors_screen.dart';
+import 'course_screen.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'editor_screen.dart';
@@ -152,6 +155,50 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) await _openDoc(doc);
   }
 
+  Future<void> _importMenu(bool mobile) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Studio.panelSolid,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (mobile)
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Dalle Foto'),
+              subtitle: const Text('Un\'immagine della libreria'),
+              onTap: () => Navigator.pop(ctx, 'photos'),
+            ),
+          ListTile(
+            leading: const Icon(Icons.folder_open_outlined),
+            title: Text(mobile ? 'Dai File' : 'Immagine o PDF dal computer'),
+            subtitle: const Text('PNG, JPEG, HEIC, WebP, PDF'),
+            onTap: () => Navigator.pop(ctx, 'file'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.public),
+            title: const Text('Da internet'),
+            subtitle: const Text('Incollare l\'indirizzo di un disegno o di un PDF'),
+            onTap: () => Navigator.pop(ctx, 'web'),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'photos':
+        await _import(() => importFromFile(context, app, photos: true));
+        break;
+      case 'file':
+        await _import(() => importFromFile(context, app));
+        break;
+      case 'web':
+        await _import(() => importFromUrl(context, app));
+        break;
+    }
+  }
+
   Future<void> _openMeta(ArtworkMeta m) async {
     try {
       final doc = await withBusy(context, app.store.open(m, app.textures), message: 'Apertura…');
@@ -208,15 +255,18 @@ class _HomeScreenState extends State<HomeScreen> {
           _ActionArt.sheet, () => _new()),
       _Action('Disegni da colorare', 'Mandala, animali, paesaggi', const [Color(0xFF41364A), Color(0xFF28222E)],
           _ActionArt.mandala, _coloringPages),
-      if (mobile)
-        _Action('Dalle Foto', 'Un\'immagine della libreria', const [Color(0xFF2F4048), Color(0xFF1F2A2F)],
-            _ActionArt.photo, () => _import(() => importFromFile(context, app, photos: true))),
-      _Action(mobile ? 'Dai File' : 'Immagine o PDF', 'PNG, JPEG, HEIC, PDF', const [Color(0xFF2E4136), Color(0xFF1E2A23)],
-          _ActionArt.file, () => _import(() => importFromFile(context, app))),
-      _Action('Da internet', 'Indirizzo di un disegno o PDF', const [Color(0xFF2B3A52), Color(0xFF1C2535)],
-          _ActionArt.web, () => _import(() => importFromUrl(context, app))),
+      _Action('Importa', mobile ? 'Foto, File, PDF o internet' : 'Immagini, PDF o da internet',
+          const [Color(0xFF2E4136), Color(0xFF1E2A23)], _ActionArt.file, () => _importMenu(mobile)),
       _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
           _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
+      _Action('Corso di disegno', 'Ritratto e natura passo per passo', const [Color(0xFF2B3A52), Color(0xFF1C2535)],
+          _ActionArt.course, () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => CourseScreen(app: app)),
+              )),
+      _Action('Colori', 'Tavolozze e colori con nome (RAL…)', const [Color(0xFF4A2E3E), Color(0xFF2C1D26)],
+          _ActionArt.colors, () async {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ColorsScreen(app: app)));
+      }),
     ];
     return Scaffold(
       backgroundColor: Studio.bgDeep,
@@ -416,7 +466,7 @@ class _HoverCardState extends State<_HoverCard> {
   }
 }
 
-enum _ActionArt { sheet, mandala, photo, file, web, spiro }
+enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors }
 
 class _Action {
   final String title;
@@ -550,6 +600,40 @@ class _ActionArtPainter extends CustomPainter {
         canvas.drawLine(cen - Offset(r, 0), cen + Offset(r, 0), grid);
         canvas.drawLine(cen - Offset(0, r), cen + Offset(0, r), grid);
         canvas.drawOval(Rect.fromCenter(center: cen, width: r * 2, height: r * 0.9), grid);
+        break;
+      case _ActionArt.course:
+        _sheet(canvas, Rect.fromCenter(center: Offset(cx, h / 2), width: h * 0.95, height: h * 0.95));
+        paintLesson(
+          canvas,
+          kLessons.first,
+          kLessons.first.steps.length - 1,
+          Rect.fromCenter(center: Offset(cx, h / 2), width: h * 0.9, height: h * 0.9),
+          past: const Color(0xFF3A3632),
+          current: const Color(0xFF1F6FE0),
+          width: 9,
+          finalStyle: true,
+        );
+        break;
+      case _ActionArt.colors:
+        final cols = [0xFFE53935, 0xFFFF9800, 0xFFFFEB3B, 0xFF43A047, 0xFF1E88E5, 0xFF8E24AA];
+        for (var i = 0; i < cols.length; i++) {
+          final r = Rect.fromCenter(
+              center: Offset(cx - h * 0.35 + i * h * 0.14, h / 2 + (i.isEven ? -6 : 6)), width: h * 0.2, height: h * 0.8);
+          canvas.save();
+          canvas.translate(r.center.dx, r.center.dy);
+          canvas.rotate((i - 2.5) * 0.12);
+          canvas.translate(-r.center.dx, -r.center.dy);
+          canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)).shift(const Offset(0, 3)),
+              Paint()
+                ..color = const Color(0x66000000)
+                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+          canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()..color = Colors.white);
+          canvas.drawRRect(
+              RRect.fromRectAndRadius(Rect.fromLTWH(r.left + 3, r.top + 3, r.width - 6, r.height * 0.62),
+                  const Radius.circular(4)),
+              Paint()..color = Color(cols[i]));
+          canvas.restore();
+        }
         break;
       case _ActionArt.spiro:
         ToolGlyphPainter(ToolGlyph.spiro, const Color(0xFFFFB074))

@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../app_services.dart';
 import '../engine/brushes.dart';
 import '../engine/document.dart';
+import '../engine/lessons.dart';
 import '../engine/paper.dart';
 import 'canvas_view.dart';
 import 'color_picker.dart';
@@ -20,7 +21,8 @@ class EditorScreen extends StatefulWidget {
   final AppServices app;
   final CanvasDocument doc;
   final EditorTool? initialTool;
-  const EditorScreen({super.key, required this.app, required this.doc, this.initialTool});
+  final Lesson? lesson;
+  const EditorScreen({super.key, required this.app, required this.doc, this.initialTool, this.lesson});
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
@@ -35,7 +37,7 @@ class _EditorScreenState extends State<EditorScreen> {
   @override
   void initState() {
     super.initState();
-    ctrl = EditorController(widget.app, widget.doc, initialTool: widget.initialTool);
+    ctrl = EditorController(widget.app, widget.doc, initialTool: widget.initialTool, lesson: widget.lesson);
   }
 
   @override
@@ -324,7 +326,7 @@ class _EditorScreenState extends State<EditorScreen> {
       cons.maxHeight >= 960 ? 84 : 150,
       60,
       dockOpen ? 268 : 72,
-      ctrl.tool == EditorTool.spiro ? 76 : 0,
+      ctrl.tool == EditorTool.spiro || ctrl.lesson != null ? 110 : 0,
     );
     final tallEnough = cons.maxHeight >= 960;
     final dock = ToolDock(
@@ -374,6 +376,13 @@ class _EditorScreenState extends State<EditorScreen> {
             right: 12,
             bottom: 14,
             child: _fading(Center(child: SpiroBar(ctrl: ctrl))),
+          )
+        else if (ctrl.lesson != null)
+          Positioned(
+            left: 100,
+            right: dockOpen ? 280 : 80,
+            bottom: 14,
+            child: _fading(Center(child: LessonBar(ctrl: ctrl))),
           ),
         Positioned(left: 12, right: 12, top: 12, child: _fading(_topBar(compact: false))),
         Positioned.fill(child: _popovers(compact: false, leftInset: 92, bottomInset: 0)),
@@ -382,11 +391,12 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Widget _compactLayout(BoxConstraints cons) {
-    ctrl.viewInsets = EdgeInsets.fromLTRB(0, 56, 0, ctrl.tool == EditorTool.spiro ? 210 : 150);
+    ctrl.viewInsets = EdgeInsets.fromLTRB(0, 56, 0, ctrl.tool == EditorTool.spiro || ctrl.lesson != null ? 230 : 150);
     final bottom = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (ctrl.tool == EditorTool.spiro) ...[SpiroBar(ctrl: ctrl), const SizedBox(height: 8)],
+        if (ctrl.tool == EditorTool.spiro) ...[SpiroBar(ctrl: ctrl), const SizedBox(height: 8)]
+        else if (ctrl.lesson != null) ...[LessonBar(ctrl: ctrl, compact: true), const SizedBox(height: 8)],
         StudioPanel(
           radius: 22,
           padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
@@ -442,6 +452,87 @@ class _EditorScreenState extends State<EditorScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Barra dell'esercizio guidato del corso.
+class LessonBar extends StatefulWidget {
+  final EditorController ctrl;
+  final bool compact;
+  const LessonBar({super.key, required this.ctrl, this.compact = false});
+
+  @override
+  State<LessonBar> createState() => _LessonBarState();
+}
+
+class _LessonBarState extends State<LessonBar> {
+  bool expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.ctrl;
+    final l = c.lesson!;
+    final n = l.steps.length;
+    final st = l.steps[c.lessonStep];
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 760),
+      child: StudioPanel(
+        radius: 22,
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Text('PASSO ${c.lessonStep + 1}/$n', style: Studio.label.copyWith(color: Studio.accent)),
+              const SizedBox(width: 10),
+              Expanded(child: Text(st.title, style: Studio.title, overflow: TextOverflow.ellipsis)),
+              StudioIconButton(
+                icon: c.lessonGuide ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                tooltip: c.lessonGuide ? 'Nascondi la guida' : 'Mostra la guida',
+                size: 34,
+                onPressed: c.toggleLessonGuide,
+              ),
+              StudioIconButton(
+                icon: Icons.chevron_left_rounded,
+                tooltip: 'Passo precedente',
+                size: 34,
+                onPressed: c.lessonStep > 0 ? () => c.setLessonStep(c.lessonStep - 1) : null,
+              ),
+              StudioIconButton(
+                icon: Icons.chevron_right_rounded,
+                tooltip: 'Passo successivo',
+                size: 34,
+                onPressed: c.lessonStep < n - 1 ? () => c.setLessonStep(c.lessonStep + 1) : null,
+              ),
+            ]),
+            const SizedBox(height: 4),
+            GestureDetector(
+              onTap: () => setState(() => expanded = !expanded),
+              child: Text(
+                st.text,
+                maxLines: expanded ? 12 : (widget.compact ? 2 : 3),
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Studio.textDim, fontSize: 13.5, height: 1.4),
+              ),
+            ),
+            if (!widget.compact)
+              Row(children: [
+                const Text('GUIDA', style: Studio.label),
+                SizedBox(
+                  width: 160,
+                  height: 30,
+                  child: Slider(value: c.lessonOpacity, min: 0.15, max: 1, onChanged: c.setLessonOpacity),
+                ),
+                const Spacer(),
+                const Text('Ripassare le linee blu, poi passare al passo successivo.',
+                    style: TextStyle(color: Studio.textFaint, fontSize: 12)),
+                const SizedBox(width: 8),
+              ]),
+          ],
+        ),
+      ),
     );
   }
 }

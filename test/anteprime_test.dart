@@ -6,9 +6,12 @@ import 'dart:ui' as ui;
 import 'package:colora/app_services.dart';
 import 'package:colora/engine/coloring_pages.dart';
 import 'package:colora/engine/document.dart';
+import 'package:colora/engine/lessons.dart';
 import 'package:colora/engine/paper.dart';
 import 'package:colora/engine/stroke.dart';
 import 'package:colora/engine/textures.dart';
+import 'package:colora/ui/colors_screen.dart';
+import 'package:colora/ui/course_screen.dart';
 import 'package:colora/ui/editor_screen.dart';
 import 'package:colora/ui/home_screen.dart';
 import 'package:colora/ui/import_flow.dart';
@@ -150,6 +153,38 @@ void main() {
     await t.pump();
     await t.tap(find.byTooltip('Figura completa all\'istante'));
     await _shot(t, '05_spirografo');
+
+    // Corso
+    await t.pumpWidget(_wrap(CourseScreen(key: const ValueKey('corso'), app: app)));
+    await _shot(t, '08_corso');
+    await t.pumpWidget(_wrap(LessonScreen(key: const ValueKey('lezione'), app: app, lesson: kLessons.first)));
+    await t.tap(find.text('Inizia'));
+    await t.pump();
+    await t.tap(find.text('Avanti'));
+    await t.pump();
+    await t.tap(find.text('Avanti'));
+    await t.pump();
+    await t.tap(find.text('Avanti'));
+    await _shot(t, '09_lezione');
+    late CanvasDocument lessonDoc;
+    await t.runAsync(() async {
+      lessonDoc = await CanvasDocument.create(
+          name: 'Esercizio', width: 2048, height: 2048, paper: PaperType.drawing, textures: app.textures);
+    });
+    await t.pumpWidget(_wrap(EditorScreen(key: const ValueKey('es'), app: app, doc: lessonDoc, lesson: kLessons[5])));
+    await t.pump();
+    await t.tap(find.byTooltip('Passo successivo'));
+    await t.pump();
+    await t.tap(find.byTooltip('Passo successivo'));
+    await _shot(t, '10_esercizio');
+    await t.pumpWidget(_wrap(ColorsScreen(key: const ValueKey('colori'), app: app)));
+    await _shot(t, '11_colori');
+
+    // Pennelli con regolazioni
+    await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('b-${doc.id}'), app: app, doc: doc)));
+    await t.pump();
+    await t.tap(find.byTooltip('Pennelli · Pennello tondo'));
+    await _shot(t, '12_pennelli');
 
     // 6. Telefono
     t.view.physicalSize = const Size(390, 844);

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../app_services.dart';
 import '../engine/brushes.dart';
 import '../engine/document.dart';
+import '../engine/lessons.dart';
 import '../engine/settings.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
@@ -76,9 +77,15 @@ class EditorController extends ChangeNotifier {
 
   Timer? _saveTimer;
   Timer? _settingsTimer;
+
+  // Esercizio del corso di disegno
+  final Lesson? lesson;
+  int lessonStep = 0;
+  bool lessonGuide = true;
+  double lessonOpacity = 0.7;
   bool _disposed = false;
 
-  EditorController(this.app, this.doc, {EditorTool? initialTool}) {
+  EditorController(this.app, this.doc, {EditorTool? initialTool, this.lesson}) {
     color = Color(app.settings.lastColor);
     for (final c in BrushCategory.values) {
       lastOfCategory[c] = brushesOf(c).first;
@@ -93,7 +100,32 @@ class EditorController extends ChangeNotifier {
       brush = brushById('gel');
       lastOfCategory[BrushCategory.pens] = brush;
     }
+    if (lesson != null) {
+      brush = brushById('matita_hb');
+      lastOfCategory[BrushCategory.pencils] = brush;
+      color = const Color(0xFF3A3632);
+    }
     if (guided) _warmUpRegions();
+  }
+
+  void setLessonStep(int i) {
+    final l = lesson;
+    if (l == null) return;
+    lessonStep = i.clamp(0, l.steps.length - 1);
+    notifyListeners();
+    repaint.ping();
+  }
+
+  void toggleLessonGuide() {
+    lessonGuide = !lessonGuide;
+    notifyListeners();
+    repaint.ping();
+  }
+
+  void setLessonOpacity(double v) {
+    lessonOpacity = v;
+    notifyListeners();
+    repaint.ping();
   }
 
   bool get spiroAnimating => _spiroTimer != null;
