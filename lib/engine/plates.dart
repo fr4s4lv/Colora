@@ -12,6 +12,9 @@ const kPlateNames = [
   'tremezzi_costruzione', 'tremezzi_valori', 'tremezzi_finito', 'uomo_costruzione', 'uomo_finito',
   'profilo', 'acconciatura', 'occhi', 'nasi', 'bocche', 'orecchie',
   'ragazza', 'sorriso', 'bambino', 'giovane', 'berretto',
+  'mani_profilo', 'mano_impugna', 'mano_indica', 'mano_tiene', 'piede_profilo', 'piede_tallone',
+  'braccio_schema', 'braccio', 'gamba', 'statua', 'torso', 'statua_azione',
+  'posa_china', 'posa_appoggio', 'posa_braccia',
 ];
 
 final Map<String, ui.Image> _plates = {};

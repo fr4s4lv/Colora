@@ -215,7 +215,7 @@ void main() {
       child: SizedBox(width: 900, height: 900, child: CustomPaint(painter: LessonPainter(lessonById('viso')!, 6, finalStyle: true))),
     )));
     await _shot(t, '15_ritratto');
-    for (final id in ['viso', 'tremezzi', 'occhi', 'tavole']) {
+    for (final id in ['mani', 'corpo', 'movimento']) {
       final l = lessonById(id)!;
       await t.pumpWidget(_wrap(Container(
         key: ValueKey('passi-$id'),

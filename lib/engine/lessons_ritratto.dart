@@ -680,6 +680,8 @@ final List<Lesson> kRitratto = [
     tips: ['Le braccia distese arrivano a metà coscia.', 'Il gomito è all\'altezza della vita, il polso all\'altezza del pube.'],
     mistakes: ['Testa troppo grande: la figura sembra un bambino.', 'Gambe corte: sono metà dell\'altezza totale.'],
     exercises: ['Disegnare la figura di un bambino (5 teste) e di un adulto (8 teste) a confronto.', 'Disegnare il manichino in tre pose diverse.'],
+    plate: 'statua',
+    practicePlate: 'statua',
     steps: [
       LessonStep('Le otto misure', 'Tracciare un asse verticale e dividerlo in otto parti uguali: ognuna è alta quanto la testa.', (c, k) {
         ln(c, k.g, 500, 50, 500, 950);
@@ -721,6 +723,31 @@ final List<Lesson> kRitratto = [
         k.tone(c, polyPath([540, 210, 620, 230, 655, 530, 585, 520, 572, 650, 562, 725, 560, 910, 520, 910, 520, 540], close: true),
             const Offset(640, 500), const Offset(520, 500), strength: 0.45);
       }),
+      LessonStep.tavola(
+        'Una statua antica: le proporzioni',
+        'Una figura intera classica: misurare quante teste è alta, dove cadono capezzoli, ombelico, inguine, ginocchia. Il peso poggia su una gamba e il bacino si inclina.',
+        'statua',
+      ),
+      LessonStep.tavola(
+        'Il torso',
+        'Il torso del Belvedere: i muscoli sono grandi piani di luce e ombra, non linee. Si cercano prima le masse (torace, addome, fianco), poi i dettagli.',
+        'torso',
+      ),
+      LessonStep.tavola(
+        'Il braccio: lo schema',
+        'Il braccio disteso costruito con pochi segmenti: spalla, gomito e polso cambiano la direzione del contorno.',
+        'braccio_schema',
+      ),
+      LessonStep.tavola(
+        'Il braccio piegato',
+        'Un braccio muscoloso in tensione: deltoide, bicipite e muscoli dell\'avambraccio si leggono attraverso il chiaroscuro.',
+        'braccio',
+      ),
+      LessonStep.tavola(
+        'La gamba',
+        'Lo schema e il modellato della gamba: il ginocchio come snodo, il polpaccio che sporge dietro, la caviglia sottile.',
+        'gamba',
+      ),
     ],
   ),
   Lesson(
@@ -735,6 +762,8 @@ final List<Lesson> kRitratto = [
     goals: ['Trovare la linea d\'azione.', 'Inclinare spalle e bacino in modo opposto (contrapposto).', 'Costruire la posa con il manichino.'],
     mistakes: ['Figura rigida e simmetrica.', 'Partire dal contorno invece che dal gesto.', 'Peso del corpo non sostenuto da un piede.'],
     exercises: ['Disegnare venti gesti da 30 secondi ciascuno da foto di sportivi.', 'Disegnare la stessa persona che cammina, corre e salta.'],
+    plate: 'posa_china',
+    practicePlate: 'posa_china',
     steps: [
       LessonStep('La linea d\'azione', 'Una curva unica dalla testa al piede d\'appoggio: è il movimento della figura.', (c, k) {
         curve(c, k.b, [430, 80, 500, 300, 560, 520, 520, 720, 460, 930]);
@@ -773,6 +802,26 @@ final List<Lesson> kRitratto = [
         curve(c, k.b, [400, 200, 410, 330, 440, 520]);
         curve(c, k.b, [575, 210, 590, 330, 610, 560]);
       }),
+      LessonStep.tavola(
+        'Una statua in azione',
+        'La figura si china ad allacciare il sandalo: la linea d\'azione parte dalla testa, passa per la schiena curva e scende alla gamba d\'appoggio.',
+        'statua_azione',
+      ),
+      LessonStep.tavola(
+        'Figura dal vero: chinarsi',
+        'Dalla terza parte del corso di Bargue, le figure dal modello vivente: solo il contorno, ma ogni linea segue il gesto e il peso.',
+        'posa_china',
+      ),
+      LessonStep.tavola(
+        'Figura dal vero: appoggiarsi',
+        'Il peso è su una gamba e su un braccio appoggiato: spalle e bacino si inclinano in direzioni opposte.',
+        'posa_appoggio',
+      ),
+      LessonStep.tavola(
+        'Figura dal vero: le braccia aperte',
+        'Gesto ampio, quasi danzato: le braccia allargano la figura, la gamba piegata dà movimento.',
+        'posa_braccia',
+      ),
     ],
   ),
   Lesson(
@@ -788,6 +837,8 @@ final List<Lesson> kRitratto = [
     tips: ['Usare la propria mano come modello davanti a sé.', 'Ogni dito ha tre falangi (il pollice due) che si accorciano verso la punta.'],
     mistakes: ['Dita tutte lunghe uguali.', 'Pollice attaccato in alto: parte dal polso.', 'Dita piatte come bastoncini.'],
     exercises: ['Disegnare la propria mano aperta, chiusa a pugno e mentre impugna una matita.', 'Disegnare solo le dita come cilindri in dieci posizioni.'],
+    plate: 'mano_indica',
+    practicePlate: 'mani_profilo',
     steps: [
       LessonStep('Il palmo', 'Un quadrato con gli angoli arrotondati, un po\' più stretto verso il polso.', (c, k) {
         c.drawRRect(RRect.fromLTRBR(370, 520, 630, 780, const Radius.circular(40)), k.g);
@@ -852,6 +903,26 @@ final List<Lesson> kRitratto = [
           k.hatch(c, polyPath([x - 8, 520, x + 8, 520, x + 6, 400, x - 6, 400], close: true), gap: 6, strength: 0.6);
         }
       }),
+      LessonStep.tavola(
+        'Le tavole di Bargue: la mano di profilo',
+        'Ogni mano si costruisce prima dentro un parallelepipedo, poi con un poligono che segue nocche e dita, infine con le ombre. Le dita sono trattate come blocchi, mai come linee sottili.',
+        'mani_profilo',
+      ),
+      LessonStep.tavola(
+        'La mano che impugna',
+        'Lo schema a segmenti fissa la direzione di ogni dito attorno all\'oggetto; nel disegno finito l\'ombra tra le dita chiuse è la parte più scura.',
+        'mano_impugna',
+      ),
+      LessonStep.tavola(
+        'La mano che indica',
+        'Dita distese e scorciate: la lunghezza apparente cambia con la rotazione. Misurare ogni falange rispetto al palmo.',
+        'mano_indica',
+      ),
+      LessonStep.tavola(
+        'La mano che sostiene',
+        'Il palmo aperto in scorcio: le dita si sovrappongono e si accorciano. Prima la sagoma generale, poi le singole dita.',
+        'mano_tiene',
+      ),
     ],
   ),
   Lesson(
@@ -867,6 +938,8 @@ final List<Lesson> kRitratto = [
     tips: ['La caviglia interna è più alta di quella esterna.', 'Il piede è lungo circa quanto l\'avambraccio.'],
     mistakes: ['Pianta piatta senza arco.', 'Dita tutte della stessa lunghezza.'],
     exercises: ['Disegnare il proprio piede di lato e dall\'alto.', 'Disegnare una scarpa partendo dal cuneo.'],
+    plate: 'piede_profilo',
+    practicePlate: 'piede_profilo',
     steps: [
       LessonStep('Il cuneo', 'Un triangolo: caviglia, tallone e punta delle dita.', (c, k) {
         poly(c, k.g, [450, 330, 380, 650, 820, 670], close: true);
@@ -890,6 +963,16 @@ final List<Lesson> kRitratto = [
         k.tone(c, curvePath([400, 200, 395, 400, 370, 560, 365, 640, 420, 600, 450, 400, 470, 200], close: true),
             const Offset(380, 400), const Offset(460, 400), strength: 0.4);
       }),
+      LessonStep.tavola(
+        'Le tavole di Bargue: il piede di profilo',
+        'Il piede si inscrive in un triangolo (il cuneo), poi in un poligono che segna caviglia, collo del piede, tallone e dita; infine le ombre definiscono l\'arco plantare.',
+        'piede_profilo',
+      ),
+      LessonStep.tavola(
+        'Il tallone e la caviglia',
+        'Viste da dietro e di tre quarti: il tendine d\'Achille, i due malleoli a altezze diverse e il tallone arrotondato. Notare come l\'ombra disegna il volume.',
+        'piede_tallone',
+      ),
     ],
   ),
   Lesson(
