@@ -186,12 +186,12 @@ void main() {
           name: 'Ritratto', width: 1536, height: 2048, paper: PaperType.drawing, textures: app.textures);
       final photo = await renderImage(600, 800, (c) {
         c.drawRect(const Rect.fromLTWH(0, 0, 600, 800), Paint()..color = const Color(0xFFB8A994));
-        paintLesson(c, lessonById('viso')!, 6, const Rect.fromLTWH(0, 60, 600, 680),
+        c.scale(2.5);
+        paintLesson(c, lessonById('viso')!, 6, const Rect.fromLTWH(0, 24, 240, 272),
             past: const Color(0xFF3A2A20), current: const Color(0xFF3A2A20), finalStyle: false);
       });
       await refState.setImage(photo);
     });
-    refState.view = 2;
     await t.pumpWidget(_wrap(EditorScreen(
         key: const ValueKey('foto'), app: app, doc: fotoDoc, lesson: lessonById('ritratto_foto')!, reference: refState)));
     await t.pump();
