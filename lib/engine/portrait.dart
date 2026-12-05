@@ -21,7 +21,11 @@ Path portraitFaceArea() => curvePath([
       420, 205, 350, 270,
     ], close: true);
 
-Path _neckArea() => polyPath([398, 720, 606, 716, 612, 800, 626, 866, 560, 920, 440, 920, 386, 866, 396, 800], close: true);
+Path _neckArea() => Path.combine(
+      PathOperation.difference,
+      polyPath([398, 700, 606, 700, 612, 800, 626, 866, 560, 920, 440, 920, 386, 866, 396, 800], close: true),
+      portraitFaceArea(),
+    );
 
 // ------------------------------------------------------------------ testa
 
@@ -155,8 +159,8 @@ void portraitNose(Canvas c, LessonInk k) {
   // Dorso: solo un accenno sul lato in luce.
   k.stroke(c, [480, 450, 474, 500, 468, 548], w0: 0.4, w1: 0.6, peak: 2.4, alpha: 0.35);
   // Ali del naso.
-  k.stroke(c, [462, 568, 452, 580, 456, 592, 468, 597], w0: 0.3, w1: 1.4, peak: 2.6, alpha: 0.6);
-  k.stroke(c, [538, 568, 548, 580, 544, 592, 532, 597], w0: 0.3, w1: 1.6, peak: 3.2, alpha: 0.75);
+  k.stroke(c, [466, 564, 454, 576, 454, 590], w0: 0.3, w1: 0.4, peak: 2.2, alpha: 0.5);
+  k.stroke(c, [534, 564, 546, 576, 546, 590], w0: 0.3, w1: 0.6, peak: 2.8, alpha: 0.65);
   k.soft(c, ovPath(536, 580, 26, 30), strength: 0.18, blur: 6);
   // Narici.
   for (final s in [-1.0, 1.0]) {
@@ -175,7 +179,7 @@ void portraitMouth(Canvas c, LessonInk k) {
   const lower = <double>[436, 658, 466, 680, 500, 688, 534, 680, 564, 658];
   final upperArea = curvePath([...upper, 574, 654, 542, 650, 512, 655, 500, 658, 488, 655, 458, 650], close: true);
   // Labbro superiore in ombra (è rivolto verso il basso).
-  k.tone(c, upperArea, const Offset(500, 657), const Offset(500, 626), strength: 0.75);
+  k.tone(c, upperArea, const Offset(500, 657), const Offset(500, 626), strength: 0.55);
   k.soft(c, upperArea, strength: 0.18, blur: 2);
   k.stroke(c, upper, w0: 0.6, w1: 0.6, peak: 2.0, alpha: 0.55);
   // Rima delle labbra: la linea più scura.
@@ -195,7 +199,7 @@ void portraitMouth(Canvas c, LessonInk k) {
 
 const _leftInner = <double>[470, 180, 420, 206, 360, 258, 318, 340, 300, 440, 300, 540, 318, 640, 340, 740, 346, 830, 334, 930];
 const _leftOuter = <double>[470, 136, 368, 114, 272, 166, 224, 284, 208, 430, 224, 570, 236, 700, 234, 800, 218, 880, 188, 950];
-const _rightInner = <double>[470, 180, 556, 196, 632, 240, 684, 318, 712, 400, 744, 470, 756, 560, 750, 660, 742, 760, 752, 860];
+const _rightInner = <double>[470, 180, 556, 196, 630, 238, 676, 300, 694, 372, 734, 440, 756, 520, 756, 640, 744, 760, 752, 860];
 const _rightOuter = <double>[470, 136, 584, 112, 700, 152, 770, 252, 798, 380, 800, 500, 802, 620, 792, 740, 792, 840, 804, 940];
 
 Path _hairMass(List<double> inner, List<double> outer) {

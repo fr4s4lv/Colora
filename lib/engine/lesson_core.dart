@@ -68,7 +68,7 @@ class LessonInk {
 
   Color _a(double f) => ink.withAlpha((ink.a * 255 * f).round().clamp(0, 255).toInt());
 
-  double get _guideF => finished ? 0.16 : (current ? 0.85 : 0.45);
+  double get _guideF => finished ? 0.1 : (current ? 0.85 : 0.45);
   double get _lineF => guideStep ? _guideF : 1.0;
 
   Paint _stroke(double w, double f) => Paint()
