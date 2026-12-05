@@ -59,6 +59,9 @@ class AppSettings extends ChangeNotifier {
   /// Regolazioni personalizzate degli strumenti (per id).
   Map<String, Map<String, dynamic>> brushTweaks = {};
 
+  /// Lezioni del corso segnate come completate (per id).
+  Set<String> completedLessons = {};
+
   AppSettings(this._file);
 
   static Future<AppSettings> load(Directory dir) async {
@@ -87,6 +90,8 @@ class AppSettings extends ChangeNotifier {
               if (p is Map) UserPalette.fromJson(Map<String, dynamic>.from(p)),
           ];
         }
+        final done = j['completedLessons'];
+        if (done is List) s.completedLessons = {for (final d in done) d.toString()};
         final tw = j['brushTweaks'];
         if (tw is Map) {
           s.brushTweaks = {
@@ -119,6 +124,7 @@ class AppSettings extends ChangeNotifier {
         'lastColor': lastColor,
         'palettes': [for (final p in palettes) p.toJson()],
         'brushTweaks': brushTweaks,
+        'completedLessons': completedLessons.toList(),
       }));
     } catch (_) {}
   }

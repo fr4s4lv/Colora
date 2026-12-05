@@ -601,8 +601,8 @@ class _ActionArtPainter extends CustomPainter {
         _sheet(canvas, Rect.fromCenter(center: Offset(cx, h / 2), width: h * 0.95, height: h * 0.95));
         paintLesson(
           canvas,
-          kLessons.first,
-          kLessons.first.steps.length - 1,
+          lessonById('viso') ?? kLessons.first,
+          (lessonById('viso') ?? kLessons.first).steps.length - 1,
           Rect.fromCenter(center: Offset(cx, h / 2), width: h * 0.9, height: h * 0.9),
           past: const Color(0xFF3A3632),
           current: const Color(0xFF1F6FE0),

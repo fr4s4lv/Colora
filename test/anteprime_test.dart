@@ -157,7 +157,7 @@ void main() {
     // Corso
     await t.pumpWidget(_wrap(CourseScreen(key: const ValueKey('corso'), app: app)));
     await _shot(t, '08_corso');
-    await t.pumpWidget(_wrap(LessonScreen(key: const ValueKey('lezione'), app: app, lesson: kLessons.first)));
+    await t.pumpWidget(_wrap(LessonScreen(key: const ValueKey('lezione'), app: app, lesson: lessonById('viso')!)));
     await t.tap(find.text('Inizia'));
     await t.pump();
     await t.tap(find.text('Avanti'));
@@ -171,7 +171,7 @@ void main() {
       lessonDoc = await CanvasDocument.create(
           name: 'Esercizio', width: 2048, height: 2048, paper: PaperType.drawing, textures: app.textures);
     });
-    await t.pumpWidget(_wrap(EditorScreen(key: const ValueKey('es'), app: app, doc: lessonDoc, lesson: kLessons[5])));
+    await t.pumpWidget(_wrap(EditorScreen(key: const ValueKey('es'), app: app, doc: lessonDoc, lesson: lessonById('albero')!)));
     await t.pump();
     await t.tap(find.byTooltip('Passo successivo'));
     await t.pump();
@@ -179,6 +179,27 @@ void main() {
     await _shot(t, '10_esercizio');
     await t.pumpWidget(_wrap(ColorsScreen(key: const ValueKey('colori'), app: app)));
     await _shot(t, '11_colori');
+    await t.pumpWidget(_wrap(Container(
+      key: const ValueKey('tutte'),
+      color: const Color(0xFFF4F1EA),
+      child: Wrap(children: [
+        for (final l in kLessons)
+          SizedBox(width: 180, height: 180, child: CustomPaint(painter: LessonPainter(l, l.steps.length - 1, finalStyle: true))),
+      ]),
+    )));
+    await _shot(t, '12_lezioni_tutte');
+    for (final id in ['viso', 'occhi', 'mani', 'albero']) {
+      final l = lessonById(id)!;
+      await t.pumpWidget(_wrap(Container(
+        key: ValueKey('passi-$id'),
+        color: const Color(0xFFF4F1EA),
+        child: Wrap(children: [
+          for (var i = 0; i < l.steps.length; i++)
+            SizedBox(width: 360, height: 360, child: CustomPaint(painter: LessonPainter(l, i))),
+        ]),
+      )));
+      await _shot(t, '13_passi_$id');
+    }
 
     // Pennelli con regolazioni
     await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('b-${doc.id}'), app: app, doc: doc)));
