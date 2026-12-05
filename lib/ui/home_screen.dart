@@ -291,11 +291,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          const SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: ToolGlyphView(glyph: ToolGlyph.brush, color: Studio.accent, size: 48),
-                          ),
+                          Image.asset('assets/icon/icon_macos.png', width: 64, height: 64),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -306,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     colors: [Color(0xFFFFB26B), Color(0xFFFF6F61), Color(0xFFC86BFF)],
                                   ).createShader(r),
                                   child: const Text(
-                                    'Colora',
+                                    'Pictura',
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 34,

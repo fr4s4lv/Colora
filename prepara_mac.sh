@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prepara il progetto Colora su Mac (iOS/iPadOS + macOS) e, se serve, anche Windows.
+# Prepara il progetto Pictura su Mac (iOS/iPadOS + macOS) e, se serve, anche Windows.
 # Uso: aprire il Terminale nella cartella del progetto e lanciare:  bash prepara_mac.sh
 set -e
 cd "$(dirname "$0")"
@@ -19,17 +19,18 @@ done
 
 echo "▶ Impostazioni iOS/iPadOS…"
 PL=ios/Runner/Info.plist
-setstr  "$PL" CFBundleDisplayName "Colora"
-setstr  "$PL" NSPhotoLibraryUsageDescription "Colora apre le immagini da colorare dalla libreria Foto."
-setstr  "$PL" NSPhotoLibraryAddUsageDescription "Colora salva i disegni nella libreria Foto."
+setstr  "$PL" CFBundleDisplayName "Pictura"
+setstr  "$PL" NSPhotoLibraryUsageDescription "Pictura apre le immagini da colorare dalla libreria Foto."
+setstr  "$PL" NSPhotoLibraryAddUsageDescription "Pictura salva i disegni nella libreria Foto."
 setbool "$PL" UIFileSharingEnabled true
 setbool "$PL" LSSupportsOpeningDocumentsInPlace true
 
 echo "▶ Nome dell'app su macOS…"
-sed -i '' 's/^PRODUCT_NAME = .*/PRODUCT_NAME = Colora/' macos/Runner/Configs/AppInfo.xcconfig || true
+sed -i '' 's/^PRODUCT_NAME = .*/PRODUCT_NAME = Pictura/' macos/Runner/Configs/AppInfo.xcconfig || true
 
 echo "▶ Scarico i pacchetti…"
 flutter pub get
+dart run flutter_launcher_icons
 
 echo ""
 echo "✅ Fatto. Ora puoi:"

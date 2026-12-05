@@ -1,11 +1,11 @@
-# Colora – v1
+# Pictura – v1
 
 App per colorare e disegnare su **iPhone, iPad, Mac e Windows**, scritta in Flutter (un solo codice, compilato in modo nativo su ogni piattaforma).
 
 ## Cosa fa
 
 - **Disegnare da zero** su 12 carte: bianco liscio, avorio, carta da disegno, carta per acquerello, tela, kraft, cartoncino nero, lavagna, quadretti, righe, puntinata, trasparente. Formati A4 verticale/orizzontale, quadrato, 4:3, 16:9, 9:16.
-- **Colorare disegni importati**: immagini (PNG, JPEG, HEIC, WebP…) e PDF (con scelta della pagina), dalle Foto, dai File o scaricati da un indirizzo internet. Opzione «Pulisci le linee» per i disegni scansionati o scaricati.
+- **Picturare disegni importati**: immagini (PNG, JPEG, HEIC, WebP…) e PDF (con scelta della pagina), dalle Foto, dai File o scaricati da un indirizzo internet. Opzione «Pulisci le linee» per i disegni scansionati o scaricati.
 - **12 disegni da colorare inclusi**: mandala, rosone, farfalla, fiore, pesce, casetta, paesaggio, vetrata, cuori, esagoni, stelle e lune.
 - **37 strumenti** in 6 famiglie, con anteprima del tratto:
   - Matite: HB, morbida 4B, colorata, acquerellabile, pastello a cera, pastello a olio, gessetto, carboncino
@@ -29,20 +29,20 @@ cd percorso/della/cartella/colora
 bash prepara_mac.sh          # una volta sola: crea i progetti iOS/macOS/Windows e scarica i pacchetti
 flutter run -d macos         # prova sul Mac
 flutter run                  # prova su iPad/iPhone collegato (sceglie il dispositivo)
-bash make_ipa.sh             # crea Colora.ipa per LiveContainer
+bash make_ipa.sh             # crea Pictura.ipa per LiveContainer
 ```
 
 ## Windows: installer e versione portatile
 
-**Strada 1 – sul PC (Surface):** servono Flutter, Visual Studio 2022 con «Sviluppo di applicazioni desktop con C++», la **Modalità sviluppatore** attiva (Impostazioni → Sistema → Per sviluppatori) e, per l'installer, Inno Setup 6. Doppio clic su `prepara_windows.bat`: nella cartella `dist` compaiono `Colora-Setup.exe` e `Colora-portatile.zip`.
+**Strada 1 – sul PC (Surface):** servono Flutter, Visual Studio 2022 con «Sviluppo di applicazioni desktop con C++», la **Modalità sviluppatore** attiva (Impostazioni → Sistema → Per sviluppatori) e, per l'installer, Inno Setup 6. Doppio clic su `prepara_windows.bat`: nella cartella `dist` compaiono `Pictura-Setup.exe` e `Pictura-portatile.zip`.
 
-**Strada 2 – automatica con GitHub:** caricando il progetto in un repository GitHub, il flusso `.github/workflows/windows.yml` compila tutto sui server di GitHub (senza installare nulla) e mette a disposizione `Colora-Setup.exe` e `Colora-portatile.zip` nella scheda *Actions* → ultima esecuzione → *Artifacts*.
+**Strada 2 – automatica con GitHub:** caricando il progetto in un repository GitHub, il flusso `.github/workflows/windows.yml` compila tutto sui server di GitHub (senza installare nulla) e mette a disposizione `Pictura-Setup.exe` e `Pictura-portatile.zip` nella scheda *Actions* → ultima esecuzione → *Artifacts*.
 
 La versione portatile contiene il file `portable`: in quel caso disegni e impostazioni vengono salvati nella cartella `Dati` accanto a `colora.exe`, quindi tutto si può copiare su una chiavetta.
 
 ## iPhone, iPad e Mac senza Xcode
 
-Il flusso `.github/workflows/apple.yml` compila su un Mac di GitHub `Colora.ipa` (per LiveContainer) e `Colora-Mac.zip` (app per Mac, anche Intel). Si scaricano dalla scheda *Actions* → ultima esecuzione → *Artifacts*. L'app per Mac non è firmata: la prima volta clic destro → Apri (oppure Impostazioni di Sistema → Privacy e sicurezza → Apri comunque).
+Il flusso `.github/workflows/apple.yml` compila su un Mac di GitHub `Pictura.ipa` (per LiveContainer) e `Pictura-Mac.zip` (app per Mac, anche Intel). Si scaricano dalla scheda *Actions* → ultima esecuzione → *Artifacts*. L'app per Mac non è firmata: la prima volta clic destro → Apri (oppure Impostazioni di Sistema → Privacy e sicurezza → Apri comunque).
 
 ## Struttura
 

@@ -16,7 +16,7 @@ Future<void> main() async {
   if (_isDesktop) {
     await windowManager.ensureInitialized();
     const options = WindowOptions(
-      title: 'Colora',
+      title: 'Pictura',
       size: Size(1440, 920),
       minimumSize: Size(960, 640),
       center: true,
@@ -31,17 +31,17 @@ Future<void> main() async {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   }
   final app = await AppServices.init();
-  runApp(ColoraApp(app: app));
+  runApp(PicturaApp(app: app));
 }
 
-class ColoraApp extends StatelessWidget {
+class PicturaApp extends StatelessWidget {
   final AppServices app;
-  const ColoraApp({super.key, required this.app});
+  const PicturaApp({super.key, required this.app});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Colora',
+      title: 'Pictura',
       debugShowCheckedModeBanner: false,
       theme: Studio.theme(),
       home: HomeScreen(app: app),

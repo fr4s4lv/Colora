@@ -1,14 +1,17 @@
 @echo off
-REM Compila Colora per Windows e crea:
-REM   dist\Colora-Setup.exe        (installer, se Inno Setup 6 e' installato)
-REM   dist\Colora-portatile.zip    (versione portatile, non richiede installazione)
+REM Compila Pictura per Windows e crea:
+REM   dist\Pictura-Setup.exe        (installer, se Inno Setup 6 e' installato)
+REM   dist\Pictura-portatile.zip    (versione portatile, non richiede installazione)
 REM Requisiti: Flutter, Visual Studio 2022 con "Sviluppo di applicazioni desktop con C++",
 REM "Modalita sviluppatore" attiva in Windows; per l'installer: Inno Setup 6 (jrsoftware.org).
 cd /d "%~dp0"
 call flutter create --platforms=windows --org it.colora --project-name colora .
 if errorlevel 1 goto :err
+powershell -NoProfile -Command "(Get-Content windows/CMakeLists.txt) -replace 'set\(BINARY_NAME \"colora\"\)', 'set(BINARY_NAME \"Pictura\")' | Set-Content windows/CMakeLists.txt"
+powershell -NoProfile -Command "(Get-Content windows/runner/main.cpp) -replace 'L\"colora\"', 'L\"Pictura\"' | Set-Content windows/runner/main.cpp"
 call flutter pub get
 if errorlevel 1 goto :err
+call dart run flutter_launcher_icons
 call flutter build windows --release
 if errorlevel 1 goto :err
 
@@ -17,10 +20,10 @@ for %%D in (msvcp140.dll vcruntime140.dll vcruntime140_1.dll) do if exist "%WIND
 
 if exist dist rmdir /s /q dist
 mkdir dist
-xcopy /e /i /q "%REL%" "dist\Colora" >nul
-type nul > "dist\Colora\portable"
-powershell -NoProfile -Command "Compress-Archive -Path 'dist\Colora' -DestinationPath 'dist\Colora-portatile.zip' -Force"
-rmdir /s /q "dist\Colora"
+xcopy /e /i /q "%REL%" "dist\Pictura" >nul
+type nul > "dist\Pictura\portable"
+powershell -NoProfile -Command "Compress-Archive -Path 'dist\Pictura' -DestinationPath 'dist\Pictura-portatile.zip' -Force"
+rmdir /s /q "dist\Pictura"
 
 set ISCC="%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if exist %ISCC% (

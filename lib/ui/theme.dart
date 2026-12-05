@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Palette e stili dell'interfaccia "studio" di Colora.
+/// Palette e stili dell'interfaccia "studio" di Pictura.
 class Studio {
   static const Color bg = Color(0xFF2A292D); // fondo attorno al foglio
   static const Color bgDeep = Color(0xFF1B1A1E);

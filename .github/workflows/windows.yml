@@ -1,4 +1,4 @@
-name: Colora per Windows
+name: Pictura per Windows
 
 on:
   push:
@@ -20,8 +20,13 @@ jobs:
       - name: Crea il progetto Windows
         run: flutter create --platforms=windows --org it.colora --project-name colora .
 
-      - name: Pacchetti
-        run: flutter pub get
+      - name: Nome del programma e icone
+        shell: pwsh
+        run: |
+          (Get-Content windows/CMakeLists.txt) -replace 'set\(BINARY_NAME "colora"\)', 'set(BINARY_NAME "Pictura")' | Set-Content windows/CMakeLists.txt
+          (Get-Content windows/runner/main.cpp) -replace 'L"colora"', 'L"Pictura"' | Set-Content windows/runner/main.cpp
+          flutter pub get
+          dart run flutter_launcher_icons
 
       - name: Compila
         run: flutter build windows --release
@@ -38,10 +43,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item -Recurse build/windows/x64/runner/Release dist/Colora
-          New-Item dist/Colora/portable -ItemType File | Out-Null
-          Compress-Archive -Path dist/Colora -DestinationPath dist/Colora-portatile.zip
-          Remove-Item -Recurse dist/Colora
+          Copy-Item -Recurse build/windows/x64/runner/Release dist/Pictura
+          New-Item dist/Pictura/portable -ItemType File | Out-Null
+          Compress-Archive -Path dist/Pictura -DestinationPath dist/Pictura-portatile.zip
+          Remove-Item -Recurse dist/Pictura
 
       - name: Installer
         shell: pwsh
@@ -52,7 +57,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Colora-Windows
+          name: Pictura-Windows
           path: |
-            dist/Colora-Setup.exe
-            dist/Colora-portatile.zip
+            dist/Pictura-Setup.exe
+            dist/Pictura-portatile.zip

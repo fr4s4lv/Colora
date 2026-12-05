@@ -61,7 +61,7 @@ Future<CanvasDocument?> importFromUrl(BuildContext context, AppServices app) asy
 }
 
 Future<Uint8List> _download(Uri uri) async {
-  final client = HttpClient()..userAgent = 'Mozilla/5.0 (Colora)';
+  final client = HttpClient()..userAgent = 'Mozilla/5.0 (Pictura)';
   try {
     final req = await client.getUrl(uri);
     final resp = await req.close();
