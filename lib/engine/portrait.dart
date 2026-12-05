@@ -11,13 +11,14 @@ import 'lesson_core.dart';
 const _white = Color(0xFFFFFFFF);
 
 /// Contorno del viso (dalle tempie al mento).
-const _contourLeft = <double>[306, 372, 298, 450, 302, 530, 318, 600, 346, 664, 392, 718, 446, 756, 500, 772];
-const _contourRight = <double>[694, 372, 702, 450, 698, 530, 682, 600, 654, 664, 608, 718, 554, 756, 500, 772];
+const _contourLeft = <double>[318, 360, 306, 430, 304, 500, 312, 570, 332, 632, 364, 690, 408, 736, 444, 758, 472, 769, 500, 772];
+const _contourRight = <double>[682, 360, 694, 430, 696, 500, 688, 570, 668, 632, 636, 690, 592, 736, 556, 758, 528, 769, 500, 772];
 
 /// Zona della pelle del viso, per limitare le ombre.
 Path portraitFaceArea() => curvePath([
-      306, 372, 298, 450, 302, 530, 318, 600, 346, 664, 392, 718, 446, 756, 500, 772, 554, 756, 608, 718, 654, 664,
-      682, 600, 698, 530, 702, 450, 694, 372, 660, 270, 580, 205, 500, 190, 420, 205, 340, 270,
+      318, 360, 306, 430, 304, 500, 312, 570, 332, 632, 364, 690, 408, 736, 444, 758, 472, 769, 500, 772, 528, 769,
+      556, 758, 592, 736, 636, 690, 668, 632, 688, 570, 696, 500, 694, 430, 682, 360, 650, 270, 580, 205, 500, 190,
+      420, 205, 350, 270,
     ], close: true);
 
 Path _neckArea() => polyPath([398, 720, 606, 716, 612, 800, 626, 866, 560, 920, 440, 920, 386, 866, 396, 800], close: true);
@@ -30,8 +31,8 @@ void portraitConstruction(Canvas c, LessonInk k) {
 }
 
 void portraitContour(Canvas c, LessonInk k) {
-  k.stroke(c, _contourLeft, w0: 1.2, w1: 2.5, peak: 4.2, alpha: 0.9);
-  k.stroke(c, _contourRight, w0: 1.5, w1: 2.5, peak: 6.0, alpha: 0.95);
+  k.stroke(c, _contourLeft, w0: 0.6, w1: 1.8, peak: 3.0, alpha: 0.55);
+  k.stroke(c, _contourRight, w0: 1.0, w1: 2.2, peak: 4.6, alpha: 0.85);
 }
 
 // ------------------------------------------------------------------ occhi
@@ -39,17 +40,17 @@ void portraitContour(Canvas c, LessonInk k) {
 /// Un occhio in coordinate locali: angolo interno verso +x.
 void _eyeLocal(Canvas c, LessonInk k) {
   final white = Path()
-    ..moveTo(-50, -2)
-    ..cubicTo(-36, -26, -6, -36, 18, -30)
-    ..cubicTo(34, -26, 44, -12, 50, 6)
-    ..cubicTo(44, 12, 38, 14, 30, 16)
-    ..cubicTo(10, 24, -30, 18, -50, -2)
+    ..moveTo(-50, 0)
+    ..cubicTo(-36, -20, -6, -28, 18, -24)
+    ..cubicTo(34, -21, 44, -10, 50, 5)
+    ..cubicTo(44, 10, 38, 12, 30, 13)
+    ..cubicTo(10, 18, -30, 15, -50, 0)
     ..close();
   // Iride e pupilla, coperte in parte dalla palpebra.
   c.save();
   c.clipPath(white);
-  final iris = Path()..addOval(Rect.fromCircle(center: const Offset(-2, -4), radius: 23));
-  k.radial(c, iris, const Offset(-2, -4), 23, strength: 0.75, invert: true);
+  final iris = Path()..addOval(Rect.fromCircle(center: const Offset(-2, -3), radius: 20));
+  k.radial(c, iris, const Offset(-2, -3), 20, strength: 0.75, invert: true);
   k.soft(c, iris, strength: 0.25, blur: 1);
   final rays = Paint()
     ..style = PaintingStyle.stroke
@@ -57,40 +58,41 @@ void _eyeLocal(Canvas c, LessonInk k) {
     ..color = k.t.color.withAlpha((k.t.color.a * 255 * 0.55).round());
   for (var i = 0; i < 36; i++) {
     final a = i * math.pi / 18;
-    c.drawLine(pol(-2, -4, 10, a), pol(-2, -4, 21, a + 0.06), rays);
+    c.drawLine(pol(-2, -3, 9, a), pol(-2, -3, 18.5, a + 0.06), rays);
   }
-  ci(c, k.t, -2, -4, 23);
-  ci(c, k.solid, -2, -4, 9.5);
+  ci(c, k.t, -2, -3, 20);
+  ci(c, k.solid, -2, -3, 8.5);
   // Ombra della palpebra superiore sul bulbo.
-  k.soft(c, ovPath(0, -30, 120, 34), strength: 0.45, blur: 6);
+  k.soft(c, ovPath(0, -24, 120, 30), strength: 0.5, blur: 6);
   // Bianco dell'occhio leggermente in ombra verso gli angoli.
   k.soft(c, ovPath(-48, 0, 26, 30), strength: 0.25, blur: 6);
   k.soft(c, ovPath(46, 6, 18, 22), strength: 0.3, blur: 5);
   c.restore();
   // Palpebra superiore (spessa) e piega.
-  k.stroke(c, [-52, -1, -38, -22, -10, -34, 18, -30, 38, -20, 50, 6], w0: 1.2, w1: 1.4, peak: 5.6);
-  k.stroke(c, [-46, -12, -30, -40, 4, -50, 30, -40, 44, -20], w0: 0.6, w1: 0.8, peak: 2.4, alpha: 0.6);
+  k.stroke(c, [-52, 1, -38, -17, -10, -27, 18, -24, 38, -16, 50, 5], w0: 1.4, w1: 1.0, peak: 5.0);
+  k.stroke(c, [-44, -10, -28, -32, 4, -40, 30, -32, 42, -16], w0: 0.4, w1: 0.6, peak: 2.0, alpha: 0.45);
+  k.soft(c, curvePath([-46, -10, -28, -32, 4, -40, 30, -32, 42, -16, 30, -26, 4, -30, -28, -24], close: true), strength: 0.25, blur: 4);
   // Palpebra inferiore e rima.
-  k.stroke(c, [-48, 1, -30, 16, 0, 22, 30, 17, 48, 8], w0: 0.4, w1: 1.0, peak: 2.0, alpha: 0.55);
-  k.stroke(c, [-40, 14, -12, 28, 20, 26, 40, 18], w0: 0.3, w1: 0.3, peak: 1.2, alpha: 0.3);
+  k.stroke(c, [-48, 2, -30, 12, 0, 17, 30, 13, 48, 7], w0: 0.4, w1: 1.0, peak: 1.8, alpha: 0.5);
+  k.stroke(c, [-40, 12, -12, 23, 20, 21, 40, 15], w0: 0.3, w1: 0.3, peak: 1.0, alpha: 0.22);
   // Caruncola (angolo interno).
   k.stroke(c, [44, 2, 47, 7, 44, 11], w0: 0.8, w1: 0.8, peak: 2.2, alpha: 0.7);
   // Ciglia superiori: più lunghe verso l'esterno.
   for (var i = 0; i < 18; i++) {
     final t = i / 17; // 0 esterno, 1 interno
-    final p = _bez(const Offset(-52, -1), const Offset(-38, -24), const Offset(-8, -36), const Offset(18, -30), t * 0.95);
-    final len = 18 - 11 * t;
+    final p = _bez(const Offset(-52, 1), const Offset(-38, -18), const Offset(-8, -28), const Offset(18, -24), t * 0.95);
+    final len = 15 - 9 * t;
     final d0 = Offset(-0.55 + 0.5 * t, -1);
     final dir = d0 / d0.distance;
     final q = p + dir * len;
     final m = p + dir * (len * 0.5) + const Offset(-3, 1);
-    k.stroke(c, [p.dx, p.dy, m.dx, m.dy, q.dx, q.dy], w0: 1.8, w1: 0.2, peak: 1.8, alpha: 0.9);
+    k.stroke(c, [p.dx, p.dy, m.dx, m.dy, q.dx, q.dy], w0: 1.6, w1: 0.1, peak: 1.6, alpha: 0.75);
   }
   // Ciglia inferiori, corte e rade.
   for (var i = 0; i < 7; i++) {
     final t = i / 6;
-    final p = _bez(const Offset(-46, 4), const Offset(-30, 18), const Offset(0, 24), const Offset(28, 18), t * 0.8);
-    k.stroke(c, [p.dx, p.dy, p.dx - 3, p.dy + 7], w0: 1.0, w1: 0.2, peak: 1.0, alpha: 0.6);
+    final p = _bez(const Offset(-46, 4), const Offset(-30, 14), const Offset(0, 19), const Offset(28, 15), t * 0.8);
+    k.stroke(c, [p.dx, p.dy, p.dx - 2, p.dy + 5], w0: 0.8, w1: 0.1, peak: 0.8, alpha: 0.4);
   }
 }
 
@@ -109,8 +111,8 @@ void portraitEyes(Canvas c, LessonInk k) {
   }
   // Riflessi di luce, nella stessa posizione in entrambi gli occhi (luce da sinistra).
   for (final x in [410.0, 586.0]) {
-    ci(c, Paint()..color = _white, x - 8, 457, 5.5);
-    ci(c, Paint()..color = _white.withAlpha(170), x + 8, 468, 2.2);
+    ci(c, Paint()..color = _white, x - 7, 460, 4.8);
+    ci(c, Paint()..color = _white.withAlpha(150), x + 7, 470, 2.0);
   }
 }
 
@@ -120,20 +122,29 @@ void portraitBrows(Canvas c, LessonInk k) {
   final rnd = math.Random(11);
   for (final right in [false, true]) {
     double mx(double x) => right ? 1000 - x : x;
+    double by(double t) => 430 - 24 * math.sin(math.pi * math.min(1, t * 1.15)) + 6 * t;
+    final top = <double>[], bot = <double>[];
+    for (var j = 0; j <= 10; j++) {
+      final t = j / 10;
+      final h = 14 * (1 - t) + 3 * t;
+      top.addAll([mx(472 - 126 * t), by(t) - h / 2]);
+      bot.insertAll(0, [mx(472 - 126 * t), by(t) + h / 2]);
+    }
+    k.soft(c, curvePath([...top, ...bot], close: true), strength: right ? 0.45 : 0.38, blur: 3.5);
     for (var i = 0; i < 70; i++) {
       final t = rnd.nextDouble(); // 0 interno, 1 coda
       final x = 472 - 126 * t;
-      final y = 424 - 30 * math.sin(math.pi * math.min(1, t * 1.15)) + 6 * t;
-      final h = 15 * (1 - t) + 4 * t;
+      final y = by(t);
+      final h = 14 * (1 - t) + 3 * t;
       final v = (rnd.nextDouble() - 0.5) * h;
       final p = Offset(mx(x), y + v);
       // Peli verticali all'attacco, poi inclinati verso la coda.
-      final ang = t < 0.18 ? -math.pi / 2 - 0.25 : math.pi + 0.35 - 0.5 * t;
+      final ang = t < 0.15 ? -math.pi / 2 - 0.45 : math.pi + 0.3 - 0.45 * t;
       final dx = math.cos(ang) * (right ? -1 : 1), dy = math.sin(ang);
-      final len = 13 + rnd.nextDouble() * 9;
+      final len = (t < 0.15 ? 8 : 11) + rnd.nextDouble() * 7;
       final q = p + Offset(dx, dy) * len;
       final m = p + Offset(dx, dy) * (len * 0.5) + const Offset(0, -2);
-      k.stroke(c, [p.dx, p.dy, m.dx, m.dy, q.dx, q.dy], w0: 1.6, w1: 0.2, peak: 2.0, alpha: 0.55 + rnd.nextDouble() * 0.35);
+      k.stroke(c, [p.dx, p.dy, m.dx, m.dy, q.dx, q.dy], w0: 1.2, w1: 0.1, peak: 1.5, alpha: 0.35 + rnd.nextDouble() * 0.3);
     }
   }
 }
@@ -144,15 +155,16 @@ void portraitNose(Canvas c, LessonInk k) {
   // Dorso: solo un accenno sul lato in luce.
   k.stroke(c, [480, 450, 474, 500, 468, 548], w0: 0.4, w1: 0.6, peak: 2.4, alpha: 0.35);
   // Ali del naso.
-  k.stroke(c, [470, 552, 452, 566, 450, 586, 466, 596], w0: 0.8, w1: 1.6, peak: 3.4, alpha: 0.85);
-  k.stroke(c, [530, 552, 548, 566, 550, 586, 534, 596], w0: 0.8, w1: 1.6, peak: 4.2, alpha: 0.95);
+  k.stroke(c, [462, 568, 452, 580, 456, 592, 468, 597], w0: 0.3, w1: 1.4, peak: 2.6, alpha: 0.6);
+  k.stroke(c, [538, 568, 548, 580, 544, 592, 532, 597], w0: 0.3, w1: 1.6, peak: 3.2, alpha: 0.75);
+  k.soft(c, ovPath(536, 580, 26, 30), strength: 0.18, blur: 6);
   // Narici.
   for (final s in [-1.0, 1.0]) {
-    final n = curvePath([500 + s * 34, 594, 500 + s * 22, 587, 500 + s * 8, 593, 500 + s * 20, 600], close: true);
-    k.soft(c, n, strength: 0.9, blur: 1.5);
+    final n = curvePath([500 + s * 29, 597, 500 + s * 20, 591, 500 + s * 9, 595, 500 + s * 18, 600], close: true);
+    k.soft(c, n, strength: s > 0 ? 0.85 : 0.7, blur: 2.2);
   }
   // Base della punta e columella.
-  k.stroke(c, [484, 598, 500, 604, 516, 598], w0: 0.4, w1: 0.4, peak: 2.0, alpha: 0.6);
+  k.stroke(c, [488, 600, 500, 604, 512, 600], w0: 0.3, w1: 0.3, peak: 1.4, alpha: 0.4);
 }
 
 // ------------------------------------------------------------------ bocca
@@ -172,7 +184,7 @@ void portraitMouth(Canvas c, LessonInk k) {
   k.stroke(c, [572, 653, 579, 658], w0: 2.0, w1: 0.3, peak: 2.6);
   // Labbro inferiore: solo ombra sotto e lieve tono, il resto in luce.
   final lowerArea = curvePath([...lower, 534, 662, 500, 662, 466, 662], close: true);
-  k.tone(c, lowerArea, const Offset(500, 690), const Offset(500, 664), strength: 0.32);
+  k.tone(c, lowerArea, const Offset(500, 690), const Offset(500, 666), strength: 0.24);
   k.stroke(c, lower, w0: 0.2, w1: 0.2, peak: 1.4, alpha: 0.35);
   // Filtro (solco tra naso e labbro).
   k.stroke(c, [492, 606, 490, 618, 489, 630], w0: 0.3, w1: 0.6, peak: 1.6, alpha: 0.35);
@@ -215,7 +227,7 @@ void _strands(Canvas c, LessonInk k, List<double> inner, List<double> outer, int
     if (xy.length < 6) continue;
     // Più scure vicino al viso e sul lato in ombra.
     final dark = (1 - u) * 0.35 + (shadowSide ? 0.25 : 0.0);
-    k.stroke(c, xy, w0: 1.2, w1: 0.1, peak: 1.6 + rnd.nextDouble() * 1.6, alpha: 0.3 + dark + rnd.nextDouble() * 0.2);
+    k.stroke(c, xy, w0: 1.0, w1: 0.1, peak: 1.2 + rnd.nextDouble() * 1.4, alpha: 0.14 + dark * 0.7 + rnd.nextDouble() * 0.16);
   }
 }
 
@@ -236,10 +248,28 @@ void portraitHair(Canvas c, LessonInk k) {
   final left = _hairMass(_leftInner, _leftOuter);
   final right = _hairMass(_rightInner, _rightOuter);
   // Massa tonale: scura sotto e verso il viso, più chiara sulla calotta (luce).
-  k.tone(c, left, const Offset(300, 900), const Offset(330, 300), strength: 0.32);
-  k.tone(c, right, const Offset(760, 880), const Offset(640, 300), strength: 0.45);
-  k.soft(c, _hairMass(_leftInner.sublist(0, 6), _leftOuter.sublist(0, 6)), strength: 0.18, blur: 14);
-  k.soft(c, _hairMass(_rightInner.sublist(0, 6), _rightOuter.sublist(0, 6)), strength: 0.28, blur: 14);
+  k.soft(c, left, strength: 0.3, blur: 10);
+  k.soft(c, right, strength: 0.42, blur: 10);
+  // Lato verso il viso più scuro (la massa gira in ombra).
+  final innerShade = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 34
+    ..color = k.t.color.withAlpha((k.t.color.a * 255 * 0.35).round())
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
+  c.save();
+  c.clipPath(Path.combine(PathOperation.union, left, right));
+  c.drawPath(curvePath(_leftInner), innerShade);
+  c.drawPath(curvePath(_rightInner), innerShade);
+  // Riflesso lucido sulla calotta.
+  c.drawPath(
+    curvePath([300, 250, 380, 175, 470, 158, 580, 165, 690, 230]),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 26
+      ..color = _white.withAlpha(150)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+  );
+  c.restore();
   _strands(c, k, _leftInner, _leftOuter, 3, shadowSide: false);
   _strands(c, k, _rightInner, _rightOuter, 5, shadowSide: true);
   // Ombra della massa sul viso lungo l'attaccatura.
@@ -279,7 +309,7 @@ void portraitShading(Canvas c, LessonInk k, {bool bust = true}) {
   c.save();
   c.clipPath(portraitFaceArea());
   // Piano laterale del volto in ombra.
-  k.soft(c, polyPath([616, 300, 780, 300, 780, 720, 560, 800, 604, 650, 642, 530, 628, 410], close: true), strength: 0.42, blur: 26);
+  k.soft(c, polyPath([620, 300, 790, 300, 790, 780, 530, 800, 600, 700, 640, 560, 630, 420], close: true), strength: 0.4, blur: 34);
   k.soft(c, polyPath([300, 300, 330, 300, 340, 600, 380, 720, 300, 720], close: true), strength: 0.12, blur: 18);
   // Orbite e radice del naso.
   k.soft(c, ovPath(412, 446, 140, 64), strength: 0.2, blur: 14);
