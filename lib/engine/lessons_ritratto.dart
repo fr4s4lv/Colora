@@ -603,6 +603,8 @@ final List<Lesson> kRitratto = [
     goals: ['Disegnare la massa dei capelli sopra il cranio.', 'Dividere la massa in ciocche.', 'Lasciare la fascia di luce.'],
     mistakes: ['Capelli schiacciati sul cranio: hanno spessore.', 'Migliaia di linee tutte uguali.', 'Nessuna zona di luce.'],
     exercises: ['Disegnare capelli lisci, mossi e ricci.', 'Disegnare una treccia partendo da una catena di ovali.'],
+    plate: 'acconciatura',
+    practicePlate: 'acconciatura',
     steps: [
       LessonStep('Cranio e massa', 'Disegnare la testa, poi la massa dei capelli che si stacca dal cranio di qualche millimetro.', (c, k) {
         ci(c, k.g, 500, 400, 210);
@@ -638,8 +640,8 @@ final List<Lesson> kRitratto = [
       }),
       LessonStep.tavola(
         'Capelli in un disegno finito',
-        'In questo studio i capelli sono grandi masse scure con il bordo frastagliato; dentro la massa poche ciocche più chiare danno il volume.',
-        'sorriso',
+        'Capelli raccolti in ciocche lucide: ogni ciocca è un piccolo cilindro con luce, mezzo tono e ombra, e i riflessi restano chiari. Le masse si disegnano prima dei singoli capelli.',
+        'acconciatura',
       ),
     ],
   ),
@@ -655,6 +657,8 @@ final List<Lesson> kRitratto = [
     goals: ['Capire come si muovono sopracciglia, palpebre e bocca.', 'Disegnare quattro espressioni di base.'],
     mistakes: ['Cambiare solo la bocca: un sorriso vero chiude anche gli occhi.', 'Esagerare tutto: spesso basta poco.'],
     exercises: ['Disegnare le quattro espressioni sulla stessa testa.', 'Inventare un\'espressione mista (sorpresa felice, rabbia trattenuta).'],
+    plate: 'sorriso',
+    practicePlate: 'sorriso',
     steps: [
       LessonStep('Gioia', 'Le guance salgono, gli occhi si socchiudono a mezzaluna, gli angoli della bocca vanno verso l\'alto.', (c, k) => _face(c, k, 270, 270, 0.4, mood: 1)),
       LessonStep('Tristezza', 'Gli angoli interni delle sopracciglia salgono, la bocca scende ai lati.', (c, k) => _face(c, k, 730, 270, 0.4, mood: 2)),
