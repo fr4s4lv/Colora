@@ -1,0 +1,6 @@
+
+::group::✅ Passing tests
+✅ anteprime
+::endgroup::
+
+🎉 1 test passed.
