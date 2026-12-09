@@ -224,8 +224,8 @@ void main() {
       child: Wrap(spacing: 10, runSpacing: 10, children: [
         for (final (i, d) in PatternLibrary.instance.all.indexed)
           SizedBox(
-            width: 160,
-            height: 160,
+            width: 128,
+            height: 128,
             child: CustomPaint(
               painter: PatternSwatchPainter(d.id, [
                 const Color(0xFF1E88E5), const Color(0xFFE53935), const Color(0xFF43A047), const Color(0xFF8D6E63),

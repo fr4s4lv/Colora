@@ -940,8 +940,8 @@ final List<PatternDef> kColorPatterns = [
     final rnd = math.Random(41);
     const cols = [Color(0xFFE91E63), Color(0xFFFF5252), Color(0xFFAB47BC), Color(0xFFFF80AB), Color(0xFFFF7043), Color(0xFFF06292)];
     final items = [
-      for (var i = 0; i < 18; i++)
-        (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 7 + rnd.nextDouble() * 12, cols[rnd.nextInt(cols.length)], (rnd.nextDouble() - 0.5) * 0.8),
+      for (var i = 0; i < 11; i++)
+        (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 16 + rnd.nextDouble() * 16, cols[rnd.nextInt(cols.length)], (rnd.nextDouble() - 0.5) * 0.8),
     ];
     _wrap2(c, w, h, () {
       for (final (o, r, col, rot) in items) {
@@ -996,7 +996,7 @@ final List<PatternDef> kColorPatterns = [
       for (var col = -1; col <= 4; col++) {
         final x = col * w / 2 + (row.isOdd ? w / 4 : 0) + w / 4;
         final y = row * h / 4;
-        final hue = hsl[0] + row * 25 + col * 12;
+        final hue = hsl[0] + (row % 4) * 22 + (col % 2).abs() * 12;
         final o = Offset(x, y);
         final path = Path()..addArc(Rect.fromCircle(center: o, radius: r), 0, math.pi);
         path.close();
