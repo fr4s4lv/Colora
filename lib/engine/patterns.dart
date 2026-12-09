@@ -410,6 +410,33 @@ final List<PatternDef> kBuiltInPatterns = [
       }
     });
   }, size: 130),
+  // Versioni della prima serie, con fondo bianco.
+  PatternDef('stelle_semplici', 'Stelle semplici', PatternFamily.decorativi, (c, t, ink) {
+    _wrap(c, t, (dx, dy) {
+      c.drawPath(_star(Offset(t / 4, t / 4), t / 7, t / 16, 5, -math.pi / 2), ink);
+      c.drawPath(_star(Offset(t * 3 / 4, t * 3 / 4), t / 10, t / 24, 5, -math.pi / 2), ink);
+    });
+  }, size: 80, second: PatternSecond.bianco),
+  PatternDef('cuoricini', 'Cuoricini', PatternFamily.decorativi, (c, t, ink) {
+    _wrap(c, t, (dx, dy) {
+      c.drawPath(_heart(Offset(t / 4, t / 4), t / 7), ink);
+      c.drawPath(_heart(Offset(t * 3 / 4, t * 3 / 4), t / 7), ink);
+    });
+  }, size: 80, second: PatternSecond.bianco),
+  PatternDef('fiorellini', 'Fiorellini', PatternFamily.decorativi, (c, t, ink) {
+    void flower(Offset o, double r) {
+      for (var i = 0; i < 5; i++) {
+        final a = i * 2 * math.pi / 5;
+        c.drawCircle(o + Offset(math.cos(a), math.sin(a)) * r, r * 0.62, ink);
+      }
+      c.drawCircle(o, r * 0.45, Paint()..color = const Color(0xFF000000));
+    }
+
+    _wrap(c, t, (dx, dy) {
+      flower(Offset(t / 4, t / 4), t / 12);
+      flower(Offset(t * 3 / 4, t * 3 / 4), t / 14);
+    });
+  }, size: 90, second: PatternSecond.bianco),
   PatternDef('maiolica', 'Maiolica', PatternFamily.decorativi, (c, t, ink) {
     final p = _stroke(ink, t / 30);
     c.drawRect(Rect.fromLTWH(0, 0, t, t), p);
@@ -1076,20 +1103,20 @@ Path _hollyLeaf(Offset base, double len, double ang) {
 
 final List<PatternDef> kMorePatterns = [
   // ------------------------------------------------------------- stelle
-  PatternDef('stelle_colorate', 'Stelle colorate', PatternFamily.colorati, null, size: 170, multi: (c, w, h, main) {
+  PatternDef('stelle_colorate', 'Stelle colorate', PatternFamily.colorati, null, size: 237, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _tint(main, 0.93));
-    _scatter(c, w, h, 61, 16, (p, u, r) {
-      final rad = 9 + u * 20;
+    _scatter(c, w, h, 61, 12, (p, u, r) {
+      final rad = 14 + u * 20;
       final col = _hue(r.nextDouble() * 360, s: 0.8, l: 0.6);
       c.drawPath(_star(p, rad, rad * 0.45, 5, -math.pi / 2 + (r.nextDouble() - 0.5) * 0.6), Paint()..color = col);
       c.drawCircle(p + Offset(-rad * 0.2, -rad * 0.25), rad * 0.12, Paint()..color = const Color(0x99FFFFFF));
     });
     _scatter(c, w, h, 62, 40, (p, u, r) => c.drawCircle(p, 1.2 + u * 1.8, Paint()..color = _hue(r.nextDouble() * 360, s: 0.7, l: 0.65)));
   }),
-  PatternDef('stelle_oro', 'Stelle dorate', PatternFamily.colorati, null, size: 170, multi: (c, w, h, main) {
+  PatternDef('stelle_oro', 'Stelle dorate', PatternFamily.colorati, null, size: 237, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _shade(main, -0.12));
-    _scatter(c, w, h, 63, 14, (p, u, r) {
-      final rad = 8 + u * 18;
+    _scatter(c, w, h, 63, 10, (p, u, r) {
+      final rad = 14 + u * 18;
       c.drawPath(
           _star(p, rad, rad * 0.42, 5, -math.pi / 2),
           Paint()
@@ -1128,20 +1155,20 @@ final List<PatternDef> kMorePatterns = [
       }
     }
   }),
-  PatternDef('cuori_pastello', 'Cuori pastello', PatternFamily.colorati, null, size: 140, multi: (c, w, h, main) {
+  PatternDef('cuori_pastello', 'Cuori pastello', PatternFamily.colorati, null, size: 196, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _tint(main, 0.95, sat: 0.3));
     const pastels = [Color(0xFFF8BBD0), Color(0xFFE1BEE7), Color(0xFFB3E5FC), Color(0xFFC8E6C9), Color(0xFFFFF9C4), Color(0xFFFFCCBC)];
-    _scatter(c, w, h, 71, 14, (p, u, r) {
+    _scatter(c, w, h, 71, 9, (p, u, r) {
       c.save();
       c.translate(p.dx, p.dy);
       c.rotate((r.nextDouble() - 0.5) * 0.7);
-      c.drawPath(_heart(Offset.zero, 14 + u * 16), Paint()..color = pastels[r.nextInt(pastels.length)]);
+      c.drawPath(_heart(Offset.zero, 24 + u * 18), Paint()..color = pastels[r.nextInt(pastels.length)]);
       c.restore();
     });
     _scatter(c, w, h, 72, 30, (p, u, r) => c.drawCircle(p, 1.5 + u * 1.5, Paint()..color = pastels[r.nextInt(pastels.length)]));
   }),
   // -------------------------------------------------------------- fiori
-  PatternDef('margherite', 'Margherite', PatternFamily.colorati, null, size: 170, multi: (c, w, h, main) {
+  PatternDef('margherite', 'Margherite', PatternFamily.colorati, null, size: 237, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = main);
     _scatter(c, w, h, 81, 9, (p, u, r) {
       final rad = 14 + u * 14;
@@ -1154,11 +1181,11 @@ final List<PatternDef> kMorePatterns = [
       c.drawCircle(p + Offset(rad * 0.06, rad * 0.06), rad * 0.16, Paint()..color = const Color(0x55E65100));
     });
   }),
-  PatternDef('rose', 'Rose', PatternFamily.colorati, null, size: 170, multi: (c, w, h, main) {
+  PatternDef('rose', 'Rose', PatternFamily.colorati, null, size: 237, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _tint(main, 0.94, sat: 0.4));
     const roses = [Color(0xFFE53950), Color(0xFFF06292), Color(0xFFFF8A80), Color(0xFFC2185B)];
-    _scatter(c, w, h, 91, 8, (p, u, r) {
-      final rad = 13 + u * 11;
+    _scatter(c, w, h, 91, 6, (p, u, r) {
+      final rad = 18 + u * 10;
       final col = roses[r.nextInt(roses.length)];
       for (var i = 0; i < 2; i++) {
         final a = r.nextDouble() * 6;
@@ -1173,10 +1200,10 @@ final List<PatternDef> kMorePatterns = [
       c.drawCircle(p + Offset(-rad * 0.35, -rad * 0.4), rad * 0.14, Paint()..color = const Color(0x66FFFFFF));
     });
   }),
-  PatternDef('ciliegio', 'Fiori di ciliegio', PatternFamily.colorati, null, size: 170, multi: (c, w, h, main) {
+  PatternDef('ciliegio', 'Fiori di ciliegio', PatternFamily.colorati, null, size: 237, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _tint(main, 0.92, sat: 0.5));
-    _scatter(c, w, h, 101, 11, (p, u, r) {
-      final rad = 10 + u * 12;
+    _scatter(c, w, h, 101, 8, (p, u, r) {
+      final rad = 18 + u * 12;
       final rot = r.nextDouble() * math.pi;
       for (var i = 0; i < 5; i++) {
         final a = rot + i * 2 * math.pi / 5;
@@ -1192,11 +1219,11 @@ final List<PatternDef> kMorePatterns = [
     _scatter(c, w, h, 102, 10, (p, u, r) =>
         c.drawPath(_leafPath(p, p + Offset(6 + u * 4, 3), 3), Paint()..color = const Color(0xFFF8BBD0)));
   }),
-  PatternDef('fiori_misti', 'Fiori misti', PatternFamily.colorati, null, size: 170, multi: (c, w, h, main) {
+  PatternDef('fiori_misti', 'Fiori misti', PatternFamily.colorati, null, size: 237, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _tint(main, 0.95, sat: 0.3));
     const cols = [Color(0xFFFF7043), Color(0xFFAB47BC), Color(0xFF42A5F5), Color(0xFFFFCA28), Color(0xFFEC407A), Color(0xFF26A69A)];
-    _scatter(c, w, h, 111, 12, (p, u, r) {
-      final rad = 10 + u * 12;
+    _scatter(c, w, h, 111, 9, (p, u, r) {
+      final rad = 16 + u * 12;
       final col = cols[r.nextInt(cols.length)];
       final petals = 5 + r.nextInt(3);
       final rot = r.nextDouble() * math.pi;
@@ -1212,12 +1239,12 @@ final List<PatternDef> kMorePatterns = [
     });
   }),
   // ------------------------------------------------------------- Natale
-  PatternDef('fiocchi', 'Fiocchi di neve', PatternFamily.natale, null, size: 180, multi: (c, w, h, main) {
+  PatternDef('fiocchi', 'Fiocchi di neve', PatternFamily.natale, null, size: 251, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = main);
-    _scatter(c, w, h, 121, 12, (p, u, r) => _snowflake(c, p, 9 + u * 16, const Color(0xEEFFFFFF)));
+    _scatter(c, w, h, 121, 9, (p, u, r) => _snowflake(c, p, 14 + u * 18, const Color(0xEEFFFFFF)));
     _scatter(c, w, h, 122, 60, (p, u, r) => c.drawCircle(p, 1 + u * 2, Paint()..color = const Color(0xBBFFFFFF)));
   }),
-  PatternDef('abeti', 'Alberi di Natale', PatternFamily.natale, null, size: 170, multi: (c, w, h, main) {
+  PatternDef('abeti', 'Alberi di Natale', PatternFamily.natale, null, size: 237, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = main);
     const balls = [Color(0xFFE53935), Color(0xFFFFD54F), Color(0xFF42A5F5), Color(0xFFFFFFFF)];
     void tree(Offset p, double s, math.Random r) {
@@ -1241,7 +1268,7 @@ final List<PatternDef> kMorePatterns = [
     }
 
     final rnd = math.Random(131);
-    final items = [for (var i = 0; i < 6; i++) (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 20 + rnd.nextDouble() * 14, rnd.nextInt(1 << 20))];
+    final items = [for (var i = 0; i < 5; i++) (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 28 + rnd.nextDouble() * 12, rnd.nextInt(1 << 20))];
     _wrap2(c, w, h, () {
       for (final (p, s2, sd) in items) {
         tree(p, s2, math.Random(sd));
@@ -1249,7 +1276,7 @@ final List<PatternDef> kMorePatterns = [
     });
     _scatter(c, w, h, 132, 40, (p, u, r) => c.drawCircle(p, 1 + u * 1.6, Paint()..color = const Color(0xCCFFFFFF)));
   }),
-  PatternDef('bastoncini', 'Bastoncini di zucchero', PatternFamily.natale, null, size: 150, multi: (c, w, h, main) {
+  PatternDef('bastoncini', 'Bastoncini di zucchero', PatternFamily.natale, null, size: 210, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _tint(main, 0.93, sat: 0.4));
     _scatter(c, w, h, 141, 7, (p, u, r) {
       final s = 26 + u * 14;
@@ -1281,7 +1308,7 @@ final List<PatternDef> kMorePatterns = [
       c.restore();
     });
   }),
-  PatternDef('palline', 'Palline di Natale', PatternFamily.natale, null, size: 170, multi: (c, w, h, main) {
+  PatternDef('palline', 'Palline di Natale', PatternFamily.natale, null, size: 237, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = main);
     const cols = [Color(0xFFE53935), Color(0xFFFFC107), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFB0BEC5), Color(0xFF8E24AA)];
     _scatter(c, w, h, 151, 9, (p, u, r) {
@@ -1298,10 +1325,10 @@ final List<PatternDef> kMorePatterns = [
     });
     _scatter(c, w, h, 152, 18, (p, u, r) => _sparkle(c, p, 2 + u * 3, const Color(0xFFFFF4C2)));
   }),
-  PatternDef('agrifoglio', 'Agrifoglio', PatternFamily.natale, null, size: 160, multi: (c, w, h, main) {
+  PatternDef('agrifoglio', 'Agrifoglio', PatternFamily.natale, null, size: 224, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _tint(main, 0.94, sat: 0.3));
-    _scatter(c, w, h, 161, 8, (p, u, r) {
-      final len = 22 + u * 10;
+    _scatter(c, w, h, 161, 6, (p, u, r) {
+      final len = 30 + u * 12;
       final a = r.nextDouble() * math.pi * 2;
       for (final da in [-0.55, 0.55]) {
         c.drawPath(_hollyLeaf(p, len, a + da), Paint()..color = const Color(0xFF2E7D32));
@@ -1315,12 +1342,12 @@ final List<PatternDef> kMorePatterns = [
       }
     });
   }),
-  PatternDef('zenzero', 'Omini di pan di zenzero', PatternFamily.natale, null, size: 160, multi: (c, w, h, main) {
+  PatternDef('zenzero', 'Omini di pan di zenzero', PatternFamily.natale, null, size: 224, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = main);
     const ginger = Color(0xFFB5652B);
     final icing = _stroke(Paint()..color = const Color(0xFFFFFFFF), 1.6);
-    _scatter(c, w, h, 171, 7, (p, u, r) {
-      final s = 14 + u * 8;
+    _scatter(c, w, h, 171, 5, (p, u, r) {
+      final s = 20 + u * 8;
       c.save();
       c.translate(p.dx, p.dy);
       c.rotate((r.nextDouble() - 0.5) * 0.8);
@@ -1342,12 +1369,12 @@ final List<PatternDef> kMorePatterns = [
       c.restore();
     });
   }),
-  PatternDef('regali', 'Pacchi regalo', PatternFamily.natale, null, size: 160, multi: (c, w, h, main) {
+  PatternDef('regali', 'Pacchi regalo', PatternFamily.natale, null, size: 224, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _tint(main, 0.93, sat: 0.4));
     const boxes = [Color(0xFFE53935), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFFFFB300), Color(0xFF8E24AA)];
     const ribbons = [Color(0xFFFFD54F), Color(0xFFFFFFFF), Color(0xFFE53935)];
-    _scatter(c, w, h, 181, 8, (p, u, r) {
-      final s = 14 + u * 10;
+    _scatter(c, w, h, 181, 6, (p, u, r) {
+      final s = 19 + u * 9;
       final box = boxes[r.nextInt(boxes.length)];
       final rib = ribbons[r.nextInt(ribbons.length)];
       c.save();
@@ -1380,10 +1407,10 @@ final List<PatternDef> kMorePatterns = [
       c.drawLine(Offset(i * w / 32, h), Offset(i * w / 32 + w, 0), d);
     }
   }),
-  PatternDef('stelle_natale', 'Stelle di Natale', PatternFamily.natale, null, size: 170, multi: (c, w, h, main) {
+  PatternDef('stelle_natale', 'Stelle di Natale', PatternFamily.natale, null, size: 237, multi: (c, w, h, main) {
     c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = main);
-    _scatter(c, w, h, 191, 7, (p, u, r) {
-      final rad = 16 + u * 12;
+    _scatter(c, w, h, 191, 5, (p, u, r) {
+      final rad = 24 + u * 12;
       final rot = r.nextDouble();
       for (var i = 0; i < 6; i++) {
         final a = rot + i * math.pi / 3;
