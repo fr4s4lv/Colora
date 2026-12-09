@@ -18,8 +18,67 @@ class SpiroPiece {
   final SpiroShape shape;
   final bool inside;
   final String group;
-  const SpiroPiece(this.name, this.teeth, this.shape, {this.inside = false, required this.group});
+
+  /// Pezzo creato dall'utente.
+  final bool custom;
+  const SpiroPiece(this.name, this.teeth, this.shape, {this.inside = false, required this.group, this.custom = false});
+
+  String get key => '${shape.name}_$teeth';
 }
+
+/// Millimetri per dente (passo delle ruote originali, circa 2,5 mm).
+const double kMmPerTooth = 2.5;
+
+double spiroDiameterMm(int teeth) => teeth * kMmPerTooth / math.pi;
+int spiroTeethForDiameter(double mm) => (mm * math.pi / kMmPerTooth).round();
+
+/// Ruota creata dall'utente.
+class CustomWheel {
+  final String name;
+  final int teeth;
+  final int holes;
+  const CustomWheel(this.name, this.teeth, this.holes);
+  Map<String, dynamic> toJson() => {'name': name, 'teeth': teeth, 'holes': holes};
+  static CustomWheel? fromJson(dynamic j) {
+    if (j is! Map) return null;
+    final t = (j['teeth'] as num?)?.toInt(), h = (j['holes'] as num?)?.toInt();
+    if (t == null || h == null) return null;
+    return CustomWheel((j['name'] as String?) ?? 'Ruota $t', t, h);
+  }
+}
+
+/// Anello creato dall'utente: dentatura interna ed eventualmente esterna (0 = nessuna).
+class CustomRing {
+  final String name;
+  final int inner;
+  final int outer;
+  const CustomRing(this.name, this.inner, this.outer);
+  Map<String, dynamic> toJson() => {'name': name, 'inner': inner, 'outer': outer};
+  static CustomRing? fromJson(dynamic j) {
+    if (j is! Map) return null;
+    final i = (j['inner'] as num?)?.toInt();
+    if (i == null) return null;
+    return CustomRing((j['name'] as String?) ?? 'Anello $i', i, (j['outer'] as num?)?.toInt() ?? 0);
+  }
+}
+
+/// Fori «normali» per una ruota di [teeth] denti, e il massimo che ci sta.
+int spiroDefaultHoles(int teeth) => SpiroRig.holesFor(teeth).length;
+int spiroMaxHoles(int teeth) {
+  final r = teeth / (2 * math.pi);
+  return math.max(1, ((r - 1.25 - 0.45) / 0.18).floor() + 1);
+}
+
+/// Pezzi fissi: quelli originali più quelli personalizzati (gruppo «Personalizzati»).
+List<SpiroPiece> spiroPieces(List<CustomRing> rings, List<CustomWheel> wheels) => [
+      ...kFixedPieces,
+      for (final r in rings) ...[
+        SpiroPiece('${r.name} · interno (${r.inner})', r.inner, SpiroShape.circle, inside: true, group: 'Personalizzati', custom: true),
+        if (r.outer > 0)
+          SpiroPiece('${r.name} · esterno (${r.outer})', r.outer, SpiroShape.circle, group: 'Personalizzati', custom: true),
+      ],
+      for (final w in wheels) SpiroPiece('${w.name} (fissa)', w.teeth, SpiroShape.circle, group: 'Personalizzati', custom: true),
+    ];
 
 /// Ruote del set originale (Kenner / Denys Fisher).
 const List<int> kWheelTeeth = [24, 30, 32, 36, 40, 42, 45, 48, 50, 52, 56, 60, 63, 64, 72, 75, 80, 84];
@@ -174,6 +233,13 @@ class SpiroRig {
   int wheelTeeth = 52;
   int hole = 8;
 
+  /// Pezzi fissi disponibili (originali + personalizzati).
+  List<SpiroPiece> pieces = kFixedPieces;
+
+  /// Ruota personalizzata in uso: nome e numero di fori (null = ruota originale).
+  String? wheelName;
+  int? wheelHoles;
+
   /// Pixel per dente.
   double pitch = 30;
 
@@ -189,11 +255,11 @@ class SpiroRig {
   /// Rotazione iniziale della ruota (radianti) per cambiare il punto di partenza della penna.
   double phase = 0;
 
-  final Map<int, SpiroTrack> _tracks = {};
+  final Map<String, SpiroTrack> _tracks = {};
 
-  SpiroPiece get fixed => kFixedPieces[fixedIndex];
+  SpiroPiece get fixed => pieces[fixedIndex.clamp(0, pieces.length - 1)];
 
-  SpiroTrack get track => _tracks.putIfAbsent(fixedIndex, () => SpiroTrack.build(fixed.shape, fixed.teeth));
+  SpiroTrack get track => _tracks.putIfAbsent(fixed.key, () => SpiroTrack.build(fixed.shape, fixed.teeth));
 
   double get r => wheelTeeth / (2 * math.pi);
   double get side => fixed.inside ? -1 : 1;
@@ -203,15 +269,26 @@ class SpiroRig {
   /// Fori della ruota: una spirale fitta dal bordo verso il centro, come nelle
   /// ruote originali (le più grandi hanno qualche decina di fori).
   /// Restituisce le distanze dal centro, in denti.
-  static List<double> holesFor(int teeth) => _holeLayout(teeth).$1;
+  static List<double> holesFor(int teeth, [int? count]) => _holeLayout(teeth, count).$1;
 
-  static final Map<int, (List<double>, List<double>)> _layouts = {};
+  static final Map<String, (List<double>, List<double>)> _layouts = {};
 
-  static (List<double>, List<double>) _holeLayout(int teeth) => _layouts.putIfAbsent(teeth, () {
+  static (List<double>, List<double>) _holeLayout(int teeth, [int? count]) => _layouts.putIfAbsent('${teeth}_$count', () {
         final r = teeth / (2 * math.pi);
         final dist = <double>[];
         final ang = <double>[];
         var a = 0.0;
+        if (count != null && count > 0) {
+          // numero di fori scelto: distribuiti in modo uniforme dal bordo al centro
+          final top = r - 1.25, bottom = math.min(0.45, top);
+          for (var i = 0; i < count; i++) {
+            final d = count == 1 ? (top + bottom) / 2 : top - (top - bottom) * i / (count - 1);
+            dist.add(d);
+            ang.add(a);
+            a += math.max(0.35, 0.9 / math.max(d, 0.3));
+          }
+          return (dist, ang);
+        }
         for (var d = r - 1.25; d >= 0.45; d -= 0.36) {
           dist.add(d);
           ang.add(a);
@@ -225,12 +302,15 @@ class SpiroRig {
         return (dist, ang);
       });
 
-  List<double> get holes => holesFor(wheelTeeth);
+  List<double> get holes => holesFor(wheelTeeth, wheelHoles);
   double get holeDistance => holes[hole.clamp(0, holes.length - 1)];
 
   void ensureValid() {
+    if (fixedIndex >= pieces.length) fixedIndex = 0;
     if (!wheelFits(wheelTeeth)) {
       wheelTeeth = kWheelTeeth.lastWhere(wheelFits, orElse: () => kWheelTeeth.first);
+      wheelName = null;
+      wheelHoles = null;
     }
     hole = hole.clamp(0, holes.length - 1);
   }
@@ -255,7 +335,7 @@ class SpiroRig {
   /// Angolo del foro [i] sulla ruota: i fori sono disposti a spirale,
   /// dal bordo verso il centro, come nelle ruote originali.
   double holeAngle(int i) {
-    final a = _holeLayout(wheelTeeth).$2;
+    final a = _holeLayout(wheelTeeth, wheelHoles).$2;
     return a[i.clamp(0, a.length - 1)];
   }
 

@@ -16,7 +16,7 @@ import '../engine/util.dart';
 import 'dialogs.dart';
 import 'theme.dart';
 
-enum ExportFormat { png, transparent, jpg, pdf }
+enum ExportFormat { png, transparent, jpg, pdf, pdfA3 }
 
 extension ExportFormatInfo on ExportFormat {
   String get label => switch (this) {
@@ -24,15 +24,16 @@ extension ExportFormatInfo on ExportFormat {
         ExportFormat.transparent => 'PNG trasparente',
         ExportFormat.jpg => 'JPEG',
         ExportFormat.pdf => 'PDF (A4)',
+        ExportFormat.pdfA3 => 'PDF (A3)',
       };
   String get ext => switch (this) {
         ExportFormat.jpg => 'jpg',
-        ExportFormat.pdf => 'pdf',
+        ExportFormat.pdf || ExportFormat.pdfA3 => 'pdf',
         _ => 'png',
       };
   String get mime => switch (this) {
         ExportFormat.jpg => 'image/jpeg',
-        ExportFormat.pdf => 'application/pdf',
+        ExportFormat.pdf || ExportFormat.pdfA3 => 'application/pdf',
         _ => 'image/png',
       };
   String get hint => switch (this) {
@@ -40,6 +41,7 @@ extension ExportFormatInfo on ExportFormat {
         ExportFormat.transparent => 'Senza carta: solo linee e colori, per montaggi e adesivi.',
         ExportFormat.jpg => 'File più leggero, adatto a messaggi e social.',
         ExportFormat.pdf => 'Pagina A4 pronta da stampare.',
+        ExportFormat.pdfA3 => 'Pagina A3 pronta da stampare (o da ridurre in A4).',
       };
 }
 
@@ -67,10 +69,12 @@ Future<Uint8List> encodeArtwork(CanvasDocument doc, ExportFormat f) async {
       img.dispose();
       return compute(_jpg, <Object>[px, w, h]);
     case ExportFormat.pdf:
+    case ExportFormat.pdfA3:
       final png = await doc.exportPng();
       final pdf = pw.Document(title: doc.name, creator: 'Pictura');
       final image = pw.MemoryImage(png);
-      final format = doc.width > doc.height ? PdfPageFormat.a4.landscape : PdfPageFormat.a4;
+      final page = f == ExportFormat.pdfA3 ? PdfPageFormat.a3 : PdfPageFormat.a4;
+      final format = doc.width > doc.height ? page.landscape : page;
       pdf.addPage(pw.Page(
         pageFormat: format,
         margin: const pw.EdgeInsets.all(28),
@@ -157,7 +161,7 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
             const SizedBox(height: 8),
             Text(format.hint, style: const TextStyle(color: Studio.textDim, fontSize: 13)),
             const SizedBox(height: 18),
-            if (format != ExportFormat.pdf && (_photosSupported || Platform.isWindows))
+            if (format != ExportFormat.pdf && format != ExportFormat.pdfA3 && (_photosSupported || Platform.isWindows))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: SizedBox(

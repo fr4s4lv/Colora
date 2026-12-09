@@ -65,6 +65,10 @@ class AppSettings extends ChangeNotifier {
   double patternAngle = 0;
   String patternSecond = 'auto';
 
+  /// Ruote e anelli dello Spirografo creati dall'utente.
+  List<Map<String, dynamic>> spiroWheels = [];
+  List<Map<String, dynamic>> spiroRings = [];
+
   /// I pennelli dipingono con il motivo invece che a tinta unita.
   bool patternBrush = false;
 
@@ -104,6 +108,9 @@ class AppSettings extends ChangeNotifier {
         s.patternAngle = (j['patternAngle'] as num?)?.toDouble() ?? 0;
         s.patternSecond = (j['patternSecond'] as String?) ?? 'auto';
         s.patternBrush = (j['patternBrush'] as bool?) ?? false;
+        final sw = j['spiroWheels'], sr = j['spiroRings'];
+        if (sw is List) s.spiroWheels = [for (final e in sw) if (e is Map) Map<String, dynamic>.from(e)];
+        if (sr is List) s.spiroRings = [for (final e in sr) if (e is Map) Map<String, dynamic>.from(e)];
         final done = j['completedLessons'];
         if (done is List) s.completedLessons = {for (final d in done) d.toString()};
         final tw = j['brushTweaks'];
@@ -144,6 +151,8 @@ class AppSettings extends ChangeNotifier {
         'patternAngle': patternAngle,
         'patternSecond': patternSecond,
         'patternBrush': patternBrush,
+        'spiroWheels': spiroWheels,
+        'spiroRings': spiroRings,
       }));
     } catch (_) {}
   }

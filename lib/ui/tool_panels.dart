@@ -12,6 +12,7 @@ import '../engine/textures.dart';
 import '../engine/util.dart';
 import 'color_picker.dart';
 import 'dialogs.dart';
+import 'spiro_custom.dart';
 import 'editor_controller.dart';
 import 'theme.dart';
 import 'tool_glyphs.dart';
@@ -1101,8 +1102,8 @@ class SpiroBar extends StatelessWidget {
     final hole = rig.hole.clamp(0, holes.length - 1).toInt();
     String? lastGroup;
     final pieceItems = <PopupMenuEntry<int>>[];
-    for (var i = 0; i < kFixedPieces.length; i++) {
-      final p = kFixedPieces[i];
+    for (var i = 0; i < rig.pieces.length; i++) {
+      final p = rig.pieces[i];
       if (p.group != lastGroup) {
         if (lastGroup != null) pieceItems.add(const PopupMenuDivider());
         pieceItems.add(PopupMenuItem<int>(
@@ -1123,6 +1124,19 @@ class SpiroBar extends StatelessWidget {
         ]),
       ));
     }
+    PopupMenuItem<int> manage() => const PopupMenuItem<int>(
+          value: -1,
+          height: 40,
+          child: Row(children: [
+            Icon(Icons.tune_rounded, size: 18, color: Studio.accent),
+            SizedBox(width: 10),
+            Text('Ruote e anelli personalizzati…', style: Studio.body),
+          ]),
+        );
+    pieceItems
+      ..add(const PopupMenuDivider())
+      ..add(manage());
+    final customWheels = ctrl.customWheels;
 
     return StudioPanel(
       radius: 26,
@@ -1139,6 +1153,10 @@ class SpiroBar extends StatelessWidget {
               position: PopupMenuPosition.over,
               itemBuilder: (_) => pieceItems,
               onSelected: (v) {
+                if (v < 0) {
+                  showSpiroCustomDialog(context, ctrl);
+                  return;
+                }
                 ctrl.stopSpiroAnim();
                 rig.fixedIndex = v;
                 rig.s = 0;
@@ -1161,19 +1179,49 @@ class SpiroBar extends StatelessWidget {
                     enabled: rig.wheelFits(t),
                     height: 36,
                     child: Row(children: [
-                      Icon(t == rig.wheelTeeth ? Icons.radio_button_checked : Icons.radio_button_off,
-                          size: 16, color: t == rig.wheelTeeth ? Studio.accent : Studio.textFaint),
+                      Icon(t == rig.wheelTeeth && rig.wheelName == null ? Icons.radio_button_checked : Icons.radio_button_off,
+                          size: 16, color: t == rig.wheelTeeth && rig.wheelName == null ? Studio.accent : Studio.textFaint),
                       const SizedBox(width: 10),
                       Text('Ruota $t denti', style: Studio.body),
                     ]),
                   ),
+                if (customWheels.isNotEmpty) ...[
+                  const PopupMenuDivider(),
+                  const PopupMenuItem<int>(enabled: false, height: 30, child: Text('PERSONALIZZATE', style: Studio.label)),
+                  for (var i = 0; i < customWheels.length; i++)
+                    PopupMenuItem<int>(
+                      value: 10000 + i,
+                      enabled: rig.wheelFits(customWheels[i].teeth),
+                      height: 36,
+                      child: Row(children: [
+                        Icon(rig.wheelName == customWheels[i].name ? Icons.radio_button_checked : Icons.radio_button_off,
+                            size: 16, color: rig.wheelName == customWheels[i].name ? Studio.accent : Studio.textFaint),
+                        const SizedBox(width: 10),
+                        Text('${customWheels[i].name} · ${customWheels[i].teeth} denti', style: Studio.body),
+                      ]),
+                    ),
+                ],
+                const PopupMenuDivider(),
+                manage(),
               ],
               onSelected: (t) {
+                if (t < 0) {
+                  showSpiroCustomDialog(context, ctrl);
+                  return;
+                }
+                if (t >= 10000) {
+                  ctrl.useCustomWheel(customWheels[t - 10000]);
+                  return;
+                }
                 ctrl.stopSpiroAnim();
                 rig.wheelTeeth = t;
+                rig.wheelName = null;
+                rig.wheelHoles = null;
                 ctrl.spiroChanged();
               },
-              child: _chip(tooltip: 'Ruota mobile', child: Text('Ruota ${rig.wheelTeeth}', style: Studio.body)),
+              child: _chip(
+                  tooltip: 'Ruota mobile',
+                  child: Text(rig.wheelName ?? 'Ruota ${rig.wheelTeeth}', style: Studio.body)),
             ),
             _sep(),
             const Text('FORO', style: Studio.label),

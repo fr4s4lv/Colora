@@ -174,12 +174,16 @@ class NewDrawingSpec {
 class _Format {
   final String label;
   final double ratio; // larghezza / altezza
-  const _Format(this.label, this.ratio);
+  /// Moltiplicatore della risoluzione (A3 = doppia superficie di A4).
+  final double scale;
+  const _Format(this.label, this.ratio, {this.scale = 1});
 }
 
 const _formats = [
   _Format('A4 verticale', 210 / 297),
   _Format('A4 orizzontale', 297 / 210),
+  _Format('A3 verticale', 297 / 420, scale: 1.4142),
+  _Format('A3 orizzontale', 420 / 297, scale: 1.4142),
   _Format('Quadrato', 1),
   _Format('4:3', 4 / 3),
   _Format('16:9', 16 / 9),
@@ -233,7 +237,7 @@ Future<NewDrawingSpec?> showNewDrawingDialog(BuildContext context, AppServices a
           FilledButton(
             onPressed: () {
               final f = _formats[format];
-              final maxSide = app.settings.maxSide;
+              final maxSide = (app.settings.maxSide * f.scale).round();
               int w, h;
               if (f.ratio >= 1) {
                 w = maxSide;

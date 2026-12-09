@@ -101,6 +101,7 @@ class EditorController extends ChangeNotifier {
     final minSide = math.min(doc.width, doc.height).toDouble();
     spiro.center = Offset(doc.width / 2, doc.height / 2);
     spiro.pitch = minSide * 0.44 / (150 / (2 * math.pi) + 2.5);
+    spiro.pieces = spiroPieces(customRings, customWheels);
     if (initialTool != null) tool = initialTool;
     if (tool == EditorTool.spiro) {
       brush = brushById('gel');
@@ -765,6 +766,64 @@ class EditorController extends ChangeNotifier {
     spiro.s += n;
     repaint.ping();
     notifyListeners();
+  }
+
+  // ------------------------------------------- ruote e anelli personalizzati
+
+  List<CustomWheel> get customWheels =>
+      [for (final j in app.settings.spiroWheels) CustomWheel.fromJson(j)].whereType<CustomWheel>().toList();
+  List<CustomRing> get customRings =>
+      [for (final j in app.settings.spiroRings) CustomRing.fromJson(j)].whereType<CustomRing>().toList();
+
+  /// Ricostruisce l'elenco dei pezzi tenendo, se esiste ancora, quello in uso.
+  void _refreshSpiroPieces() {
+    final current = spiro.fixed.name;
+    spiro.pieces = spiroPieces(customRings, customWheels);
+    final i = spiro.pieces.indexWhere((p) => p.name == current);
+    spiro.fixedIndex = i < 0 ? 0 : i;
+    if (spiro.wheelName != null && !customWheels.any((w) => w.name == spiro.wheelName)) {
+      spiro.wheelName = null;
+      spiro.wheelHoles = null;
+      spiro.wheelTeeth = 52;
+    }
+    spiro.ensureValid();
+    app.settings.save();
+    spiroChanged();
+  }
+
+  void addCustomWheel(CustomWheel w) {
+    app.settings.spiroWheels.add(w.toJson());
+    _refreshSpiroPieces();
+  }
+
+  void addCustomRing(CustomRing r) {
+    app.settings.spiroRings.add(r.toJson());
+    _refreshSpiroPieces();
+  }
+
+  void removeCustomWheel(int i) {
+    app.settings.spiroWheels.removeAt(i);
+    _refreshSpiroPieces();
+  }
+
+  void removeCustomRing(int i) {
+    app.settings.spiroRings.removeAt(i);
+    _refreshSpiroPieces();
+  }
+
+  void clearCustomSpiro() {
+    app.settings.spiroWheels.clear();
+    app.settings.spiroRings.clear();
+    _refreshSpiroPieces();
+  }
+
+  void useCustomWheel(CustomWheel w) {
+    stopSpiroAnim();
+    spiro.wheelTeeth = w.teeth;
+    spiro.wheelHoles = w.holes;
+    spiro.wheelName = w.name;
+    spiro.hole = spiro.hole.clamp(0, w.holes - 1);
+    spiroChanged();
   }
 
   void spiroChanged() {
