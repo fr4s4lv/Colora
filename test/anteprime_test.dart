@@ -236,6 +236,25 @@ void main() {
       ]),
     )));
     await _shot(t, '16_motivi');
+    await t.pumpWidget(_wrap(Container(
+      key: const ValueKey('motivi-nuovi'),
+      color: const Color(0xFF222226),
+      padding: const EdgeInsets.all(12),
+      child: Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final (i, d) in kExtraPatterns.indexed)
+          SizedBox(
+            width: 150,
+            height: 150,
+            child: CustomPaint(
+              painter: PatternSwatchPainter(d.id, [
+                const Color(0xFF1E88E5), const Color(0xFFC62828), const Color(0xFF2E7D32), const Color(0xFF6D4C41),
+                const Color(0xFFFB8C00), const Color(0xFF6A1B9A),
+              ][i % 6], PatternSecond.auto, 0),
+            ),
+          ),
+      ]),
+    )));
+    await _shot(t, '17_motivi_nuovi');
     for (final id in ['mani', 'corpo', 'movimento']) {
       final l = lessonById(id)!;
       await t.pumpWidget(_wrap(Container(
