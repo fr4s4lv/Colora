@@ -221,11 +221,11 @@ void main() {
       key: const ValueKey('motivi'),
       color: const Color(0xFF222226),
       padding: const EdgeInsets.all(16),
-      child: Wrap(spacing: 10, runSpacing: 10, children: [
+      child: Wrap(spacing: 8, runSpacing: 8, children: [
         for (final (i, d) in PatternLibrary.instance.all.indexed)
           SizedBox(
-            width: 128,
-            height: 128,
+            width: 104,
+            height: 104,
             child: CustomPaint(
               painter: PatternSwatchPainter(d.id, [
                 const Color(0xFF1E88E5), const Color(0xFFE53935), const Color(0xFF43A047), const Color(0xFF8D6E63),

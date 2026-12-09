@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'dart:ui' show BlurStyle, Canvas, Color, MaskFilter, Offset, Paint, Path, PaintingStyle, Radius, Rect, StrokeCap;
+import 'dart:ui' show BlendMode, BlurStyle, Canvas, Color, MaskFilter, Offset, Paint, Path, PaintingStyle, Radius, Rect, StrokeCap;
 
 import 'package:flutter/foundation.dart';
 
