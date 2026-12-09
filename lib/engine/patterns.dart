@@ -16,10 +16,11 @@ import 'util.dart';
 
 const int kPatternTile = 256;
 
-enum PatternFamily { geometrici, naturali, materiali, decorativi, personali }
+enum PatternFamily { colorati, geometrici, naturali, materiali, decorativi, personali }
 
 extension PatternFamilyInfo on PatternFamily {
   String get label => switch (this) {
+        PatternFamily.colorati => 'Colorati e glitter',
         PatternFamily.geometrici => 'Geometrici',
         PatternFamily.naturali => 'Naturali',
         PatternFamily.materiali => 'Tessuti e materiali',
@@ -43,6 +44,9 @@ extension PatternSecondInfo on PatternSecond {
 
 typedef _TileDraw = void Function(Canvas c, double t, Paint ink);
 
+/// Motivo a più colori: [main] è il colore scelto, la mattonella è larga [w] e alta [h].
+typedef _MultiDraw = void Function(Canvas c, double w, double h, Color main);
+
 class PatternDef {
   final String id;
   final String name;
@@ -61,10 +65,16 @@ class PatternDef {
   /// Motivo da foto: file sul dispositivo (colori propri).
   final String? file;
 
-  const PatternDef(this.id, this.name, this.family, this._draw,
-      {this.size = 96, this.second = PatternSecond.bianco, this.noise = -1, this.file});
+  /// Motivo a più colori, generato per ogni colore scelto.
+  final _MultiDraw? multi;
 
-  bool get colored => file != null;
+  /// Altezza della mattonella rispetto alla larghezza.
+  final double aspect;
+
+  const PatternDef(this.id, this.name, this.family, this._draw,
+      {this.size = 96, this.second = PatternSecond.chiaro, this.noise = -1, this.file, this.multi, this.aspect = 1});
+
+  bool get colored => file != null || multi != null;
 }
 
 // ---------------------------------------------------------------- disegno
@@ -119,6 +129,7 @@ Path _leafPath(Offset a, Offset b, double w) {
 }
 
 final List<PatternDef> kBuiltInPatterns = [
+  ...kColorPatterns,
   // ------------------------------------------------------------ geometrici
   PatternDef('righe', 'Righe', PatternFamily.geometrici, (c, t, ink) {
     c.drawRect(Rect.fromLTWH(0, 0, t, t / 2), ink);
@@ -192,20 +203,23 @@ final List<PatternDef> kBuiltInPatterns = [
     }
   }, size: 64),
   PatternDef('esagoni', 'Nido d\'ape', PatternFamily.geometrici, (c, t, ink) {
-    // Esagoni leggermente schiacciati: i lati combaciano sulla mattonella quadrata.
-    final p = _stroke(ink, t / 22);
-    Path hex(Offset o) => Path()
-      ..moveTo(o.dx + t / 3, o.dy)
-      ..lineTo(o.dx + t / 6, o.dy + t / 2)
-      ..lineTo(o.dx - t / 6, o.dy + t / 2)
-      ..lineTo(o.dx - t / 3, o.dy)
-      ..lineTo(o.dx - t / 6, o.dy - t / 2)
-      ..lineTo(o.dx + t / 6, o.dy - t / 2)
-      ..close();
-    for (final o in [Offset.zero, Offset(t / 2, t / 2), Offset(t, 0), Offset(0, t), Offset(t, t)]) {
+    // Esagoni regolari: la mattonella è larga 3 raggi e alta √3 raggi.
+    final r = t / 3, h = r * math.sqrt(3);
+    final p = _stroke(ink, t / 26)..strokeJoin = ui.StrokeJoin.round;
+    Path hex(Offset o) {
+      final path = Path();
+      for (var i = 0; i < 6; i++) {
+        final a = i * math.pi / 3;
+        final q = o + Offset(math.cos(a), math.sin(a)) * r;
+        i == 0 ? path.moveTo(q.dx, q.dy) : path.lineTo(q.dx, q.dy);
+      }
+      return path..close();
+    }
+
+    for (final o in [Offset.zero, Offset(1.5 * r, h / 2), Offset(t, 0), Offset(0, h), Offset(t, h), Offset(1.5 * r, -h / 2), Offset(1.5 * r, h * 1.5)]) {
       c.drawPath(hex(o), p);
     }
-  }, size: 64),
+  }, size: 72, aspect: 0.57735),
   PatternDef('tratteggio', 'Tratteggio', PatternFamily.geometrici, (c, t, ink) {
     final p = _stroke(ink, t / 18);
     _wrap(c, t, (dx, dy) {
@@ -337,31 +351,63 @@ final List<PatternDef> kBuiltInPatterns = [
 
   // ------------------------------------------------------------ decorativi
   PatternDef('stelle', 'Stelle', PatternFamily.decorativi, (c, t, ink) {
+    final rnd = math.Random(7);
+    final items = [
+      for (var i = 0; i < 16; i++)
+        (Offset(rnd.nextDouble() * t, rnd.nextDouble() * t), t * (0.035 + rnd.nextDouble() * 0.07), rnd.nextDouble(), 140 + rnd.nextInt(116)),
+    ];
+    final dots = [for (var i = 0; i < 50; i++) (Offset(rnd.nextDouble() * t, rnd.nextDouble() * t), 1 + rnd.nextDouble() * 2.2)];
     _wrap(c, t, (dx, dy) {
-      c.drawPath(_star(Offset(t / 4, t / 4), t / 7, t / 16, 5, -math.pi / 2), ink);
-      c.drawPath(_star(Offset(t * 3 / 4, t * 3 / 4), t / 10, t / 24, 5, -math.pi / 2), ink);
-    });
-  }, size: 80),
-  PatternDef('cuori', 'Cuori', PatternFamily.decorativi, (c, t, ink) {
-    _wrap(c, t, (dx, dy) {
-      c.drawPath(_heart(Offset(t / 4, t / 4), t / 7), ink);
-      c.drawPath(_heart(Offset(t * 3 / 4, t * 3 / 4), t / 7), ink);
-    });
-  }, size: 80),
-  PatternDef('fiori', 'Fiorellini', PatternFamily.decorativi, (c, t, ink) {
-    void flower(Offset o, double r) {
-      for (var i = 0; i < 5; i++) {
-        final a = i * 2 * math.pi / 5;
-        c.drawCircle(o + Offset(math.cos(a), math.sin(a)) * r, r * 0.62, ink);
+      for (final (o, r, rot, a) in items) {
+        c.drawPath(_star(o, r, r * 0.42, 5, -math.pi / 2 + rot), Paint()..color = ink.color.withAlpha(a));
       }
-      c.drawCircle(o, r * 0.45, Paint()..color = const Color(0xFF000000));
+      for (final (o, r) in dots) {
+        c.drawCircle(o, r, Paint()..color = ink.color.withAlpha(150));
+      }
+    });
+  }, size: 120),
+  PatternDef('cuori', 'Cuori', PatternFamily.decorativi, (c, t, ink) {
+    final rnd = math.Random(12);
+    final items = [
+      for (var i = 0; i < 14; i++)
+        (Offset(rnd.nextDouble() * t, rnd.nextDouble() * t), t * (0.05 + rnd.nextDouble() * 0.06), (rnd.nextDouble() - 0.5) * 0.9, 130 + rnd.nextInt(126)),
+    ];
+    _wrap(c, t, (dx, dy) {
+      for (final (o, r, rot, a) in items) {
+        c.save();
+        c.translate(o.dx, o.dy);
+        c.rotate(rot);
+        c.drawPath(_heart(Offset.zero, r), Paint()..color = ink.color.withAlpha(a));
+        c.restore();
+      }
+    });
+  }, size: 120),
+  PatternDef('fiori', 'Fiori', PatternFamily.decorativi, (c, t, ink) {
+    final rnd = math.Random(5);
+    void flower(Offset o, double r, double rot, int a) {
+      for (var i = 0; i < 2; i++) {
+        final l = Offset(math.cos(rot + 2.2 + i * 1.6), math.sin(rot + 2.2 + i * 1.6)) * r * 2.1;
+        c.drawPath(_leafPath(o, o + l, r * 0.5), Paint()..color = ink.color.withAlpha(90));
+      }
+      for (var i = 0; i < 6; i++) {
+        final a2 = rot + i * math.pi / 3;
+        final tip = o + Offset(math.cos(a2), math.sin(a2)) * r * 1.4;
+        c.drawPath(_leafPath(o, tip, r * 0.55), Paint()..color = ink.color.withAlpha(a));
+      }
+      c.drawCircle(o, r * 0.38, Paint()..color = ink.color.withAlpha(60));
+      c.drawCircle(o, r * 0.22, Paint()..color = ink.color);
     }
 
+    final items = [
+      for (var i = 0; i < 9; i++)
+        (Offset(rnd.nextDouble() * t, rnd.nextDouble() * t), t * (0.05 + rnd.nextDouble() * 0.05), rnd.nextDouble() * 6, 170 + rnd.nextInt(86)),
+    ];
     _wrap(c, t, (dx, dy) {
-      flower(Offset(t / 4, t / 4), t / 12);
-      flower(Offset(t * 3 / 4, t * 3 / 4), t / 14);
+      for (final (o, r, rot, a) in items) {
+        flower(o, r, rot, a);
+      }
     });
-  }, size: 90),
+  }, size: 130),
   PatternDef('maiolica', 'Maiolica', PatternFamily.decorativi, (c, t, ink) {
     final p = _stroke(ink, t / 30);
     c.drawRect(Rect.fromLTWH(0, 0, t, t), p);
@@ -537,8 +583,9 @@ class PatternLibrary {
     for (final d in kBuiltInPatterns) {
       final draw = d._draw;
       if (draw == null) continue;
-      _tiles[d.id] = await renderImage(kPatternTile, kPatternTile, (c) {
-        c.drawRect(const Rect.fromLTWH(0, 0, kPatternTile * 1.0, kPatternTile * 1.0), Paint()..color = const Color(0xFF000000));
+      final th = (kPatternTile * d.aspect).round();
+      _tiles[d.id] = await renderImage(kPatternTile, th, (c) {
+        c.drawRect(Rect.fromLTWH(0, 0, kPatternTile * 1.0, th * 1.0), Paint()..color = const Color(0xFF000000));
         draw(c, kPatternTile.toDouble(), Paint()..color = const Color(0xFFFFFFFF));
       });
     }
@@ -617,9 +664,31 @@ class PatternLibrary {
   }
 
   /// Pennello per disegnare il motivo nel colore [main], ancorato all'origine del foglio.
+  final Map<String, ui.Image> _multi = {};
+
+  /// Mattonella di un motivo a più colori per il colore [main] (con cache).
+  ui.Image? _multiTile(PatternDef d, Color main) {
+    final key = '${d.id}_${main.toARGB32()}';
+    final hit = _multi.remove(key);
+    if (hit != null) return _multi[key] = hit;
+    final w = kPatternTile.toDouble(), h = (kPatternTile * d.aspect).roundToDouble();
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec, Rect.fromLTWH(0, 0, w, h));
+    d.multi!(c, w, h, main);
+    final pic = rec.endRecording();
+    final img = pic.toImageSync(w.toInt(), h.toInt());
+    pic.dispose();
+    _multi[key] = img;
+    while (_multi.length > 48) {
+      final first = _multi.keys.first;
+      _multi.remove(first);
+    }
+    return img;
+  }
+
   Paint? paint(PatternSpec spec, Color main) {
     final d = def(spec.id);
-    final img = _tiles[spec.id];
+    final img = d?.multi != null ? _multiTile(d!, main) : _tiles[spec.id];
     if (d == null || img == null) return null;
     final s = spec.scale * d.size / img.width;
     final a = spec.angle * math.pi / 180;
@@ -677,3 +746,268 @@ Color _fromHsl(double h, double s, double l, double a) {
   };
   return Color.from(alpha: a, red: r + m, green: g + m, blue: b + m);
 }
+
+// ------------------------------------------------------- motivi colorati
+
+Color _hue(double h, {double s = 0.85, double l = 0.58}) => _fromHsl(h % 360, s, l, 1);
+
+List<Color> _rainbow({double s = 0.85, double l = 0.58}) => [for (var i = 0; i <= 6; i++) _hue(i * 60.0, s: s, l: l)];
+
+/// Ripete [f] alle posizioni spostate di una mattonella (w × h), per non avere tagli ai bordi.
+void _wrap2(Canvas c, double w, double h, void Function() f) {
+  for (final dx in [-w, 0.0, w]) {
+    for (final dy in [-h, 0.0, h]) {
+      c.save();
+      c.translate(dx, dy);
+      f();
+      c.restore();
+    }
+  }
+}
+
+void _sparkle(Canvas c, Offset o, double r, Color col) {
+  c.drawCircle(o, r * 0.9, Paint()
+    ..color = col.withAlpha(90)
+    ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.6));
+  c.drawPath(_star(o, r, r * 0.16, 4, 0), Paint()..color = col);
+  c.drawCircle(o, r * 0.18, Paint()..color = const Color(0xFFFFFFFF));
+}
+
+void _glitter(Canvas c, double w, double h, Color bg, List<Color> cols, int seed) {
+  c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = bg);
+  final rnd = math.Random(seed);
+  for (var i = 0; i < 2600; i++) {
+    final o = Offset(rnd.nextDouble() * w, rnd.nextDouble() * h);
+    final col = cols[rnd.nextInt(cols.length)];
+    final r = 0.8 + rnd.nextDouble() * 2.2;
+    if (rnd.nextBool()) {
+      c.drawCircle(o, r, Paint()..color = col);
+    } else {
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.rotate(rnd.nextDouble() * math.pi);
+      c.drawRect(Rect.fromCenter(center: Offset.zero, width: r * 2.2, height: r * 1.4), Paint()..color = col);
+      c.restore();
+    }
+  }
+  final stars = [
+    for (var i = 0; i < 14; i++) (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 4 + rnd.nextDouble() * 8),
+  ];
+  _wrap2(c, w, h, () {
+    for (final (o, r) in stars) {
+      _sparkle(c, o, r, const Color(0xFFFFFFFF));
+    }
+  });
+}
+
+final List<PatternDef> kColorPatterns = [
+  PatternDef('arcobaleno', 'Arcobaleno', PatternFamily.colorati, null, size: 260, multi: (c, w, h, main) {
+    c.drawRect(
+        Rect.fromLTWH(0, 0, w, h),
+        Paint()
+          ..shader = ui.Gradient.linear(Offset.zero, Offset(0, h), _rainbow(), [for (var i = 0; i <= 6; i++) i / 6]));
+  }),
+  PatternDef('righe_arcobaleno', 'Righe arcobaleno', PatternFamily.colorati, null, size: 140, multi: (c, w, h, main) {
+    final cols = _rainbow(s: 0.8, l: 0.6).sublist(0, 6);
+    for (var i = 0; i < 6; i++) {
+      c.drawRect(Rect.fromLTWH(0, i * h / 6, w, h / 6 + 0.5), Paint()..color = cols[i]);
+    }
+    for (var i = 0; i < 6; i++) {
+      c.drawRect(Rect.fromLTWH(0, i * h / 6, w, h / 30), Paint()..color = const Color(0x33FFFFFF));
+    }
+  }),
+  PatternDef('onde_arcobaleno', 'Onde arcobaleno', PatternFamily.colorati, null, size: 160, multi: (c, w, h, main) {
+    final cols = _rainbow(s: 0.8, l: 0.6).sublist(0, 6);
+    double wave(double x, int i) => i * h / 6 + math.sin(x / w * 2 * math.pi) * h / 14;
+    for (var k = -1; k <= 6; k++) {
+      final i = (k + 6) % 6;
+      final path = Path()..moveTo(0, wave(0, k));
+      for (var x = 0.0; x <= w; x += 4) {
+        path.lineTo(x, wave(x, k));
+      }
+      for (var x = w; x >= 0; x -= 4) {
+        path.lineTo(x, wave(x, k + 1) + 0.5);
+      }
+      c.drawPath(path..close(), Paint()..color = cols[i]);
+    }
+  }),
+  PatternDef('glitter', 'Glitter', PatternFamily.colorati, null, size: 150, multi: (c, w, h, main) {
+    final hsl = _hsl(main);
+    _glitter(c, w, h, _fromHsl(hsl[0], hsl[1], (hsl[2] * 0.75).clamp(0.08, 0.9), 1), [
+      for (final l in [0.25, 0.4, 0.55, 0.7, 0.85]) _fromHsl(hsl[0], (hsl[1] * 1.1).clamp(0.0, 1.0), l, 1),
+      const Color(0xFFFFFFFF),
+    ], 3);
+  }),
+  PatternDef('glitter_arcobaleno', 'Glitter arcobaleno', PatternFamily.colorati, null, size: 150, multi: (c, w, h, main) {
+    final hsl = _hsl(main);
+    _glitter(c, w, h, _fromHsl(hsl[0], hsl[1] * 0.6, 0.18, 1), [
+      for (var i = 0; i < 12; i++) _hue(i * 30.0, s: 0.9, l: 0.62),
+      const Color(0xFFFFFFFF),
+    ], 4);
+  }),
+  PatternDef('oro', 'Glitter oro', PatternFamily.colorati, null, size: 150, multi: (c, w, h, main) {
+    _glitter(c, w, h, const Color(0xFF8A6A1C), const [
+      Color(0xFFFFE08A), Color(0xFFF5C542), Color(0xFFD4A017), Color(0xFFB8860B), Color(0xFFFFF4C9), Color(0xFFFFFFFF),
+    ], 5);
+  }),
+  PatternDef('argento', 'Glitter argento', PatternFamily.colorati, null, size: 150, multi: (c, w, h, main) {
+    _glitter(c, w, h, const Color(0xFF8E939B), const [
+      Color(0xFFE8EBEF), Color(0xFFC9CED6), Color(0xFFA9AFB8), Color(0xFF6E737B), Color(0xFFFFFFFF),
+    ], 6);
+  }),
+  PatternDef('coriandoli', 'Coriandoli', PatternFamily.colorati, null, size: 160, multi: (c, w, h, main) {
+    final hsl = _hsl(main);
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _fromHsl(hsl[0], hsl[1] * 0.5, 0.93, 1));
+    final rnd = math.Random(9);
+    final items = [
+      for (var i = 0; i < 70; i++)
+        (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), _hue(rnd.nextDouble() * 360, s: 0.85, l: 0.58),
+            rnd.nextDouble() * math.pi, rnd.nextInt(3), 4 + rnd.nextDouble() * 6),
+    ];
+    _wrap2(c, w, h, () {
+      for (final (o, col, rot, kind, r) in items) {
+        c.save();
+        c.translate(o.dx, o.dy);
+        c.rotate(rot);
+        final p = Paint()..color = col;
+        switch (kind) {
+          case 0:
+            c.drawRect(Rect.fromCenter(center: Offset.zero, width: r * 2.4, height: r), p);
+          case 1:
+            c.drawCircle(Offset.zero, r * 0.7, p);
+          default:
+            c.drawPath(
+                Path()
+                  ..moveTo(-r * 1.4, 0)
+                  ..quadraticBezierTo(-r * 0.7, -r, 0, 0)
+                  ..quadraticBezierTo(r * 0.7, r, r * 1.4, 0),
+                _stroke(p, r * 0.5));
+        }
+        c.restore();
+      }
+    });
+  }),
+  PatternDef('cielo_stellato', 'Cielo stellato', PatternFamily.colorati, null, size: 220, multi: (c, w, h, main) {
+    final hsl = _hsl(main);
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _fromHsl(hsl[0], hsl[1] * 0.7, 0.13, 1));
+    final rnd = math.Random(21);
+    for (var i = 0; i < 260; i++) {
+      c.drawCircle(Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 0.5 + rnd.nextDouble() * 1.1,
+          Paint()..color = Color.fromARGB(120 + rnd.nextInt(135), 255, 250, 230));
+    }
+    final stars = [
+      for (var i = 0; i < 9; i++)
+        (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 5 + rnd.nextDouble() * 9,
+            [const Color(0xFFFFF3B0), const Color(0xFFFFFFFF), const Color(0xFFBFE3FF)][i % 3]),
+    ];
+    _wrap2(c, w, h, () {
+      for (final (o, r, col) in stars) {
+        c.drawCircle(o, r * 1.6, Paint()
+          ..color = col.withAlpha(60)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r));
+        c.drawPath(_star(o, r, r * 0.42, 5, -math.pi / 2), Paint()..color = col);
+      }
+    });
+  }),
+  PatternDef('prato', 'Prato fiorito', PatternFamily.colorati, null, size: 170, multi: (c, w, h, main) {
+    final hsl = _hsl(main);
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = main);
+    final dark = _fromHsl(hsl[0], hsl[1], (hsl[2] - 0.15).clamp(0.05, 1.0), 1);
+    final rnd = math.Random(31);
+    const petals = [Color(0xFFFF8FB1), Color(0xFFFFFFFF), Color(0xFFFFD54F), Color(0xFFB39DDB), Color(0xFFFF8A65), Color(0xFF81D4FA)];
+    final items = [
+      for (var i = 0; i < 16; i++)
+        (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 7 + rnd.nextDouble() * 9, petals[rnd.nextInt(petals.length)], rnd.nextDouble() * 6),
+    ];
+    final leaves = [for (var i = 0; i < 30; i++) (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), rnd.nextDouble() * 6)];
+    _wrap2(c, w, h, () {
+      for (final (o, a) in leaves) {
+        c.drawPath(_leafPath(o, o + Offset(math.cos(a), math.sin(a)) * 16, 5), Paint()..color = dark);
+      }
+      for (final (o, r, col, rot) in items) {
+        for (var i = 0; i < 5; i++) {
+          final a = rot + i * 2 * math.pi / 5;
+          c.drawCircle(o + Offset(math.cos(a), math.sin(a)) * r * 0.75, r * 0.55, Paint()..color = col);
+        }
+        c.drawCircle(o, r * 0.38, Paint()..color = const Color(0xFFFFB300));
+        c.drawCircle(o + Offset(-r * 0.1, -r * 0.1), r * 0.14, Paint()..color = const Color(0x88FFFFFF));
+      }
+    });
+  }),
+  PatternDef('cuori_colorati', 'Cuori colorati', PatternFamily.colorati, null, size: 150, multi: (c, w, h, main) {
+    final hsl = _hsl(main);
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _fromHsl(hsl[0], hsl[1] * 0.6, 0.92, 1));
+    final rnd = math.Random(41);
+    const cols = [Color(0xFFE91E63), Color(0xFFFF5252), Color(0xFFAB47BC), Color(0xFFFF80AB), Color(0xFFFF7043), Color(0xFFF06292)];
+    final items = [
+      for (var i = 0; i < 18; i++)
+        (Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 7 + rnd.nextDouble() * 12, cols[rnd.nextInt(cols.length)], (rnd.nextDouble() - 0.5) * 0.8),
+    ];
+    _wrap2(c, w, h, () {
+      for (final (o, r, col, rot) in items) {
+        c.save();
+        c.translate(o.dx, o.dy);
+        c.rotate(rot);
+        c.drawPath(_heart(Offset.zero, r), Paint()..color = col);
+        c.drawCircle(Offset(-r * 0.35, -r * 0.45), r * 0.15, Paint()..color = const Color(0x99FFFFFF));
+        c.restore();
+      }
+    });
+  }),
+  PatternDef('pois_colorati', 'Pois colorati', PatternFamily.colorati, null, size: 110, multi: (c, w, h, main) {
+    final hsl = _hsl(main);
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _fromHsl(hsl[0], hsl[1] * 0.5, 0.94, 1));
+    final cols = _rainbow(s: 0.75, l: 0.62).sublist(0, 6);
+    var k = 0;
+    _wrap2(c, w, h, () {
+      k = 0;
+      for (var j = 0; j < 4; j++) {
+        for (var i = 0; i < 4; i++) {
+          final o = Offset((i + 0.5 + (j.isOdd ? 0.5 : 0)) * w / 4, (j + 0.5) * h / 4);
+          final col = cols[(k++ + j * 2) % cols.length];
+          c.drawCircle(o, w / 11, Paint()..color = col);
+          c.drawCircle(o + Offset(-w / 40, -w / 40), w / 40, Paint()..color = const Color(0x88FFFFFF));
+        }
+      }
+    });
+  }),
+  PatternDef('mosaico', 'Mosaico', PatternFamily.colorati, null, size: 150, multi: (c, w, h, main) {
+    final hsl = _hsl(main);
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFFEDE8E0));
+    final rnd = math.Random(51);
+    const n = 8;
+    final g = w / n;
+    for (var i = 0; i < n; i++) {
+      for (var j = 0; j < n; j++) {
+        final hue = hsl[0] + (rnd.nextDouble() - 0.5) * 70;
+        final col = _fromHsl(hue % 360, (hsl[1] * 0.9 + 0.1).clamp(0.0, 1.0), 0.35 + rnd.nextDouble() * 0.35, 1);
+        final r = Rect.fromLTWH(i * g + g * 0.06, j * g + g * 0.06, g * 0.88, g * 0.88);
+        c.drawRRect(ui.RRect.fromRectAndRadius(r, Radius.circular(g * 0.12)), Paint()..color = col);
+        c.drawRRect(ui.RRect.fromRectAndRadius(Rect.fromLTWH(r.left + g * 0.1, r.top + g * 0.08, g * 0.4, g * 0.14), Radius.circular(g * 0.07)),
+            Paint()..color = const Color(0x44FFFFFF));
+      }
+    }
+  }),
+  PatternDef('sirena', 'Squame di sirena', PatternFamily.colorati, null, size: 110, multi: (c, w, h, main) {
+    final hsl = _hsl(main);
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = _fromHsl(hsl[0], 0.6, 0.25, 1));
+    final r = w / 4;
+    for (var row = 5; row >= -1; row--) {
+      for (var col = -1; col <= 4; col++) {
+        final x = col * w / 2 + (row.isOdd ? w / 4 : 0) + w / 4;
+        final y = row * h / 4;
+        final hue = hsl[0] + row * 25 + col * 12;
+        final o = Offset(x, y);
+        final path = Path()..addArc(Rect.fromCircle(center: o, radius: r), 0, math.pi);
+        path.close();
+        c.drawPath(
+            path,
+            Paint()
+              ..shader = ui.Gradient.radial(o + Offset(0, r * 0.2), r * 1.1,
+                  [_hue(hue + 40, s: 0.7, l: 0.8), _hue(hue, s: 0.8, l: 0.55), _hue(hue - 30, s: 0.8, l: 0.35)], [0, 0.6, 1]));
+        c.drawArc(Rect.fromCircle(center: o, radius: r), 0, math.pi, false,
+            _stroke(Paint()..color = const Color(0x66FFFFFF), 1.5));
+      }
+    }
+  }),
+];

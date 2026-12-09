@@ -1457,7 +1457,7 @@ class PatternSwatchPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = Studio.paper);
     if (d == null) return;
     // Anteprima: la mattonella occupa circa metà del riquadro (un quarto per i motivi grandi).
-    final scale = (d.colored ? size.width * 1.2 : size.width * 0.75) / d.size;
+    final scale = (d.file != null ? size.width * 1.2 : size.width * (d.multi != null ? 0.9 : 0.75)) / d.size;
     final p = lib.paint(PatternSpec(id, scale: scale, angle: angle, second: second), color);
     if (p != null) canvas.drawRect(Offset.zero & size, p);
   }
