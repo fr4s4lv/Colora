@@ -153,11 +153,13 @@ final List<PatternDef> kBuiltInPatterns = [
     });
   }, size: 64),
   PatternDef('puntini', 'Puntini', PatternFamily.geometrici, (c, t, ink) {
-    for (var i = 0; i < 4; i++) {
-      for (var j = 0; j < 4; j++) {
-        c.drawCircle(Offset((i + 0.5) * t / 4 + (j.isOdd ? t / 8 : 0), (j + 0.5) * t / 4), t / 22, ink);
+    _wrap(c, t, (dx, dy) {
+      for (var i = 0; i < 4; i++) {
+        for (var j = 0; j < 4; j++) {
+          c.drawCircle(Offset((i + 0.5) * t / 4 + (j.isOdd ? t / 8 : 0), (j + 0.5) * t / 4), t / 22, ink);
+        }
       }
-    }
+    });
   }, size: 64),
   PatternDef('rombi', 'Rombi', PatternFamily.geometrici, (c, t, ink) {
     _wrap(c, t, (dx, dy) {
@@ -444,15 +446,22 @@ Uint8List _noiseTile(int kind) {
       final u = x / t, v = y / t;
       double l;
       switch (kind) {
-        case 0: // legno: anelli allungati
-          final n = _fbm(u, v, 2, 4, 3);
-          final ring = (v * 7 + n * 2.2 + _fbm(u, v, 8, 2, 9) * 0.15) % 1.0;
-          l = 0.55 + 0.45 * math.pow(math.sin(ring * math.pi), 0.6).toDouble() - _hash(x, y ~/ 6, 5) * 0.08;
+        case 0: // legno: venature lunghe e fibre
+          final bend = 0.35 * math.sin(u * math.pi * 2 + _fbm(u, v, 2, 3, 3) * 4) + _fbm(u, v, 1, 3, 4) * 0.8;
+          final ring = (v * 6 + bend) % 1.0;
+          final band = math.pow(ring, 2.5).toDouble();
+          final fibre = _hash(x ~/ 28, y, 5) * 0.5 + _hash(x ~/ 9, y, 6) * 0.5;
+          l = 0.82 - band * 0.55 - (fibre - 0.5) * 0.22;
           break;
-        case 1: // marmo: venature
-          final n = _fbm(u, v, 2, 5, 11);
-          final s = math.sin((u * 2 + v * 3 + n * 4) * math.pi * 2);
-          l = 1 - math.pow(1 - s.abs(), 6).toDouble() * 0.9;
+        case 1: // marmo: venature sottili su fondo chiaro
+          var turb = 0.0, amp = 0.5;
+          for (var o = 0, p = 2; o < 5; o++, p *= 2) {
+            turb += amp * (_vnoise(u * p, v * p, p, 11 + o) - 0.5).abs() * 2;
+            amp *= 0.5;
+          }
+          final sv = math.sin((u + v * 2) * math.pi * 2 + turb * 7);
+          final vein = math.pow(1 - sv.abs(), 14).toDouble();
+          l = 0.95 - vein * 0.8 - (_fbm(u, v, 2, 4, 12) - 0.5) * 0.22;
           break;
         case 2: // pietra
           final n = _fbm(u, v, 4, 5, 21);

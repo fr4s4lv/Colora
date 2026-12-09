@@ -210,7 +210,6 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _moreMenu({required bool compact}) {
     final doc = ctrl.doc;
-    final desktop = Platform.isMacOS || Platform.isWindows || Platform.isLinux;
     return Builder(builder: (bctx) {
       return PopupMenuButton<String>(
         tooltip: 'Altro',
