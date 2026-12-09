@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 
 import 'util.dart';
 
+part 'patterns_extra.dart';
+
 /// Motivi (pattern) per il secchiello e per i pennelli.
 ///
 /// Ogni motivo è una mattonella in scala di grigi che si ripete senza giunture:
@@ -16,12 +18,16 @@ import 'util.dart';
 
 const int kPatternTile = 256;
 
-enum PatternFamily { colorati, natale, geometrici, naturali, materiali, decorativi, personali }
+enum PatternFamily { colorati, natale, damascati, tessuti, tirolesi, frutta, geometrici, naturali, materiali, decorativi, personali }
 
 extension PatternFamilyInfo on PatternFamily {
   String get label => switch (this) {
         PatternFamily.colorati => 'Colorati e glitter',
         PatternFamily.natale => 'Natale',
+        PatternFamily.damascati => 'Damascati e ornamenti',
+        PatternFamily.tessuti => 'Scozzesi, tweed e tessuti',
+        PatternFamily.tirolesi => 'Tirolesi e folk',
+        PatternFamily.frutta => 'Frutta, foglie e animalier',
         PatternFamily.geometrici => 'Geometrici',
         PatternFamily.naturali => 'Naturali',
         PatternFamily.materiali => 'Tessuti e materiali',
@@ -132,6 +138,7 @@ Path _leafPath(Offset a, Offset b, double w) {
 final List<PatternDef> kBuiltInPatterns = [
   ...kColorPatterns,
   ...kMorePatterns,
+  ...kExtraPatterns,
   // ------------------------------------------------------------ geometrici
   PatternDef('righe', 'Righe', PatternFamily.geometrici, (c, t, ink) {
     c.drawRect(Rect.fromLTWH(0, 0, t, t / 2), ink);
