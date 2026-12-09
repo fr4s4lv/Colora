@@ -1453,6 +1453,8 @@ final List<Lesson> kPittura = [
           _demoIncarnato),
       LessonStep.tavola('Rembrandt', 'Luci dense e calde sulla fronte e sul naso, ombre sottili e trasparenti; il fondo scuro fa da cornice.',
           'rembrandt'),
+      LessonStep.tavola('Due incarnati', 'Guido Reni: la pelle chiara e rosata dell\'angelo, con ombre fredde e perlacee, '
+          'contro quella bruna e calda del demonio. Stessi colori di base, proporzioni diverse.', 'reni_michele'),
     ],
   ),
 
@@ -1491,6 +1493,8 @@ final List<Lesson> kPittura = [
     brush: 'olio',
     paper: 'canvas',
     guideOverlay: false,
+    plate: 'zorn_danza',
+    practicePlate: 'zorn_danza',
     intro: 'Con pochi colori il quadro resta armonioso da sé. La tavolozza attribuita ad Anders Zorn usa solo bianco, ocra '
         'gialla, rosso e nero: il nero con il bianco fa da «blu». È perfetta per ritratti e paesaggi invernali.',
     goals: ['Esplorare le mescolanze di quattro colori.', 'Dipingere un soggetto con una tavolozza limitata.'],
@@ -1501,6 +1505,8 @@ final List<Lesson> kPittura = [
     steps: [
       LessonStep('Tabella delle mescolanze', 'In alto i quattro colori; sotto, le mescolanze a due a due. Gli ultimi due sono i «blu» della tavolozza.',
           _demoTavolozzaLimitata),
+      LessonStep.tavola('Zorn', 'La danza di mezza estate: bianchi caldi, neri, rossi e ocre. Anche il verde del prato e il cielo '
+          'nascono da quei pochi colori, accostati al nero e al bianco.', 'zorn_danza'),
       LessonStep.tavola('Pochi colori, molta luce', 'Anche Homer, nella tempesta, usa pochissime tinte: blu-grigi, un turchese e le terre.',
           'homer_tempesta'),
     ],

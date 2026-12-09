@@ -49,6 +49,8 @@ const Map<String, String> kPaintPlates = {
   'tiziano': 'Tiziano, «Autoritratto», 1562-67 ca., Museo del Prado, Madrid.',
   'botticelli_venere': 'Sandro Botticelli, «Nascita di Venere», 1485 ca., tempera su tela, Galleria degli Uffizi, Firenze.',
   'monet_impressione': 'Claude Monet, «Impressione, levar del sole», 1872, Musée Marmottan Monet, Parigi.',
+  'zorn_danza': 'Anders Zorn, «Danza di mezza estate», 1897, Nationalmuseum, Stoccolma.',
+  'reni_michele': 'Guido Reni, «San Michele Arcangelo», 1635, Santa Maria della Concezione dei Cappuccini, Roma.',
   'cezanne_mele': 'Paul Cézanne, «Natura morta con mele e pere», 1891-92 ca., Metropolitan Museum of Art, New York.',
   'chardin_gatto': 'Jean-Siméon Chardin, «Natura morta con gatto e pesci», 1728, Museo Thyssen-Bornemisza, Madrid.',
   'goethe_cerchio': 'Johann Wolfgang von Goethe, cerchio dei colori, 1809, Freies Deutsches Hochstift, Francoforte.',
