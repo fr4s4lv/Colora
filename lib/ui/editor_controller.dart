@@ -12,6 +12,7 @@ import '../engine/settings.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
 import '../engine/textures.dart';
+import '../engine/patterns.dart';
 import 'reference.dart';
 
 enum EditorTool { brush, fill, picker, spiro }
@@ -248,6 +249,36 @@ class EditorController extends ChangeNotifier {
     if (g) _warmUpRegions();
   }
 
+  /// Motivo corrente (dalle impostazioni).
+  PatternSpec get patternSpec {
+    final st = app.settings;
+    return PatternSpec(
+      st.patternId,
+      scale: st.patternScale,
+      angle: st.patternAngle,
+      second: PatternSecond.values.firstWhere((e) => e.name == st.patternSecond, orElse: () => PatternSecond.auto),
+    );
+  }
+
+  /// Il pennello corrente dipinge con il motivo.
+  bool get brushUsesPattern => !brush.eraser && (brush.id == 'motivo' || app.settings.patternBrush);
+
+  void setPattern({String? id, double? scale, double? angle, PatternSecond? second}) {
+    final st = app.settings;
+    if (id != null) st.patternId = id;
+    if (scale != null) st.patternScale = scale;
+    if (angle != null) st.patternAngle = angle;
+    if (second != null) st.patternSecond = second.name;
+    _saveSettingsSoon();
+    notifyListeners();
+  }
+
+  void setPatternBrush(bool on) {
+    app.settings.patternBrush = on;
+    _saveSettingsSoon();
+    notifyListeners();
+  }
+
   void setFillStyle(FillStyle s) {
     fillStyle = s;
     notifyListeners();
@@ -362,6 +393,9 @@ class EditorController extends ChangeNotifier {
       opacity: opacityOf(b),
       seed: _rnd.nextInt(1 << 30),
     );
+    if (!b.eraser && !invertedPen && brushUsesPattern) {
+      s.pattern = PatternLibrary.instance.paint(patternSpec, color)?..blendMode = BlendMode.srcIn;
+    }
     s.add(StrokePoint(d.dx, d.dy, p));
     if (guided) {
       s.clipPending = true;
@@ -481,7 +515,9 @@ class EditorController extends ChangeNotifier {
       if (b == null) {
         style = fillStyle;
       } else {
-        style = b.texture != TextureKind.none ? FillStyle.texture : FillStyle.solid;
+        style = brushUsesPattern
+            ? FillStyle.pattern
+            : (b.texture != TextureKind.none ? FillStyle.texture : FillStyle.solid);
       }
       final fillTex = TextureKind.values.firstWhere((k) => k.name == st.fillTexture, orElse: () => TextureKind.crayon);
       final op = FillOp(
@@ -489,9 +525,10 @@ class EditorController extends ChangeNotifier {
         color: color,
         opacity: b == null ? st.fillOpacity : opacityOf(b),
         style: style,
-        texture: b?.texture ?? (style == FillStyle.solid ? TextureKind.none : fillTex),
+        texture: b?.texture ?? (style == FillStyle.solid || style == FillStyle.pattern ? TextureKind.none : fillTex),
         origin: d,
         blend: b?.blend ?? BlendMode.srcOver,
+        pattern: style == FillStyle.pattern ? PatternLibrary.instance.paint(patternSpec, color) : null,
       );
       doc.commit(op, app.textures, _afterCommit);
       repaint.ping();

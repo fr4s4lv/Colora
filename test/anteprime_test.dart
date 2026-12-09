@@ -17,6 +17,8 @@ import 'package:colora/ui/editor_screen.dart';
 import 'package:colora/ui/home_screen.dart';
 import 'package:colora/ui/import_flow.dart';
 import 'package:colora/ui/reference.dart';
+import 'package:colora/ui/tool_panels.dart';
+import 'package:colora/engine/patterns.dart';
 import 'package:colora/ui/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -215,6 +217,25 @@ void main() {
       child: SizedBox(width: 900, height: 900, child: CustomPaint(painter: LessonPainter(lessonById('viso')!, 6, finalStyle: true))),
     )));
     await _shot(t, '15_ritratto');
+    await t.pumpWidget(_wrap(Container(
+      key: const ValueKey('motivi'),
+      color: const Color(0xFF222226),
+      padding: const EdgeInsets.all(16),
+      child: Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final (i, d) in PatternLibrary.instance.all.indexed)
+          SizedBox(
+            width: 160,
+            height: 160,
+            child: CustomPaint(
+              painter: PatternSwatchPainter(d.id, [
+                const Color(0xFF1E88E5), const Color(0xFFE53935), const Color(0xFF43A047), const Color(0xFF8D6E63),
+                const Color(0xFFFB8C00), const Color(0xFF8E24AA),
+              ][i % 6], PatternSecond.auto, 0),
+            ),
+          ),
+      ]),
+    )));
+    await _shot(t, '16_motivi');
     for (final id in ['mani', 'corpo', 'movimento']) {
       final l = lessonById(id)!;
       await t.pumpWidget(_wrap(Container(

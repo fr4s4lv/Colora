@@ -1,12 +1,17 @@
+import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../engine/brushes.dart';
+import '../engine/patterns.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
 import '../engine/textures.dart';
+import '../engine/util.dart';
 import 'color_picker.dart';
+import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'theme.dart';
 import 'tool_glyphs.dart';
@@ -311,6 +316,15 @@ class BrushSettingsPanel extends StatelessWidget {
           },
         ),
         if (!b.eraser) ...[
+          const SizedBox(height: 6),
+          Row(children: [
+            const Expanded(child: Text('MOTIVO AL POSTO DEL COLORE', style: Studio.label)),
+            Switch(
+              value: ctrl.brushUsesPattern,
+              onChanged: base.id == 'motivo' ? null : ctrl.setPatternBrush,
+            ),
+          ]),
+          if (ctrl.brushUsesPattern) PatternPicker(ctrl: ctrl),
           const SizedBox(height: 6),
           const Text('GRANA', style: Studio.label),
           const SizedBox(height: 6),
@@ -793,7 +807,10 @@ class FillPopover extends StatelessWidget {
                 SizedBox(
                   height: 42,
                   width: double.infinity,
-                  child: CustomPaint(painter: _FillSample(s, ctrl.color, ctrl.app.textures, fillTex)),
+                  child: s == FillStyle.pattern
+                      ? CustomPaint(
+                          painter: PatternSwatchPainter(ctrl.patternSpec.id, ctrl.color, ctrl.patternSpec.second, 0))
+                      : CustomPaint(painter: _FillSample(s, ctrl.color, ctrl.app.textures, fillTex)),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
@@ -810,11 +827,11 @@ class FillPopover extends StatelessWidget {
 
     final byColor = st.fillMode == 2 || (st.fillMode == 0 && !hasLines);
     return SizedBox(
-      width: 340,
+      width: 360,
       child: StudioPanel(
         padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 600),
+          constraints: BoxConstraints(maxHeight: math.min(640, MediaQuery.sizeOf(context).height - 120)),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -835,8 +852,10 @@ class FillPopover extends StatelessWidget {
                   styleTile(FillStyle.texture, 'Con grana'),
                   styleTile(FillStyle.gradient, 'Radiale'),
                   styleTile(FillStyle.linear, 'Lineare'),
+                  styleTile(FillStyle.pattern, 'Motivo'),
                 ]),
-                if (ctrl.fillStyle != FillStyle.solid) ...[
+                if (ctrl.fillStyle == FillStyle.pattern) PatternPicker(ctrl: ctrl),
+                if (ctrl.fillStyle != FillStyle.solid && ctrl.fillStyle != FillStyle.pattern) ...[
                   const SizedBox(height: 10),
                   const Text('GRANA', style: Studio.label),
                   const SizedBox(height: 6),
@@ -975,6 +994,7 @@ class _FillSample extends CustomPainter {
     switch (style) {
       case FillStyle.solid:
       case FillStyle.texture:
+      case FillStyle.pattern:
         canvas.drawRect(r, Paint()..color = color);
         break;
       case FillStyle.gradient:
@@ -1302,4 +1322,147 @@ class SpiroBar extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Scelta del motivo (secchiello e pennelli)
+
+class PatternPicker extends StatelessWidget {
+  final EditorController ctrl;
+  const PatternPicker({super.key, required this.ctrl});
+
+  Future<void> _fromPhoto(BuildContext context) async {
+    final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (res == null || res.files.isEmpty) return;
+    final f = res.files.first;
+    var bytes = f.bytes;
+    if (bytes == null && f.path != null) bytes = await File(f.path!).readAsBytes();
+    if (bytes == null) return;
+    try {
+      final img = await decodeImageBytes(bytes);
+      final d = await PatternLibrary.instance.addFromImage(img);
+      img.dispose();
+      if (d != null) ctrl.setPattern(id: d.id, scale: 1, angle: 0);
+    } catch (_) {
+      if (context.mounted) showMessage(context, 'Impossibile aprire l\'immagine.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lib = PatternLibrary.instance;
+    final spec = ctrl.patternSpec;
+    final sel = lib.def(spec.id);
+    Widget swatch(PatternDef d) {
+      final on = d.id == spec.id;
+      return Tooltip(
+        message: d.name,
+        child: GestureDetector(
+          onTap: () => ctrl.setPattern(id: d.id),
+          onLongPress: d.colored
+              ? () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: const Text('Eliminare il motivo?'),
+                      content: Text('«${d.name}» verrà tolto dai motivi da foto.'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+                        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Elimina')),
+                      ],
+                    ),
+                  );
+                  if (ok == true) {
+                    await lib.remove(d.id);
+                    ctrl.setPattern(id: 'pois');
+                  }
+                }
+              : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: on ? Studio.accent : Studio.line, width: on ? 2.5 : 1),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: CustomPaint(painter: PatternSwatchPainter(d.id, ctrl.color, spec.second, spec.angle)),
+          ),
+        ),
+      );
+    }
+
+    final families = PatternFamily.values.where((f) => f != PatternFamily.personali || lib.custom.isNotEmpty);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final fam in families) ...[
+          const SizedBox(height: 6),
+          Text(fam.label.toUpperCase(), style: Studio.label),
+          const SizedBox(height: 5),
+          Wrap(spacing: 5, runSpacing: 5, children: [
+            for (final d in lib.all.where((d) => d.family == fam)) swatch(d),
+          ]),
+        ],
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => _fromPhoto(context),
+          icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+          label: const Text('Motivo da una foto…'),
+        ),
+        const SizedBox(height: 8),
+        MiniSlider(
+          label: 'Scala',
+          value: spec.scale,
+          min: 0.25,
+          max: 4,
+          display: '${(spec.scale * 100).round()}%',
+          onChanged: (v) => ctrl.setPattern(scale: v),
+        ),
+        MiniSlider(
+          label: 'Rotazione',
+          value: spec.angle,
+          min: 0,
+          max: 180,
+          display: '${spec.angle.round()}°',
+          onChanged: (v) => ctrl.setPattern(angle: v),
+        ),
+        if (sel != null && !sel.colored) ...[
+          const SizedBox(height: 4),
+          const Text('SECONDO COLORE', style: Studio.label),
+          const SizedBox(height: 5),
+          Wrap(spacing: 5, runSpacing: 5, children: [
+            for (final s in PatternSecond.values)
+              _SmallChip(label: s.label, selected: spec.second == s, onTap: () => ctrl.setPattern(second: s)),
+          ]),
+        ],
+      ],
+    );
+  }
+}
+
+class PatternSwatchPainter extends CustomPainter {
+  final String id;
+  final Color color;
+  final PatternSecond second;
+  final double angle;
+  PatternSwatchPainter(this.id, this.color, this.second, this.angle);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final lib = PatternLibrary.instance;
+    final d = lib.def(id);
+    canvas.drawRect(Offset.zero & size, Paint()..color = Studio.paper);
+    if (d == null) return;
+    // Anteprima: la mattonella occupa circa metà del riquadro (un quarto per i motivi grandi).
+    final scale = (d.colored ? size.width * 1.2 : size.width * 0.75) / d.size;
+    final p = lib.paint(PatternSpec(id, scale: scale, angle: angle, second: second), color);
+    if (p != null) canvas.drawRect(Offset.zero & size, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant PatternSwatchPainter old) =>
+      old.id != id || old.color != color || old.second != second || old.angle != angle;
 }

@@ -1,10 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app_services.dart';
 import '../engine/brushes.dart';
@@ -15,6 +12,7 @@ import 'canvas_view.dart';
 import 'color_picker.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
+import 'export_sheet.dart';
 import 'reference.dart';
 import 'theme.dart';
 import 'tool_panels.dart';
@@ -128,24 +126,7 @@ class _EditorScreenState extends State<EditorScreen> {
     final doc = ctrl.doc;
     final bytes = await withBusy(context, doc.exportPng(), message: 'Preparazione dell\'immagine…');
     final safe = doc.name.replaceAll(RegExp(r'[^A-Za-z0-9À-ÿ _\-]'), '').trim();
-    final fileName = '${safe.isEmpty ? 'Disegno' : safe}.png';
-    if (share || Platform.isIOS || Platform.isAndroid) {
-      final dir = await getTemporaryDirectory();
-      final f = File('${dir.path}/$fileName');
-      await f.writeAsBytes(bytes, flush: true);
-      await Share.shareXFiles([XFile(f.path, mimeType: 'image/png')], sharePositionOrigin: origin);
-      return;
-    }
-    final path = await FilePicker.platform.saveFile(
-      dialogTitle: 'Esporta immagine',
-      fileName: fileName,
-      type: FileType.custom,
-      allowedExtensions: ['png'],
-    );
-    if (path == null) return;
-    final finalPath = path.toLowerCase().endsWith('.png') ? path : '$path.png';
-    await File(finalPath).writeAsBytes(bytes, flush: true);
-    if (mounted) showMessage(context, 'Immagine esportata');
+    await shareArtwork(bytes, '${safe.isEmpty ? 'Disegno' : safe}.png', ExportFormat.png, origin);
   }
 
   Rect? _originOf(BuildContext c) {
@@ -161,7 +142,7 @@ class _EditorScreenState extends State<EditorScreen> {
         ctrl.fit();
         break;
       case 'save':
-        await _export(share: false, origin: _originOf(buttonContext));
+        await showSaveSheet(context, doc, origin: _originOf(buttonContext));
         break;
       case 'share':
         await _export(share: true, origin: _originOf(buttonContext));
@@ -238,8 +219,8 @@ class _EditorScreenState extends State<EditorScreen> {
         onSelected: (v) => _menu(v, bctx),
         itemBuilder: (_) => [
           if (compact) _item('fit', Icons.fit_screen_rounded, 'Adatta alla finestra'),
-          if (desktop) _item('save', Icons.save_alt_rounded, 'Esporta PNG…'),
-          _item('share', Icons.ios_share_rounded, desktop ? 'Condividi…' : 'Condividi o salva in Foto…'),
+          _item('save', Icons.save_alt_rounded, 'Salva come immagine o PDF…'),
+          _item('share', Icons.ios_share_rounded, 'Condividi…'),
           const PopupMenuDivider(),
           _item('ref', Icons.photo_rounded, ctrl.ref.loaded ? 'Togli la foto modello' : 'Foto modello da copiare…'),
           _item('paper', Icons.texture_rounded, 'Carta: ${doc.paper.label}'),

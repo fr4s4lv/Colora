@@ -195,6 +195,9 @@ const List<BrushPreset> kBrushes = [
   BrushPreset(
       id: 'rullo', name: 'Rullo', category: BrushCategory.brushes, style: BrushStyle.flat,
       size: 70, minSize: 20, maxSize: 240, opacity: 1, pressureSize: 0, angle: 90, texture: TextureKind.crayon),
+  BrushPreset(
+      id: 'motivo', name: 'Pennello a motivo', category: BrushCategory.brushes, style: BrushStyle.round,
+      size: 44, minSize: 4, maxSize: 240, opacity: 1, pressureSize: 0.3),
 
   // ---------------- Effetti
   BrushPreset(

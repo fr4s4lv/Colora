@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import 'engine/settings.dart';
+import 'engine/patterns.dart';
 import 'engine/store.dart';
 import 'engine/textures.dart';
 
@@ -18,6 +19,7 @@ class AppServices {
     if (!await dir.exists()) await dir.create(recursive: true);
     final settings = await AppSettings.load(dir);
     final textures = await BrushTextures.create();
+    await PatternLibrary.instance.init(dataDir: dir);
     final store = ArtworkStore(Directory('${dir.path}/opere'));
     await store.init();
     return AppServices._(textures, settings, store);
@@ -28,6 +30,7 @@ class AppServices {
     if (!await dir.exists()) await dir.create(recursive: true);
     final settings = await AppSettings.load(dir);
     final textures = await BrushTextures.create();
+    await PatternLibrary.instance.init(dataDir: dir);
     final store = ArtworkStore(Directory('${dir.path}/opere'));
     await store.init();
     return AppServices._(textures, settings, store);

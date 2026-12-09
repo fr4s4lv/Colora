@@ -59,6 +59,15 @@ class AppSettings extends ChangeNotifier {
   /// Regolazioni personalizzate degli strumenti (per id).
   Map<String, Map<String, dynamic>> brushTweaks = {};
 
+  /// Motivo scelto per secchiello e pennelli.
+  String patternId = 'pois';
+  double patternScale = 1.0;
+  double patternAngle = 0;
+  String patternSecond = 'auto';
+
+  /// I pennelli dipingono con il motivo invece che a tinta unita.
+  bool patternBrush = false;
+
   /// Lezioni del corso segnate come completate (per id).
   Set<String> completedLessons = {};
 
@@ -90,6 +99,11 @@ class AppSettings extends ChangeNotifier {
               if (p is Map) UserPalette.fromJson(Map<String, dynamic>.from(p)),
           ];
         }
+        s.patternId = (j['patternId'] as String?) ?? 'pois';
+        s.patternScale = (j['patternScale'] as num?)?.toDouble() ?? 1.0;
+        s.patternAngle = (j['patternAngle'] as num?)?.toDouble() ?? 0;
+        s.patternSecond = (j['patternSecond'] as String?) ?? 'auto';
+        s.patternBrush = (j['patternBrush'] as bool?) ?? false;
         final done = j['completedLessons'];
         if (done is List) s.completedLessons = {for (final d in done) d.toString()};
         final tw = j['brushTweaks'];
@@ -125,6 +139,11 @@ class AppSettings extends ChangeNotifier {
         'palettes': [for (final p in palettes) p.toJson()],
         'brushTweaks': brushTweaks,
         'completedLessons': completedLessons.toList(),
+        'patternId': patternId,
+        'patternScale': patternScale,
+        'patternAngle': patternAngle,
+        'patternSecond': patternSecond,
+        'patternBrush': patternBrush,
       }));
     } catch (_) {}
   }

@@ -40,6 +40,9 @@ class Stroke {
   Future<Region?>? clipFuture;
   bool clipPending = false;
 
+  /// Motivo che sostituisce il colore del tratto (BlendMode.srcIn).
+  Paint? pattern;
+
   /// Tratto senza effetto (es. annullato prima di iniziare).
   bool blocked = false;
 
@@ -173,6 +176,8 @@ void drawStroke(Canvas canvas, Stroke s, BrushTextures tex) {
   } else {
     _body(canvas, s, _bodyColor(s), 0, const SprayState(0, 0));
   }
+  final pat = s.pattern;
+  if (pat != null) canvas.drawRect(r, pat);
   if (b.texture != TextureKind.none) {
     canvas.drawRect(r, tex.maskPaint(b.texture));
   }
@@ -498,7 +503,7 @@ SprayState _spray(Canvas c, Stroke s, Color color,
 // ---------------------------------------------------------------------------
 // Operazioni di pittura (applicate al livello colore)
 
-enum FillStyle { solid, texture, gradient, linear }
+enum FillStyle { solid, texture, gradient, linear, pattern }
 
 abstract class PaintOp {
   Future<void> get ready;
@@ -533,6 +538,9 @@ class FillOp extends PaintOp {
   final Offset origin;
   final BlendMode blend;
 
+  /// Motivo (per FillStyle.pattern).
+  final Paint? pattern;
+
   FillOp({
     required this.region,
     required this.color,
@@ -541,6 +549,7 @@ class FillOp extends PaintOp {
     required this.texture,
     required this.origin,
     this.blend = BlendMode.srcOver,
+    this.pattern,
   });
 
   @override
@@ -574,6 +583,9 @@ class FillOp extends PaintOp {
       case FillStyle.solid:
       case FillStyle.texture:
         c.drawRect(r, Paint()..color = color);
+        break;
+      case FillStyle.pattern:
+        c.drawRect(r, pattern ?? (Paint()..color = color));
         break;
     }
     if (style == FillStyle.texture || (texture != TextureKind.none && style != FillStyle.solid)) {

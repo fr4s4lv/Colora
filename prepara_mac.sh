@@ -15,7 +15,16 @@ echo "▶ Permessi macOS (apertura/salvataggio file e download da internet)…"
 for f in macos/Runner/DebugProfile.entitlements macos/Runner/Release.entitlements; do
   setbool "$f" com.apple.security.files.user-selected.read-write true
   setbool "$f" com.apple.security.network.client true
+  setbool "$f" com.apple.security.personal-information.photos-library true
 done
+MPL=macos/Runner/Info.plist
+setstr "$MPL" NSPhotoLibraryUsageDescription "Pictura salva i disegni nella libreria Foto."
+setstr "$MPL" NSPhotoLibraryAddUsageDescription "Pictura salva i disegni nella libreria Foto."
+echo "▶ macOS 11 come minimo (salvataggio in Foto)…"
+FT="$(dirname "$(dirname "$(command -v flutter)")")/packages/flutter_tools/templates/cocoapods/Podfile-macos"
+[ -f macos/Podfile ] || cp "$FT" macos/Podfile
+sed -i '' "s/^# *platform :osx.*/platform :osx, '11.0'/; s/^platform :osx.*/platform :osx, '11.0'/" macos/Podfile || true
+sed -i '' 's/MACOSX_DEPLOYMENT_TARGET = [0-9.]*;/MACOSX_DEPLOYMENT_TARGET = 11.0;/g' macos/Runner.xcodeproj/project.pbxproj || true
 
 echo "▶ Impostazioni iOS/iPadOS…"
 PL=ios/Runner/Info.plist
