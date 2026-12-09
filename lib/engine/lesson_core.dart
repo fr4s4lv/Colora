@@ -50,6 +50,16 @@ class Lesson {
 
   /// Tavola proposta come modello da copiare nell'esercizio.
   final String? practicePlate;
+
+  /// Corso a cui appartiene: 'disegno' o 'pittura'.
+  final String course;
+
+  /// Pennello e carta proposti per l'esercizio (id del pennello, nome della carta).
+  final String? brush;
+  final String? paper;
+
+  /// Se mostrare i passi sovrapposti al foglio durante l'esercizio.
+  final bool guideOverlay;
   const Lesson({
     required this.id,
     required this.area,
@@ -66,7 +76,19 @@ class Lesson {
     this.exercises = const [],
     this.plate,
     this.practicePlate,
+    this.course = 'disegno',
+    this.brush,
+    this.paper,
+    this.guideOverlay = true,
   });
+
+  /// Tutte le tavole usate dalla lezione (copertina, passi, modello).
+  Set<String> get plateNames => {
+        if (plate != null) plate!,
+        if (practicePlate != null) practicePlate!,
+        for (final s in steps)
+          if (s.plate != null) s.plate!,
+      };
 
   bool get usesPlates => plate != null || steps.any((s) => s.plate != null);
 }
@@ -74,7 +96,8 @@ class Lesson {
 class LessonArea {
   final String name;
   final String description;
-  const LessonArea(this.name, this.description);
+  final String course;
+  const LessonArea(this.name, this.description, {this.course = 'disegno'});
 }
 
 /// Inchiostro dei passi: diverse matite (guida, linea, contorno, dettaglio),

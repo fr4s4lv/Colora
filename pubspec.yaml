@@ -28,3 +28,4 @@ flutter:
   assets:
     - assets/icon/icon_macos.png
     - assets/tavole/
+    - assets/pittura/

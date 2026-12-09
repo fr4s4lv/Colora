@@ -108,9 +108,10 @@ class EditorController extends ChangeNotifier {
       lastOfCategory[BrushCategory.pens] = brush;
     }
     if (lesson != null) {
-      brush = brushById('matita_hb');
-      lastOfCategory[BrushCategory.pencils] = brush;
-      color = const Color(0xFF3A3632);
+      brush = brushById(lesson!.brush ?? 'matita_hb');
+      lastOfCategory[brush.category] = brush;
+      if (lesson!.course != 'pittura') color = const Color(0xFF3A3632);
+      if (!lesson!.guideOverlay) lessonGuide = false;
       // Nel ritratto da foto o dal vivo si copia il proprio modello: la guida resta spenta.
       if (lesson!.id == 'ritratto_foto' || lesson!.id == 'ritratto_vivo') lessonGuide = false;
     }

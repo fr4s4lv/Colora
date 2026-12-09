@@ -267,9 +267,11 @@ class _HomeScreenState extends State<HomeScreen> {
           _ActionArt.course, () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => CourseScreen(app: app)),
               )),
-      _Action('Corso di pittura', 'Tecniche, colori, supporti', const [Color(0xFF3D4A2B), Color(0xFF252D1B)],
-          _ActionArt.painting, () => showMessage(context, 'Il corso di pittura è in preparazione.'),
-          badge: 'In arrivo'),
+      _Action('Corso di pittura', 'Colore, tecniche, maestri', const [Color(0xFF3D4A2B), Color(0xFF252D1B)],
+          _ActionArt.painting, () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => CourseScreen(app: app, course: 'pittura')),
+              ),
+          badge: 'Nuovo'),
     ];
     final colors = <_Action>[
       _Action('Colori', 'RAL, Munsell, pigmenti storici', const [Color(0xFF4A2E3E), Color(0xFF2C1D26)],

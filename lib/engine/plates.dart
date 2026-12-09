@@ -17,14 +17,62 @@ const kPlateNames = [
   'posa_china', 'posa_appoggio', 'posa_braccia',
 ];
 
+/// Opere e tavole del corso di pittura (cartella assets/pittura), tutte in pubblico dominio,
+/// con la fonte da citare.
+const Map<String, String> kPaintPlates = {
+  'durer_lepre': 'Albrecht Dürer, «Giovane lepre», 1502, Albertina, Vienna.',
+  'durer_zolla': 'Albrecht Dürer, «La grande zolla», 1503, Albertina, Vienna.',
+  'turner_rigi_rosso': 'J. M. W. Turner, «Il Rigi rosso», 1842, National Gallery of Victoria, Melbourne.',
+  'turner_rigi_scuro': 'J. M. W. Turner, «Il Rigi scuro, studio», 1841-42, Tate, Londra.',
+  'homer_tempesta': 'Winslow Homer, «La tempesta in arrivo», 1901, National Gallery of Art, Washington.',
+  'sargent_rio': 'John Singer Sargent, «Rio dei Mendicanti, Venezia», 1909 ca., Brooklyn Museum.',
+  'sargent_venezia': 'John Singer Sargent, «Venezia», 1880-82 ca., Metropolitan Museum of Art, New York.',
+  'constable_nuvole': 'John Constable, «Studio di nuvole», 1830-35 ca., Metropolitan Museum of Art, New York.',
+  'monet_estate': 'Claude Monet, «Covoni (fine dell\'estate)», 1890-91, Art Institute of Chicago.',
+  'monet_autunno': 'Claude Monet, «Covoni (fine del giorno, autunno)», 1890-91, Art Institute of Chicago.',
+  'rembrandt': 'Rembrandt van Rijn, «Autoritratto», 1659, National Gallery of Art, Washington.',
+  'seurat_studio': 'Georges Seurat, studio a olio per «Una domenica pomeriggio alla Grande Jatte», 1884, Art Institute of Chicago.',
+  'seurat_jatte': 'Georges Seurat, «Una domenica pomeriggio alla Grande Jatte», 1884-86, Art Institute of Chicago.',
+  'vangogh_grano': 'Vincent van Gogh, «Campo di grano con corvi», 1890, Van Gogh Museum, Amsterdam.',
+  'vangogh_girasoli': 'Vincent van Gogh, «Vaso con dodici girasoli», 1888, Neue Pinakothek, Monaco.',
+  'vermeer_lattaia': 'Johannes Vermeer, «La lattaia», 1658 ca., Rijksmuseum, Amsterdam.',
+  'cezanne_mele': 'Paul Cézanne, «Natura morta con mele e pere», 1891-92 ca., Metropolitan Museum of Art, New York.',
+  'chardin_gatto': 'Jean-Siméon Chardin, «Natura morta con gatto e pesci», 1728, Museo Thyssen-Bornemisza, Madrid.',
+  'goethe_cerchio': 'Johann Wolfgang von Goethe, cerchio dei colori, 1809, Freies Deutsches Hochstift, Francoforte.',
+  'chevreul_aloni': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», 1839 (ed. inglese 1861).',
+  'chevreul_aloni2': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», 1839 (ed. inglese 1861).',
+  'chevreul_contrasto': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», 1839 (ed. inglese 1861).',
+  'chevreul_cerchi': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», 1839 (ed. inglese 1861).',
+  'chevreul_fili': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», 1839 (ed. inglese 1861).',
+  'chevreul_valori': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», 1839 (ed. inglese 1861).',
+  'chevreul_fondi': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», 1839 (ed. inglese 1861).',
+  'chevreul_punti': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», atlante, Parigi 1839.',
+  'chevreul_ovale': 'Michel-Eugène Chevreul, «De la loi du contraste simultané des couleurs», atlante, Parigi 1839.',
+  'munsell_tinte': 'Albert H. Munsell, «Atlas of the Munsell Color System», Boston 1915.',
+  'munsell_valori': 'Albert H. Munsell, «Atlas of the Munsell Color System», Boston 1915.',
+  'munsell_croma': 'Albert H. Munsell, «Atlas of the Munsell Color System», Boston 1915.',
+  'munsell_rosso': 'Albert H. Munsell, «Atlas of the Munsell Color System», Boston 1915.',
+  'munsell_stella': 'Albert H. Munsell, «Atlas of the Munsell Color System», Boston 1915.',
+  'munsell_sfera': 'Albert H. Munsell, «A Color Notation», Boston 1907.',
+  'munsell_tavola': 'Albert H. Munsell, «A Color Notation», Boston 1907.',
+  'werner': 'Patrick Syme, «Werner\'s Nomenclature of Colours», Edimburgo 1814.',
+};
+
+/// Fonte da citare per una tavola.
+String plateCredit(String name) {
+  final p = kPaintPlates[name];
+  return p == null ? kPlateCredit : '$p Pubblico dominio.';
+}
+
 final Map<String, ui.Image> _plates = {};
 
 /// Carica le tavole dagli asset (una sola volta, all'avvio).
 Future<void> loadPlates() async {
-  for (final n in kPlateNames) {
+  for (final n in [...kPlateNames, ...kPaintPlates.keys]) {
     if (_plates.containsKey(n)) continue;
     try {
-      final data = await rootBundle.load('assets/tavole/$n.jpg');
+      final dir = kPaintPlates.containsKey(n) ? 'pittura' : 'tavole';
+      final data = await rootBundle.load('assets/$dir/$n.jpg');
       final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
       _plates[n] = (await codec.getNextFrame()).image;
     } catch (_) {

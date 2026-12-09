@@ -291,6 +291,25 @@ void main() {
       await _shot(t, '13_passi_$id');
     }
 
+    // Corso di pittura
+    await t.pumpWidget(_wrap(CourseScreen(key: const ValueKey('corso-pittura'), app: app, course: 'pittura')));
+    await t.pump();
+    await _shot(t, '20_corso_pittura');
+    await t.pumpWidget(_wrap(LessonScreen(key: const ValueKey('lezione-pittura'), app: app, lesson: lessonById('p_ottica')!)));
+    await t.pump();
+    await _shot(t, '21_lezione_pittura');
+    for (final l in lessonsOfCourse('pittura')) {
+      await t.pumpWidget(_wrap(Container(
+        key: ValueKey('ppassi-${l.id}'),
+        color: const Color(0xFFF4F1EA),
+        child: Wrap(children: [
+          for (var i = 0; i < l.steps.length; i++)
+            SizedBox(width: 320, height: 320, child: CustomPaint(painter: LessonPainter(l, i))),
+        ]),
+      )));
+      await _shot(t, '22_${l.id}');
+    }
+
     // Pennelli con regolazioni
     await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('b-${doc.id}'), app: app, doc: doc)));
     await t.pump();

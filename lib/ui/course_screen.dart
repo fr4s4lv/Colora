@@ -9,10 +9,11 @@ import 'editor_screen.dart';
 import 'reference.dart';
 import 'theme.dart';
 
-/// Elenco delle lezioni del corso di disegno, diviso in sezioni.
+/// Elenco delle lezioni di un corso (disegno o pittura), diviso in sezioni.
 class CourseScreen extends StatefulWidget {
   final AppServices app;
-  const CourseScreen({super.key, required this.app});
+  final String course;
+  const CourseScreen({super.key, required this.app, this.course = 'disegno'});
 
   @override
   State<CourseScreen> createState() => _CourseScreenState();
@@ -28,8 +29,11 @@ class _CourseScreenState extends State<CourseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final total = kLessons.length;
-    final completed = kLessons.where((l) => done.contains(l.id)).length;
+    final course = widget.course;
+    final pittura = course == 'pittura';
+    final all = lessonsOfCourse(course);
+    final total = all.length;
+    final completed = all.where((l) => done.contains(l.id)).length;
     return Scaffold(
       backgroundColor: Studio.bgDeep,
       body: SafeArea(
@@ -45,12 +49,15 @@ class _CourseScreenState extends State<CourseScreen> {
                     onPressed: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 6),
-                  const Expanded(
+                  Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Corso di disegno',
-                          style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
-                      Text('Lezioni passo per passo, con esercizio guidato sul foglio',
-                          style: TextStyle(color: Studio.textDim, fontSize: 13.5)),
+                      Text(pittura ? 'Corso di pittura' : 'Corso di disegno',
+                          style: const TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
+                      Text(
+                          pittura
+                              ? 'Materiali, colore e tecniche, con opere dei maestri da studiare e copiare'
+                              : 'Lezioni passo per passo, con esercizio guidato sul foglio',
+                          style: const TextStyle(color: Studio.textDim, fontSize: 13.5)),
                     ]),
                   ),
                   SizedBox(
@@ -73,7 +80,7 @@ class _CourseScreenState extends State<CourseScreen> {
                 ]),
               ),
             ),
-            for (final area in kLessonAreas) ...[
+            for (final area in areasOf(course)) ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(28, 26, 28, 12),
@@ -83,7 +90,7 @@ class _CourseScreenState extends State<CourseScreen> {
                           style: const TextStyle(color: Studio.text, fontSize: 19, fontWeight: FontWeight.w700)),
                       const SizedBox(width: 10),
                       Text(
-                        '${lessonsOf(area.name).where((l) => done.contains(l.id)).length}/${lessonsOf(area.name).length}',
+                        '${lessonsOf(area.name, course: course).where((l) => done.contains(l.id)).length}/${lessonsOf(area.name, course: course).length}',
                         style: const TextStyle(color: Studio.textDim, fontSize: 13),
                       ),
                     ]),
@@ -103,10 +110,10 @@ class _CourseScreenState extends State<CourseScreen> {
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (ctx, i) {
-                      final l = lessonsOf(area.name)[i];
+                      final l = lessonsOf(area.name, course: course)[i];
                       return _LessonCard(lesson: l, done: done.contains(l.id), onTap: () => _open(l));
                     },
-                    childCount: lessonsOf(area.name).length,
+                    childCount: lessonsOf(area.name, course: course).length,
                   ),
                 ),
               ),
@@ -266,7 +273,9 @@ class _LessonScreenState extends State<LessonScreen> {
         name: 'Esercizio · ${lesson.title}',
         width: 2048,
         height: 2048,
-        paper: PaperType.drawing,
+        paper: lesson.paper == null
+            ? PaperType.drawing
+            : PaperType.values.firstWhere((p) => p.name == lesson.paper, orElse: () => PaperType.drawing),
         textures: widget.app.textures,
       ),
     );
@@ -359,7 +368,11 @@ class _LessonScreenState extends State<LessonScreen> {
         _section('CONSIGLI', Icons.lightbulb_outline_rounded, Studio.accent, lesson.tips),
         if (lesson.usesPlates) ...[
           const SizedBox(height: 14),
-          const Text(kPlateCredit, style: TextStyle(color: Studio.textFaint, fontSize: 11.5, fontStyle: FontStyle.italic)),
+          for (final credit in {for (final n in lesson.plateNames) plateCredit(n)})
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text(credit, style: const TextStyle(color: Studio.textFaint, fontSize: 11.5, fontStyle: FontStyle.italic)),
+            ),
         ],
       ]);
     } else if (summary) {
@@ -368,9 +381,10 @@ class _LessonScreenState extends State<LessonScreen> {
         const SizedBox(height: 6),
         Text(lesson.title, style: const TextStyle(color: Studio.text, fontSize: 23, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
-        const Text('Il disegno finito. Prima di passare alla lezione successiva, controllare gli errori più comuni '
-            'e fare almeno uno degli esercizi.',
-            style: TextStyle(color: Studio.text, fontSize: 15, height: 1.5)),
+        Text(
+            '${lesson.course == 'pittura' ? 'Il quadro finito' : 'Il disegno finito'}. Prima di passare alla lezione successiva, '
+            'controllare gli errori più comuni e fare almeno uno degli esercizi.',
+            style: const TextStyle(color: Studio.text, fontSize: 15, height: 1.5)),
         _section('ERRORI FREQUENTI', Icons.error_outline_rounded, const Color(0xFFE0605A), lesson.mistakes),
         _section('ESERCIZI', Icons.fitness_center_rounded, const Color(0xFF4CAF7A), lesson.exercises),
         const SizedBox(height: 10),
@@ -450,7 +464,7 @@ class _LessonScreenState extends State<LessonScreen> {
       FilledButton.tonalIcon(
         onPressed: _practice,
         icon: const Icon(Icons.edit_rounded),
-        label: const Text('Prova a disegnare'),
+        label: Text(lesson.course == 'pittura' ? 'Prova a dipingere' : 'Prova a disegnare'),
       ),
     ]);
 

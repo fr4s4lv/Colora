@@ -6,11 +6,12 @@ import 'lessons_colore.dart';
 import 'lessons_fondamenti.dart';
 import 'lessons_natura.dart';
 import 'lessons_oggetti.dart';
+import 'lessons_pittura.dart';
 import 'lessons_ritratto.dart';
 import 'plates.dart';
 
 export 'lesson_core.dart' show Lesson, LessonStep, LessonArea;
-export 'plates.dart' show loadPlates, plateImage, kPlateCredit;
+export 'plates.dart' show loadPlates, plateImage, kPlateCredit, plateCredit;
 
 /// Sezioni del corso, nell'ordine in cui conviene seguirle.
 const List<LessonArea> kLessonAreas = [
@@ -19,11 +20,17 @@ const List<LessonArea> kLessonAreas = [
   LessonArea('Natura', 'Paesaggio, cielo, acqua, rocce, alberi, fiori e animali.'),
   LessonArea('Natura morta', 'Oggetti su un tavolo: volumi, ellissi, vetro, stoffa e composizione.'),
   LessonArea('Colore', 'Il cerchio cromatico, le armonie, valore e saturazione, colorare con volume.'),
+  ...kPitturaAree,
 ];
 
-final List<Lesson> kLessons = [...kFondamenti, ...kRitratto, ...kNatura, ...kNaturaMorta, ...kColore];
+final List<Lesson> kLessons = [...kFondamenti, ...kRitratto, ...kNatura, ...kNaturaMorta, ...kColore, ...kPittura];
 
-List<Lesson> lessonsOf(String area) => kLessons.where((l) => l.area == area).toList();
+List<Lesson> lessonsOf(String area, {String course = 'disegno'}) =>
+    kLessons.where((l) => l.area == area && l.course == course).toList();
+
+List<LessonArea> areasOf(String course) => kLessonAreas.where((a) => a.course == course).toList();
+
+List<Lesson> lessonsOfCourse(String course) => kLessons.where((l) => l.course == course).toList();
 
 Lesson? lessonById(String id) {
   for (final l in kLessons) {
