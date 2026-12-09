@@ -41,54 +41,76 @@ void _tartan(Canvas c, double w, double h, List<(Color, int)> s) {
 // --------------------------------------------------------------- damasco
 
 /// Ornamento simmetrico del damasco, alto circa 2·[s], centrato in [o].
-void _damask(Canvas c, Offset o, double s, Paint p) {
+/// [p] colora l'ornamento, [cut] (il colore del fondo) incide i dettagli.
+void _damask(Canvas c, Offset o, double s, Paint p, Paint cut) {
   c.save();
   c.translate(o.dx, o.dy);
   for (final side in [1.0, -1.0]) {
     c.save();
     c.scale(side, 1);
-    final line = _stroke(p, s * 0.045);
-    // foglie grandi in alto e in basso
-    c.drawPath(_leafPath(Offset(0, -s * 0.15), Offset(s * 0.72, -s * 0.78), s * 0.2), p);
-    c.drawPath(_leafPath(Offset(0, s * 0.35), Offset(s * 0.78, s * 0.62), s * 0.17), p);
-    // volute
-    final vol = Path()
-      ..moveTo(s * 0.08, s * 0.05)
-      ..cubicTo(s * 0.4, -s * 0.05, s * 0.62, s * 0.12, s * 0.58, s * 0.3)
-      ..cubicTo(s * 0.55, s * 0.42, s * 0.42, s * 0.4, s * 0.44, s * 0.3);
-    c.drawPath(vol, line);
-    c.drawCircle(Offset(s * 0.47, s * 0.31), s * 0.05, p);
-    final vol2 = Path()
-      ..moveTo(s * 0.1, -s * 0.55)
-      ..cubicTo(s * 0.35, -s * 0.5, s * 0.42, -s * 0.3, s * 0.3, -s * 0.22);
-    c.drawPath(vol2, line);
-    c.drawCircle(Offset(s * 0.3, -s * 0.22), s * 0.04, p);
-    // petali del ventaglio in basso
-    for (var i = 0; i < 2; i++) {
-      final a = math.pi / 2 - 0.35 - i * 0.4;
-      c.drawPath(_leafPath(Offset(0, s * 0.75), Offset(0, s * 0.75) + Offset(math.cos(a), math.sin(a)) * s * 0.35, s * 0.08), p);
-    }
-    // foglioline della corona
-    c.drawPath(_leafPath(Offset(0, -s * 0.95), Offset(s * 0.22, -s * 1.12), s * 0.06), p);
+    // grande foglia d'acanto che si apre verso l'alto e si arriccia
+    c.drawPath(
+        Path()
+          ..moveTo(s * 0.12, s * 0.3)
+          ..cubicTo(s * 0.55, s * 0.35, s * 0.95, s * 0.1, s * 0.92, -s * 0.35)
+          ..cubicTo(s * 0.9, -s * 0.7, s * 0.55, -s * 0.85, s * 0.42, -s * 0.6)
+          ..cubicTo(s * 0.62, -s * 0.62, s * 0.7, -s * 0.4, s * 0.58, -s * 0.25)
+          ..cubicTo(s * 0.45, -s * 0.1, s * 0.25, -s * 0.15, s * 0.12, -s * 0.05)
+          ..close(),
+        p);
+    // foglia inferiore ricurva
+    c.drawPath(
+        Path()
+          ..moveTo(s * 0.08, s * 0.45)
+          ..cubicTo(s * 0.45, s * 0.5, s * 0.75, s * 0.75, s * 0.85, s * 0.6)
+          ..cubicTo(s * 0.92, s * 0.45, s * 0.75, s * 0.35, s * 0.68, s * 0.48)
+          ..cubicTo(s * 0.5, s * 0.62, s * 0.3, s * 0.62, s * 0.06, s * 0.62)
+          ..close(),
+        p);
+    // venature incise
+    final vein = _stroke(cut, s * 0.03);
+    c.drawPath(
+        Path()
+          ..moveTo(s * 0.2, s * 0.15)
+          ..cubicTo(s * 0.6, s * 0.15, s * 0.8, -s * 0.1, s * 0.78, -s * 0.38),
+        vein);
+    c.drawPath(
+        Path()
+          ..moveTo(s * 0.15, s * 0.52)
+          ..cubicTo(s * 0.45, s * 0.56, s * 0.65, s * 0.62, s * 0.76, s * 0.56),
+        vein);
+    // petali laterali della corona
+    c.drawPath(_leafPath(Offset(0, -s * 0.62), Offset(s * 0.34, -s * 0.95), s * 0.1), p);
+    // piccola voluta alla base
+    c.drawCircle(Offset(s * 0.22, s * 0.92), s * 0.07, p);
+    c.drawPath(_leafPath(Offset(0, s * 0.8), Offset(s * 0.28, s * 1.0), s * 0.07), p);
     c.restore();
   }
-  // goccia centrale e corona
+  // medaglione centrale con fiore inciso
+  c.drawOval(Rect.fromCenter(center: Offset(0, s * 0.12), width: s * 0.62, height: s * 0.9), p);
+  c.drawOval(Rect.fromCenter(center: Offset(0, s * 0.12), width: s * 0.42, height: s * 0.68), _stroke(cut, s * 0.03));
+  for (var i = 0; i < 4; i++) {
+    final a = i * math.pi / 2;
+    c.drawPath(_leafPath(Offset(0, s * 0.12), Offset(0, s * 0.12) + Offset(math.cos(a) * s * 0.17, math.sin(a) * s * 0.24), s * 0.06), cut);
+  }
+  c.drawCircle(Offset(0, s * 0.12), s * 0.05, p);
+  // corona e pendente
+  c.drawPath(_leafPath(Offset(0, -s * 0.35), Offset(0, -s * 1.08), s * 0.13), p);
+  c.drawCircle(Offset(0, -s * 0.42), s * 0.1, p);
   c.drawPath(
       Path()
-        ..moveTo(0, -s * 0.92)
-        ..cubicTo(s * 0.2, -s * 0.5, s * 0.2, s * 0.4, 0, s * 0.8)
-        ..cubicTo(-s * 0.2, s * 0.4, -s * 0.2, -s * 0.5, 0, -s * 0.92)
+        ..moveTo(0, s * 0.55)
+        ..cubicTo(s * 0.16, s * 0.7, s * 0.12, s * 0.9, 0, s * 1.08)
+        ..cubicTo(-s * 0.12, s * 0.9, -s * 0.16, s * 0.7, 0, s * 0.55)
         ..close(),
       p);
-  c.drawCircle(Offset(0, -s * 1.05), s * 0.09, p);
-  c.drawPath(_leafPath(Offset(0, s * 0.78), Offset(0, s * 1.12), s * 0.07), p);
   c.restore();
 }
 
-void _damaskTile(Canvas c, double w, double h, Paint p, double s) {
+void _damaskTile(Canvas c, double w, double h, Paint p, Paint cut, double s) {
   _wrap2(c, w, h, () {
-    _damask(c, Offset(w / 2, h / 2), s, p);
-    _damask(c, Offset.zero, s * 0.55, p);
+    _damask(c, Offset(w / 2, h / 2), s, p, cut);
+    _damask(c, Offset.zero, s * 0.5, p, cut);
   });
 }
 
@@ -158,12 +180,12 @@ final List<PatternDef> kExtraPatterns = [
   // ------------------------------------------------------------- damascati
   PatternDef('damasco', 'Damasco', PatternFamily.damascati, null, size: 220, aspect: 1.3, multi: (c, w, h, main) {
     _bg(c, w, h, main);
-    _damaskTile(c, w, h, Paint()..color = _shade(main, 0.12), w * 0.3);
+    _damaskTile(c, w, h, Paint()..color = _shade(main, 0.14), Paint()..color = main, w * 0.34);
   }),
   PatternDef('damasco_scuro', 'Damasco tono su tono', PatternFamily.damascati, null, size: 220, aspect: 1.3,
       multi: (c, w, h, main) {
-    _bg(c, w, h, _shade(main, -0.08));
-    _damaskTile(c, w, h, Paint()..color = _shade(main, -0.22), w * 0.3);
+    _bg(c, w, h, _shade(main, -0.06));
+    _damaskTile(c, w, h, Paint()..color = _shade(main, -0.2), Paint()..color = _shade(main, -0.06), w * 0.34);
   }),
   PatternDef('damasco_oro', 'Damasco oro', PatternFamily.damascati, null, size: 220, aspect: 1.3, multi: (c, w, h, main) {
     _bg(c, w, h, _shade(main, -0.18));
@@ -175,7 +197,8 @@ final List<PatternDef> kExtraPatterns = [
           ..shader = ui.Gradient.linear(Offset.zero, Offset(w, h),
               const [Color(0xFFFFE9A8), Color(0xFFD4A62A), Color(0xFFF5D77A), Color(0xFFB8860B)], [0, 0.35, 0.65, 1],
               ui.TileMode.mirror),
-        w * 0.3);
+        Paint()..color = _shade(main, -0.18),
+        w * 0.34);
   }),
   PatternDef('broccato', 'Broccato', PatternFamily.damascati, null, size: 220, aspect: 1.3, multi: (c, w, h, main) {
     _bg(c, w, h, main);
@@ -183,8 +206,7 @@ final List<PatternDef> kExtraPatterns = [
     for (var i = 0; i < 1400; i++) {
       c.drawCircle(Offset(rnd.nextDouble() * w, rnd.nextDouble() * h), 0.8, Paint()..color = _shade(main, (rnd.nextDouble() - 0.5) * 0.12));
     }
-    _damaskTile(c, w, h, Paint()..color = const Color(0xFFE8C766), w * 0.3);
-    _damaskTile(c, w, h, Paint()..color = _shade(main, -0.1), w * 0.2);
+    _damaskTile(c, w, h, Paint()..color = const Color(0xFFE8C766), Paint()..color = main, w * 0.34);
   }),
   PatternDef('cachemire', 'Cachemire', PatternFamily.damascati, null, size: 200, multi: (c, w, h, main) {
     _bg(c, w, h, _shade(main, -0.2));
@@ -370,20 +392,35 @@ final List<PatternDef> kExtraPatterns = [
       (const Color(0xFFF2C12E), 1), (comp, 2),
     ]);
   }),
-  PatternDef('buffalo', 'Quadri boscaiolo', PatternFamily.tessuti, null, size: 160, multi: (c, w, h, main) {
+  PatternDef('buffalo', 'Quadri boscaiolo', PatternFamily.tessuti, null, size: 240, multi: (c, w, h, main) {
     final dark = _shade(main, -0.38);
-    _weave(c, w, h, [for (var i = 0; i < 16; i++) i < 8 ? main : dark], [for (var i = 0; i < 16; i++) i < 8 ? main : dark]);
+    final seq = [for (var i = 0; i < 96; i++) (i % 48) < 24 ? main : dark];
+    _weave(c, w, h, seq, seq);
   }),
-  PatternDef('vichy', 'Vichy', PatternFamily.tessuti, null, size: 60, multi: (c, w, h, main) {
+  PatternDef('vichy', 'Vichy', PatternFamily.tessuti, null, size: 160, multi: (c, w, h, main) {
     _bg(c, w, h, const Color(0xFFFFFFFF));
     final half = Paint()..color = main.withAlpha(120);
-    c.drawRect(Rect.fromLTWH(0, 0, w / 2, h), half);
-    c.drawRect(Rect.fromLTWH(0, 0, w, h / 2), half);
-    c.drawRect(Rect.fromLTWH(0, 0, w / 2, h / 2), Paint()..color = main);
+    const n = 6;
+    final g = w / n;
+    for (var i = 0; i < n; i++) {
+      c.drawRect(Rect.fromLTWH(i * g, 0, g / 2, h), half);
+      c.drawRect(Rect.fromLTWH(0, i * g, w, g / 2), half);
+    }
+    for (var i = 0; i < n; i++) {
+      for (var j = 0; j < n; j++) {
+        c.drawRect(Rect.fromLTWH(i * g, j * g, g / 2, g / 2), Paint()..color = main);
+      }
+    }
+    final rnd = math.Random(3);
+    for (var i = 0; i < 400; i++) {
+      final y = rnd.nextDouble() * h;
+      final x = rnd.nextDouble() * w;
+      c.drawLine(Offset(x, y), Offset(x + 3, y), _stroke(Paint()..color = const Color(0x14000000), 0.8));
+    }
   }),
-  PatternDef('pied_de_poule', 'Pied-de-poule', PatternFamily.tessuti, null, size: 70, multi: (c, w, h, main) {
+  PatternDef('pied_de_poule', 'Pied-de-poule', PatternFamily.tessuti, null, size: 160, multi: (c, w, h, main) {
     final dark = _shade(main, -0.3), light = const Color(0xFFF3EFE6);
-    final seq = [for (var i = 0; i < 8; i++) i < 4 ? dark : light];
+    final seq = [for (var i = 0; i < 32; i++) i % 8 < 4 ? dark : light];
     _weave(c, w, h, seq, seq, twillLines: false);
   }),
   PatternDef('galles', 'Principe di Galles', PatternFamily.tessuti, null, size: 220, multi: (c, w, h, main) {
@@ -508,21 +545,27 @@ final List<PatternDef> kExtraPatterns = [
       }
     });
   }),
-  PatternDef('cuori_tirolesi', 'Cuori e tulipani tirolesi', PatternFamily.tirolesi, null, size: 200, multi: (c, w, h, main) {
+  PatternDef('cuori_tirolesi', 'Cuori e tulipani tirolesi', PatternFamily.tirolesi, null, size: 150, multi: (c, w, h, main) {
     _bg(c, w, h, const Color(0xFFF7EEDC));
     for (var j = 0; j < 2; j++) {
       for (var i = 0; i < 2; i++) {
         final o = Offset((i + 0.5) * w / 2 + (j.isOdd ? w / 4 : 0), (j + 0.5) * h / 2);
         _wrap2(c, w, h, () {
+          for (var k = 0; k < 8; k++) {
+            final a = k / 8 * math.pi * 2;
+            c.drawCircle(o + Offset(math.cos(a), math.sin(a)) * w * 0.21, 2.4, Paint()..color = const Color(0xFF2E7D32));
+          }
+        });
+        _wrap2(c, w, h, () {
           if ((i + j).isEven) {
-            c.drawPath(_heart(o, w * 0.15), Paint()..color = main);
+            c.drawPath(_heart(o, w * 0.19), Paint()..color = main);
             for (var k = 0; k < 10; k++) {
               final a = k / 10 * math.pi * 2;
               c.drawCircle(o + Offset(math.cos(a) * w * 0.07, math.sin(a) * w * 0.065 - w * 0.03), 2.2, Paint()..color = const Color(0xFFFFFFFF));
             }
             c.drawPath(_leafPath(o + Offset(0, -w * 0.02), o + Offset(0, -w * 0.11), w * 0.03), Paint()..color = const Color(0xFF2E7D32));
           } else {
-            _tulip(c, o - Offset(0, w * 0.06), w * 0.13, main);
+            _tulip(c, o - Offset(0, w * 0.07), w * 0.17, main);
           }
         });
       }
@@ -553,17 +596,23 @@ final List<PatternDef> kExtraPatterns = [
       c.drawPath(_star(Offset(x, h * 0.91), w * 0.025, w * 0.01, 4, 0), Paint()..color = const Color(0xFFFFFFFF));
     }
   }),
-  PatternDef('bavarese', 'Rombi bavaresi', PatternFamily.tirolesi, null, size: 90, aspect: 0.6, multi: (c, w, h, main) {
+  PatternDef('bavarese', 'Rombi bavaresi', PatternFamily.tirolesi, null, size: 200, aspect: 0.6, multi: (c, w, h, main) {
     _bg(c, w, h, const Color(0xFFFFFFFF));
-    final blue = main;
+    const n = 4;
+    final dw = w / n, dh = h / n;
     Path dia(Offset o) => Path()
-      ..moveTo(o.dx, o.dy - h / 2)
-      ..lineTo(o.dx + w / 2, o.dy)
-      ..lineTo(o.dx, o.dy + h / 2)
-      ..lineTo(o.dx - w / 2, o.dy)
+      ..moveTo(o.dx, o.dy - dh / 2)
+      ..lineTo(o.dx + dw / 2, o.dy)
+      ..lineTo(o.dx, o.dy + dh / 2)
+      ..lineTo(o.dx - dw / 2, o.dy)
       ..close();
-    c.drawPath(dia(Offset(w / 2, h / 2)), Paint()..color = blue);
-    c.drawPath(dia(Offset(w / 2, h / 2)), _stroke(Paint()..color = _shade(blue, -0.15), 1));
+    for (var i = 0; i < n; i++) {
+      for (var j = 0; j < n; j++) {
+        final o = Offset((i + 0.5) * dw, (j + 0.5) * dh);
+        c.drawPath(dia(o), Paint()..shader = ui.Gradient.linear(o - Offset(dw / 2, 0), o + Offset(dw / 2, 0), [_shade(main, 0.08), main]));
+        c.drawPath(dia(o), _stroke(Paint()..color = _shade(main, -0.18), 1));
+      }
+    }
   }),
   PatternDef('punto_croce', 'Punto croce', PatternFamily.tirolesi, null, size: 150, multi: (c, w, h, main) {
     _bg(c, w, h, const Color(0xFFF7F1E3));
@@ -684,8 +733,8 @@ final List<PatternDef> kExtraPatterns = [
   PatternDef('tropicale', 'Foglie tropicali', PatternFamily.frutta, null, size: 230, multi: (c, w, h, main) {
     _bg(c, w, h, main);
     const greens = [Color(0xFF1B5E20), Color(0xFF2E7D32), Color(0xFF388E3C), Color(0xFF43A047), Color(0xFF00695C)];
-    _scatter(c, w, h, 431, 8, (p, u, r) {
-      final len = 34 + u * 26;
+    _scatter(c, w, h, 431, 9, (p, u, r) {
+      final len = 60 + u * 40;
       final a = r.nextDouble() * 6.28;
       final d = Offset(math.cos(a), math.sin(a));
       final n = Offset(-d.dy, d.dx);
