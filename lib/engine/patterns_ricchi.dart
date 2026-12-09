@@ -27,7 +27,8 @@ Paint _wash(Color col, {double blur = 1.2}) => Paint()
   ..color = col
   ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
 
-Paint _grad(Offset a, Offset b, List<Color> cols) => Paint()..shader = ui.Gradient.linear(a, b, cols);
+Paint _grad(Offset a, Offset b, List<Color> cols) =>
+    Paint()..shader = ui.Gradient.linear(a, b, cols, [for (var i = 0; i < cols.length; i++) i / (cols.length - 1)]);
 
 // ------------------------------------------------------- piccoli soggetti
 
