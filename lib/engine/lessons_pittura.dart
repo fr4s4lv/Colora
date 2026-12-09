@@ -795,6 +795,10 @@ final List<Lesson> kPittura = [
           'a guazzo bianco, coprente. È un buon esempio di come le tecniche si combinano.', 'durer_lepre'),
       LessonStep.tavola('L\'olio', 'L\'olio asciuga in giorni: si può sfumare a lungo e lavorare a strati spessi. Rembrandt costruiva le luci '
           'del volto con colore denso, quasi scolpito.', 'rembrandt'),
+      LessonStep.tavola('La tempera', 'Prima dell\'olio si dipingeva a tempera: pigmento legato con tuorlo d\'uovo o colla. Asciuga subito, '
+          'quindi si sfuma a tratteggi sottili. Botticelli dipinse così la Nascita di Venere.', 'botticelli_venere'),
+      LessonStep.tavola('L\'affresco', 'Pigmenti stemperati in acqua e stesi sull\'intonaco ancora fresco: legante è la calce stessa, '
+          'che asciugando li imprigiona. Si dipinge una «giornata» per volta, senza ripensamenti.', 'angelico_annunciazione'),
     ],
   ),
   Lesson(
@@ -995,6 +999,8 @@ final List<Lesson> kPittura = [
           'rosso, a sinistra il blu-verde, al centro i grigi. Ogni casella ha il suo valore e il suo croma.', 'munsell_rosso'),
       LessonStep.tavola('Bilanciare', 'Nella sezione orizzontale a valore medio i dieci raggi hanno lunghezze diverse: '
           'per bilanciare due opposti si usano aree inversamente proporzionali alla loro intensità.', 'munsell_stella'),
+      LessonStep.tavola('Un punto di complementare', 'Nella nebbia blu-grigia di Monet basta un piccolo sole arancio, '
+          'il complementare, per accendere tutto il quadro.', 'monet_impressione'),
     ],
   ),
   Lesson(
@@ -1032,6 +1038,8 @@ final List<Lesson> kPittura = [
           'arancioni e viola accostati invece che mescolati.', 'seurat_studio'),
       LessonStep.tavola('La Grande Jatte', 'Nel quadro finito i tocchi sono minuti e regolari. Da lontano l\'erba al sole e '
           'l\'ombra fresca vibrano come luce vera.', 'seurat_jatte'),
+      LessonStep.tavola('Signac', 'Tocchi più grandi e regolari, come tessere di mosaico: arancio e azzurro accostati '
+          'fanno brillare il tramonto sull\'acqua.', 'signac_porto'),
     ],
   ),
   Lesson(
@@ -1065,6 +1073,8 @@ final List<Lesson> kPittura = [
           'e il cielo passa dall\'arancio al verde.', 'monet_autunno'),
       LessonStep.tavola('Turner', 'Il Rigi al tramonto: la montagna rosa è calda, il lago e la foschia sono freddi. La temperatura '
           'separa i piani meglio delle linee.', 'turner_rigi_rosso'),
+      LessonStep.tavola('Luce artificiale', 'Van Gogh: la lampada scalda la terrazza di gialli e arancio, il cielo notturno è blu e viola. '
+          'Caldo e freddo sono anche complementari.', 'vangogh_terrazza'),
     ],
   ),
   Lesson(
@@ -1230,6 +1240,10 @@ final List<Lesson> kPittura = [
       LessonStep('Velatura', 'Uno strato trasparente con più olio, a colore asciutto, scalda o raffredda una zona senza coprirla.',
           (c, k) => _demoOlio(c, k, 4)),
       LessonStep.tavola('Rembrandt', 'Ombre sottili e calde, luci del volto in impasto denso: la materia stessa diventa luce.', 'rembrandt'),
+      LessonStep.tavola('Van Eyck', 'Il primo maestro dell\'olio: decine di velature trasparenti una sull\'altra danno al verde '
+          'dell\'abito e al rosso del letto una profondità da smalto.', 'vaneyck_arnolfini'),
+      LessonStep.tavola('Tiziano', 'L\'ultimo Tiziano dipingeva a strati sottili su un fondo scuro, sfumando con le dita: '
+          'il volto emerge dal bruno quasi senza contorni.', 'tiziano'),
       LessonStep.tavola('Van Gogh', 'Pennellate dense e direzionali: il colore puro non viene sfumato ma accostato.', 'vangogh_grano'),
     ],
   ),
@@ -1292,6 +1306,8 @@ final List<Lesson> kPittura = [
           'sargent_venezia'),
       LessonStep.tavola('Rio dei Mendicanti', 'Lo stesso metodo con più colore: gondole scure, riflessi caldi, acqua verde-azzurra.', 'sargent_rio'),
       LessonStep.tavola('Il lago di Turner', 'Acqua ferma: riflessi lunghi e morbidi della montagna e della luce.', 'turner_rigi_rosso'),
+      LessonStep.tavola('Il riflesso del sole', 'Monet: il riflesso del sole è una colonna di tratti orizzontali arancio, '
+          'più lunga del sole stesso, spezzata dalle piccole onde.', 'monet_impressione'),
     ],
   ),
   Lesson(
@@ -1316,6 +1332,8 @@ final List<Lesson> kPittura = [
     exercises: ['Lo stesso paesaggio in tre versioni: mattino, mezzogiorno, tramonto (come i covoni di Monet).'],
     steps: [
       LessonStep.tavola('Monet', 'Primo piano caldo e materico, colline lontane azzurre e viola: la prospettiva aerea.', 'monet_estate'),
+      LessonStep.tavola('Corot', 'Uno studio dal vero nei Colli Albani: primo piano bruno e scuro, pianura lontana chiara e azzurrina, '
+          'il cielo grigio che dà il tono a tutto.', 'corot_marino'),
       LessonStep.tavola('Van Gogh', 'Il colore puro e la pennellata direzionale costruiscono lo spazio: il sentiero porta l\'occhio dentro il quadro.',
           'vangogh_grano'),
       LessonStep.tavola('Turner', 'La montagna e il lago sono quasi solo luce e atmosfera.', 'turner_rigi_rosso'),
@@ -1371,6 +1389,11 @@ final List<Lesson> kPittura = [
     exercises: ['Un fiore solo, in tre colori più il bianco.'],
     steps: [
       LessonStep.tavola('Van Gogh', 'Gialli caldi e freddi, pennellata densa che segue la forma dei petali, fondo complementare.', 'vangogh_girasoli'),
+      LessonStep.tavola('Fantin-Latour', 'Rose su un fondo bruno neutro: ogni fiore è una massa chiara con poche pennellate che ne '
+          'suggeriscono i petali. Il bianco non è mai bianco puro.', 'fantin_rose'),
+      LessonStep.tavola('Rose e gigli', 'I gigli bianchi hanno ombre grigio-viola e lilla; le rose in basso sono la nota calda.', 'fantin_gigli'),
+      LessonStep.tavola('Redouté', 'Il fiore botanico: acquerello preciso, petali costruiti per velature dal rosa chiaro al cremisi.', 'redoute_gallica'),
+      LessonStep.tavola('Il bianco ad acquerello', 'Una rosa bianca dipinta quasi solo con le ombre: grigi azzurri e rosati, il bianco è la carta.', 'redoute_alba'),
       LessonStep.tavola('Dürer', 'All\'estremo opposto: ogni filo d\'erba osservato uno per uno, a velature trasparenti.', 'durer_zolla'),
     ],
   ),
@@ -1401,6 +1424,8 @@ final List<Lesson> kPittura = [
       LessonStep.tavola('Vermeer', 'La finestra a sinistra illumina la cuffia, le braccia e il pane; il muro si scalda verso destra. '
           'Il blu del grembiule e il giallo del corpetto sono complementari.', 'vermeer_lattaia'),
       LessonStep.tavola('Chardin', 'Luce laterale su un fondo scuro e caldo: gli oggetti escono dall\'ombra.', 'chardin_gatto'),
+      LessonStep.tavola('Caravaggio', 'La luce entra da destra in un fascio diagonale: illumina i volti e le mani, il resto resta nell\'ombra. '
+          'È il chiaroscuro portato all\'estremo.', 'caravaggio_matteo'),
     ],
   ),
   Lesson(
