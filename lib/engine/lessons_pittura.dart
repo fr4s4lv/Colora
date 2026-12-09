@@ -23,7 +23,17 @@ const kPitturaAree = [
 
 const _carta = Color(0xFFF8F3E8);
 
-void _fondo(Canvas c, [Color col = _carta]) => c.drawRect(const Rect.fromLTWH(0, 0, 1000, 1000), Paint()..color = col);
+/// Foglio con la sua grana: piccole ombre e luci irregolari.
+void _fondo(Canvas c, [Color col = _carta]) {
+  c.drawRect(const Rect.fromLTWH(0, 0, 1000, 1000), Paint()..color = col);
+  final r = math.Random(77);
+  final scuro = Paint()..color = const Color(0x0C3A2A10);
+  final chiaro = Paint()..color = const Color(0x14FFFFFF);
+  for (var i = 0; i < 1400; i++) {
+    final o = Offset(r.nextDouble() * 1000, r.nextDouble() * 1000);
+    c.drawCircle(o, 0.8 + r.nextDouble() * 2.2, i.isEven ? scuro : chiaro);
+  }
+}
 
 Color _a(Color col, double a) => col.withValues(alpha: a);
 
@@ -41,71 +51,154 @@ Path _blob(double cx, double cy, double r, int seed, {double irr = 0.18, int n =
   return curvePath(xy, close: true);
 }
 
-/// Velatura d'acquerello: trasparente, con il bordo più scuro dove il colore si è asciugato.
-void _acquerello(Canvas c, Path p, Color col, {double a = 0.5, bool bagnato = false}) {
+/// Rettangolo dal bordo mosso, come una stesura a pennello.
+Path _irregolare(Rect r, int seed, {double amp = 7}) {
+  final rnd = math.Random(seed);
+  final pts = <Offset>[];
+  void lato(Offset a, Offset b, Offset n) {
+    final steps = math.max(4, ((b - a).distance / 38).round());
+    for (var i = 0; i < steps; i++) {
+      final t = i / steps;
+      pts.add(Offset.lerp(a, b, t)! + n * ((rnd.nextDouble() - 0.5) * 2 * amp));
+    }
+  }
+
+  lato(r.topLeft, r.topRight, const Offset(0, 1));
+  lato(r.topRight, r.bottomRight, const Offset(1, 0));
+  lato(r.bottomRight, r.bottomLeft, const Offset(0, 1));
+  lato(r.bottomLeft, r.topLeft, const Offset(1, 0));
+  return curvePath([for (final p in pts) ...[p.dx, p.dy]], close: true);
+}
+
+/// Granuli di pigmento depositati nelle valli della carta.
+void _granulazione(Canvas c, Path area, Color col, int seed, {double densita = 1, double a = 0.35}) {
+  final b = area.getBounds();
+  final rnd = math.Random(seed);
+  c.save();
+  c.clipPath(area);
+  final n = (b.width * b.height / 260 * densita).round().clamp(0, 2400);
+  final paint = Paint()..color = _a(Color.lerp(col, const Color(0xFF1A1410), 0.35)!, a);
+  for (var i = 0; i < n; i++) {
+    c.drawCircle(Offset(b.left + rnd.nextDouble() * b.width, b.top + rnd.nextDouble() * b.height),
+        0.7 + rnd.nextDouble() * 1.8, paint);
+  }
+  c.restore();
+}
+
+/// Velatura d'acquerello: trasparente, non uniforme, con il bordo più scuro dove il colore
+/// si è asciugato, qualche fioritura chiara e la granulazione del pigmento.
+void _acquerello(Canvas c, Path p, Color col, {double a = 0.5, bool bagnato = false, int seed = 1}) {
+  final b = p.getBounds();
+  final rnd = math.Random(seed);
   if (bagnato) {
     c.drawPath(p, Paint()
       ..color = _a(col, a)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 26));
+    for (var i = 0; i < 3; i++) {
+      final o = Offset(b.left + rnd.nextDouble() * b.width, b.top + rnd.nextDouble() * b.height);
+      c.drawCircle(o, b.shortestSide * (0.15 + rnd.nextDouble() * 0.2), Paint()
+        ..color = _a(col, a * 0.5)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30));
+    }
+    _granulazione(c, p, col, seed, densita: 0.5, a: 0.18);
     return;
   }
+  c.saveLayer(b.inflate(40), Paint()..blendMode = BlendMode.multiply);
+  // Il colore si accumula in modo irregolare: più denso in basso, dove scende la goccia.
   c.drawPath(p, Paint()
-    ..color = _a(col, a)
-    ..blendMode = BlendMode.multiply);
+    ..shader = Gradient.linear(b.topCenter, b.bottomCenter, [_a(col, a * 0.82), _a(col, a * 1.08)])
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2));
+  c.save();
+  c.clipPath(p);
+  for (var i = 0; i < 5; i++) {
+    final o = Offset(b.left + rnd.nextDouble() * b.width, b.top + rnd.nextDouble() * b.height);
+    final dark = rnd.nextBool();
+    c.drawCircle(o, b.shortestSide * (0.12 + rnd.nextDouble() * 0.3), Paint()
+      ..color = dark ? _a(col, a * 0.3) : const Color(0x33FFFFFF)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 24));
+  }
+  c.restore();
+  // Bordo asciugato.
   c.drawPath(p, Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 3.5
-    ..color = _a(col, math.min(1, a + 0.2))
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5));
+    ..strokeWidth = 4
+    ..color = _a(Color.lerp(col, const Color(0xFF000000), 0.15)!, math.min(1, a + 0.25))
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6));
+  _granulazione(c, p, col, seed);
+  c.restore();
 }
 
-/// Pennellata coprente lungo una curva, con le setole che lasciano righe.
+/// Pennellata coprente lungo una curva: corpo pieno, setole che lasciano righe e
+/// un finale «a secco» dove il colore si esaurisce.
 void _pennellata(Canvas c, List<double> xy, Color col, double w, {bool impasto = false, int seed = 1}) {
-  final path = curvePath(xy);
-  c.drawPath(path, Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round
-    ..strokeWidth = w
-    ..color = col);
   final rnd = math.Random(seed);
   final pts = sampleCurve(xy);
-  for (var s = 0; s < 6; s++) {
-    final off = (rnd.nextDouble() - 0.5) * w * 0.8;
-    final light = rnd.nextBool();
+  if (pts.length < 2) return;
+  Path filo(double off, double fine) {
     final q = Path();
-    for (var i = 0; i < pts.length; i++) {
+    final last = (pts.length * fine).round().clamp(2, pts.length);
+    for (var i = 0; i < last; i++) {
       final a = pts[math.max(0, i - 1)], b = pts[math.min(pts.length - 1, i + 1)];
       final d = b - a;
       final len = d.distance == 0 ? 1.0 : d.distance;
-      final n = Offset(-d.dy / len, d.dx / len) * off;
-      final pt = pts[i] + n;
+      final pt = pts[i] + Offset(-d.dy / len, d.dx / len) * off;
       i == 0 ? q.moveTo(pt.dx, pt.dy) : q.lineTo(pt.dx, pt.dy);
     }
-    c.drawPath(q, Paint()
+    return q;
+  }
+
+  // Il corpo è fatto di tante setole: le esterne finiscono prima.
+  final setole = (w / 2.2).round().clamp(8, 60);
+  for (var s = 0; s < setole; s++) {
+    final t = s / (setole - 1) - 0.5;
+    final fine = 1 - math.pow(t.abs() * 2, 3) * (0.25 + rnd.nextDouble() * 0.35);
+    final shade = (rnd.nextDouble() - 0.5) * 0.16;
+    final cc = shade > 0 ? Color.lerp(col, const Color(0xFFFFFFFF), shade)! : Color.lerp(col, const Color(0xFF000000), -shade)!;
+    c.drawPath(filo(t * w, fine.toDouble()), Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = impasto ? 3.2 : 1.6
-      ..color = light ? const Color(0x55FFFFFF) : const Color(0x33000000));
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = w / setole * 2.1
+      ..color = cc);
+  }
+  // Righe chiare e scure lasciate dalle setole.
+  for (var s = 0; s < 8; s++) {
+    final off = (rnd.nextDouble() - 0.5) * w * 0.85;
+    c.drawPath(filo(off, 0.55 + rnd.nextDouble() * 0.45), Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = impasto ? 3 : 1.5
+      ..color = rnd.nextBool() ? const Color(0x40FFFFFF) : const Color(0x2A000000));
   }
   if (impasto) {
     // Il rilievo: luce su un lato, ombra sull'altro.
-    c.drawPath(path.shift(const Offset(-3, -4)), Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = w * 0.18
-      ..color = const Color(0x66FFFFFF));
-    c.drawPath(path.shift(Offset(w * 0.32, w * 0.36)), Paint()
+    c.drawPath(filo(-w * 0.38, 0.9), Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = w * 0.12
-      ..color = const Color(0x40000000));
+      ..color = const Color(0x70FFFFFF));
+    c.drawPath(filo(w * 0.46, 0.85), Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = w * 0.1
+      ..color = const Color(0x40000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
   }
 }
 
-/// Rettangolo di colore piatto con un leggero bordo di pennello.
-void _campitura(Canvas c, Rect r, Color col) {
-  c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()..color = col);
+/// Campitura opaca (guazzo, acrilico): bordo mosso e leggere strisciate del pennello.
+void _campitura(Canvas c, Rect r, Color col, {int seed = 3}) {
+  final p = _irregolare(r, seed, amp: math.min(6, r.shortestSide * 0.05));
+  c.drawPath(p, Paint()..color = col);
+  c.save();
+  c.clipPath(p);
+  final rnd = math.Random(seed);
+  for (var y = r.top; y < r.bottom; y += 7 + rnd.nextDouble() * 6) {
+    c.drawLine(Offset(r.left, y), Offset(r.right, y + (rnd.nextDouble() - 0.5) * 8), Paint()
+      ..strokeWidth = 2 + rnd.nextDouble() * 3
+      ..color = rnd.nextBool() ? const Color(0x14FFFFFF) : const Color(0x10000000));
+  }
+  c.restore();
 }
 
 /// Mescola due pigmenti: la media perde un po' di luce, come succede sulla tavolozza.
@@ -403,7 +496,7 @@ void _demoAccostamento(Canvas c, LessonInk k) {
 void _demoOttica(Canvas c, LessonInk k) {
   _fondo(c);
   // A sinistra: verde mescolato sulla tavolozza. A destra: punti blu e gialli accostati.
-  c.drawRect(const Rect.fromLTWH(70, 200, 400, 600), Paint()..color = const Color(0xFF5A9440));
+  _campitura(c, const Rect.fromLTWH(70, 200, 400, 600), const Color(0xFF5A9440), seed: 70);
   final r = math.Random(9);
   c.drawRect(const Rect.fromLTWH(530, 200, 400, 600), Paint()..color = const Color(0xFFF2EDE2));
   for (var y = 210.0; y < 800; y += 17) {
@@ -436,30 +529,32 @@ void _demoAcquerelloStesure(Canvas c, LessonInk k, int fase) {
   _fondo(c);
   // 1 stesura piatta, 2 sfumata, 3 bagnato su bagnato, 4 bagnato su asciutto, 5 riserve, 6 velature
   if (fase >= 1) {
-    _acquerello(c, Path()..addRect(const Rect.fromLTWH(70, 80, 400, 250)), const Color(0xFF3A70B0), a: 0.5);
+    _acquerello(c, _irregolare(const Rect.fromLTWH(70, 80, 400, 250), 11), const Color(0xFF3A70B0), a: 0.5, seed: 11);
   }
   if (fase >= 2) {
-    c.drawRect(const Rect.fromLTWH(530, 80, 400, 250), Paint()
+    final sf = _irregolare(const Rect.fromLTWH(530, 80, 400, 250), 12);
+    c.drawPath(sf, Paint()
       ..shader = Gradient.linear(const Offset(0, 80), const Offset(0, 330), [_a(const Color(0xFFB03030), 0.75), _a(const Color(0xFFB03030), 0)]));
+    _granulazione(c, Path()..addRect(const Rect.fromLTWH(530, 80, 400, 130)), const Color(0xFFB03030), 12, a: 0.25);
   }
   if (fase >= 3) {
-    _acquerello(c, _blob(200, 510, 100, 3), const Color(0xFFE0A020), a: 0.6, bagnato: true);
-    _acquerello(c, _blob(300, 540, 90, 4), const Color(0xFF2A60B0), a: 0.55, bagnato: true);
+    _acquerello(c, _blob(200, 510, 100, 3), const Color(0xFFE0A020), a: 0.6, bagnato: true, seed: 3);
+    _acquerello(c, _blob(300, 540, 90, 4), const Color(0xFF2A60B0), a: 0.55, bagnato: true, seed: 4);
   }
   if (fase >= 4) {
-    _acquerello(c, _blob(640, 500, 90, 5), const Color(0xFFE0A020), a: 0.6);
-    _acquerello(c, _blob(760, 540, 90, 6), const Color(0xFF2A60B0), a: 0.55);
+    _acquerello(c, _blob(640, 500, 90, 5), const Color(0xFFE0A020), a: 0.6, seed: 5);
+    _acquerello(c, _blob(760, 540, 90, 6), const Color(0xFF2A60B0), a: 0.55, seed: 6);
   }
   if (fase >= 5) {
-    final fondo = Path()..addRect(const Rect.fromLTWH(70, 700, 400, 240));
+    final fondo = _irregolare(const Rect.fromLTWH(70, 700, 400, 240), 15);
     final buchi = Path()
       ..addOval(const Rect.fromLTWH(140, 760, 90, 60))
       ..addOval(const Rect.fromLTWH(300, 820, 110, 70));
-    _acquerello(c, Path.combine(PathOperation.difference, fondo, buchi), const Color(0xFF406A3A), a: 0.6);
+    _acquerello(c, Path.combine(PathOperation.difference, fondo, buchi), const Color(0xFF406A3A), a: 0.6, seed: 15);
   }
   if (fase >= 6) {
     for (var i = 0; i < 3; i++) {
-      _acquerello(c, Path()..addRect(Rect.fromLTWH(540 + i * 80.0, 700 + i * 40.0, 220, 160)), const Color(0xFF7A4AA0), a: 0.32);
+      _acquerello(c, _irregolare(Rect.fromLTWH(540 + i * 80.0, 700 + i * 40.0, 220, 160), 20 + i), const Color(0xFF7A4AA0), a: 0.32, seed: 20 + i);
     }
   }
 }
@@ -469,12 +564,12 @@ void _demoGuazzo(Canvas c, LessonInk k) {
   _campitura(c, const Rect.fromLTWH(70, 120, 860, 380), const Color(0xFF1F2E5A));
   // Chiaro su scuro: il guazzo copre.
   for (var i = 0; i < 9; i++) {
-    _campitura(c, Rect.fromLTWH(110 + i * 90.0, 200 + (i % 2) * 120.0, 70, 70), _tinta(i, 0.7, 0.98));
+    _campitura(c, Rect.fromLTWH(110 + i * 90.0, 200 + (i % 2) * 120.0, 70, 70), _tinta(i, 0.7, 0.98), seed: 30 + i);
   }
   // Campiture piatte affiancate, come un manifesto.
   const cols = [Color(0xFFE85A30), Color(0xFFF2C640), Color(0xFF3A8A6A), Color(0xFFEDE4D2)];
   for (var i = 0; i < 4; i++) {
-    _campitura(c, Rect.fromLTWH(70 + i * 218.0, 560, 208, 330), cols[i]);
+    _campitura(c, Rect.fromLTWH(70 + i * 218.0, 560, 208, 330), cols[i], seed: 40 + i);
   }
 }
 
@@ -493,7 +588,7 @@ void _demoAcrilico(Canvas c, LessonInk k, int fase) {
   if (fase >= 3) {
     // Sfumare in fretta: a bande, finché il colore è fresco.
     for (var i = 0; i < 8; i++) {
-      c.drawRect(Rect.fromLTWH(120 + i * 95.0, 760, 96, 120), Paint()..color = Color.lerp(const Color(0xFF2B4E8C), const Color(0xFFF0D26A), i / 7)!);
+      _campitura(c, Rect.fromLTWH(120 + i * 95.0, 760, 100, 120), Color.lerp(const Color(0xFF2B4E8C), const Color(0xFFF0D26A), i / 7)!, seed: 50 + i);
     }
   }
 }
@@ -637,14 +732,14 @@ void _demoCopia(Canvas c, LessonInk k, int fase) {
   _fondo(c);
   // Copia per masse: prima le zone di colore grandi, poi le medie, poi i dettagli.
   if (fase >= 1) {
-    c.drawRect(const Rect.fromLTWH(60, 120, 880, 280), Paint()..color = const Color(0xFF8AA08A));
-    c.drawRect(const Rect.fromLTWH(60, 400, 880, 480), Paint()..color = const Color(0xFF6E9A3A));
+    _campitura(c, const Rect.fromLTWH(60, 120, 880, 280), const Color(0xFF8AA08A), seed: 61);
+    _campitura(c, const Rect.fromLTWH(60, 400, 880, 480), const Color(0xFF6E9A3A), seed: 62);
     c.drawPath(polyPath([60, 330, 300, 300, 60, 520], close: true), Paint()..color = const Color(0xFF9AB0D0));
   }
   if (fase >= 2) {
     c.drawPath(polyPath([600, 300, 700, 300, 720, 860, 580, 860], close: true), Paint()..color = const Color(0xFF5A4060));
     c.drawPath(polyPath([760, 480, 900, 480, 930, 860, 740, 860], close: true), Paint()..color = const Color(0xFF4A2A3A));
-    c.drawRect(const Rect.fromLTWH(60, 700, 880, 180), Paint()..color = const Color(0x553A5A2A));
+    _campitura(c, const Rect.fromLTWH(60, 700, 880, 180), const Color(0x553A5A2A), seed: 63);
   }
   if (fase >= 3) {
     final r = math.Random(3);
