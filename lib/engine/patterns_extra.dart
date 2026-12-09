@@ -81,6 +81,24 @@ void _damask(Canvas c, Offset o, double s, Paint p, Paint cut) {
         vein);
     // petali laterali della corona
     c.drawPath(_leafPath(Offset(0, -s * 0.62), Offset(s * 0.34, -s * 0.95), s * 0.1), p);
+    // riccioli e foglioline che arricchiscono il contorno
+    final curl = _stroke(p, s * 0.035);
+    c.drawPath(
+        Path()
+          ..moveTo(s * 0.55, -s * 0.7)
+          ..cubicTo(s * 0.75, -s * 1.0, s * 1.05, -s * 0.85, s * 0.98, -s * 0.62)
+          ..cubicTo(s * 0.93, -s * 0.48, s * 0.8, -s * 0.55, s * 0.84, -s * 0.64),
+        curl);
+    c.drawPath(_leafPath(Offset(s * 0.92, -s * 0.2), Offset(s * 1.12, -s * 0.38), s * 0.06), p);
+    c.drawPath(_leafPath(Offset(s * 0.9, s * 0.05), Offset(s * 1.12, s * 0.12), s * 0.06), p);
+    c.drawPath(
+        Path()
+          ..moveTo(s * 0.7, s * 0.68)
+          ..cubicTo(s * 0.9, s * 0.95, s * 0.6, s * 1.1, s * 0.48, s * 0.95),
+        curl);
+    for (var i = 0; i < 4; i++) {
+      c.drawCircle(Offset(s * (0.32 + i * 0.07), -s * (0.25 + i * 0.12)), s * 0.022, cut);
+    }
     // piccola voluta alla base
     c.drawCircle(Offset(s * 0.22, s * 0.92), s * 0.07, p);
     c.drawPath(_leafPath(Offset(0, s * 0.8), Offset(s * 0.28, s * 1.0), s * 0.07), p);

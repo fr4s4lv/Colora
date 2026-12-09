@@ -80,16 +80,28 @@ void _poinsettia(Canvas c, Offset o, double r, double rot) {
 }
 
 void _rose(Canvas c, Offset o, double r, Color col) {
-  final light = _shade(col, 0.18), dark = _shade(col, -0.2);
-  c.drawCircle(o, r, _wash(_shade(col, -0.05), blur: r * 0.08));
-  for (var k = 0; k < 7; k++) {
-    final a = k * 0.9;
-    final rr = r * (0.9 - k * 0.11);
-    final cen = o + Offset(math.cos(a), math.sin(a)) * r * 0.06;
-    c.drawCircle(cen, rr, Paint()..shader = ui.Gradient.radial(cen - Offset(rr * 0.3, rr * 0.4), rr * 1.2, [light, col, dark], [0, 0.6, 1]));
-    c.drawArc(Rect.fromCircle(center: cen, radius: rr), a + 0.3, 2.4, false, _stroke(Paint()..color = _shade(col, -0.28).withAlpha(140), r * 0.035));
+  final light = _shade(col, 0.14), dark = _shade(col, -0.22);
+  for (var i = 0; i < 3; i++) {
+    final a = i * 2.1 + 0.4;
+    final tip = o + Offset(math.cos(a), math.sin(a)) * r * 1.35;
+    c.drawPath(_leafPath(o, tip, r * 0.32), _grad(o, tip, const [Color(0xFF3E6B3F), Color(0xFF6E9A5E)]));
   }
-  c.drawArc(Rect.fromCircle(center: o, radius: r * 0.16), 0, 4.5, false, _stroke(Paint()..color = dark, r * 0.05));
+  // petali esterni, poi sempre più chiusi verso il centro
+  for (var ring = 0; ring < 3; ring++) {
+    final n = 7 - ring * 2;
+    final rr = r * (1 - ring * 0.28);
+    for (var i = 0; i < n; i++) {
+      final a = i / n * math.pi * 2 + ring * 0.5;
+      final cen = o + Offset(math.cos(a), math.sin(a)) * rr * 0.45;
+      final pr = rr * 0.55;
+      c.drawCircle(cen, pr, Paint()
+        ..shader = ui.Gradient.radial(cen + Offset(math.cos(a), math.sin(a)) * pr * 0.5, pr * 1.2, [light, col, dark], [0, 0.55, 1]));
+      c.drawArc(Rect.fromCircle(center: cen, radius: pr), a - 1.2, 2.4, false, _stroke(Paint()..color = _shade(col, 0.22).withAlpha(200), r * 0.025));
+    }
+  }
+  c.drawCircle(o, r * 0.22, Paint()..color = dark);
+  c.drawArc(Rect.fromCircle(center: o, radius: r * 0.14), 0.5, 4.2, false, _stroke(Paint()..color = _shade(col, -0.35), r * 0.04));
+  c.drawArc(Rect.fromCircle(center: o + Offset(r * 0.03, 0), radius: r * 0.07), 2.5, 3.5, false, _stroke(Paint()..color = _shade(col, -0.35), r * 0.035));
 }
 
 void _peony(Canvas c, Offset o, double r, math.Random rnd) {
@@ -401,8 +413,8 @@ final List<PatternDef> kRichPatterns = [
   // -------------------------------------------------------- damascati
   PatternDef('fogliame_barocco', 'Fogliame barocco', PatternFamily.damascati, null, size: 280, res: 512, multi: (c, w, h, main) {
     _bg(c, w, h, main);
-    final leaf = Paint()..color = _shade(main, 0.1);
-    final leaf2 = Paint()..color = _shade(main, 0.06);
+    final leaf = Paint()..color = _shade(main, 0.17);
+    final leaf2 = Paint()..color = _shade(main, 0.11);
     final vein = _stroke(Paint()..color = main, w * 0.004);
     void acanthus(Offset o, double len, double ang) {
       final d = Offset(math.cos(ang), math.sin(ang));
@@ -413,10 +425,10 @@ final List<PatternDef> kRichPatterns = [
         final l = len * (0.45 - t * 0.06);
         for (final sx in [1.0, -1.0]) {
           final tip = b + (d * 0.55 + n * sx) * l * 0.7;
-          c.drawPath(_leafPath(b, tip, l * 0.16), k.isEven ? leaf : leaf2);
+          c.drawPath(_leafPath(b, tip, l * 0.26), k.isEven ? leaf : leaf2);
         }
       }
-      c.drawPath(_leafPath(o, o + d * len, len * 0.13), leaf);
+      c.drawPath(_leafPath(o, o + d * len, len * 0.2), leaf);
       c.drawLine(o, o + d * len * 0.95, vein);
       final curl = o + d * len;
       c.drawArc(Rect.fromCircle(center: curl + n * len * 0.08, radius: len * 0.08), ang - math.pi / 2, 4.2, false, _stroke(leaf, len * 0.035));
@@ -437,7 +449,7 @@ final List<PatternDef> kRichPatterns = [
         for (var i = 1; i < 7; i++) {
           final p = pts[(i * pts.length / 7).floor()];
           final up = i.isEven ? -1.0 : 1.0;
-          acanthus(p, w * (0.13 + rnd.nextDouble() * 0.05), -math.pi / 2 * up + (rnd.nextDouble() - 0.5) * 0.9 - 0.3);
+          acanthus(p, w * (0.17 + rnd.nextDouble() * 0.06), -math.pi / 2 * up + (rnd.nextDouble() - 0.5) * 0.9 - 0.3);
         }
       }
     });
@@ -496,7 +508,7 @@ final List<PatternDef> kRichPatterns = [
     final items = [
       for (var i = 0; i < 9; i++)
         (Offset(((i % 3) + 0.5 + (rnd.nextDouble() - 0.5) * 0.35) * w / 3, ((i ~/ 3) + 0.5 + (rnd.nextDouble() - 0.5) * 0.3) * h / 3),
-            w * (0.09 + rnd.nextDouble() * 0.025), (rnd.nextDouble() - 0.5) * 1.0, i % 6),
+            w * (0.11 + rnd.nextDouble() * 0.03), (rnd.nextDouble() - 0.5) * 1.0, i % 6),
     ];
     _wrap2(c, w, h, () {
       for (final (o, s, rot, kind) in items) {
@@ -656,15 +668,14 @@ final List<PatternDef> kRichPatterns = [
     _bg(c, w, h, _tint(main, 0.97, sat: 0.2));
     final s = w / 512;
     _wrap2(c, w, h, () {
-      _reindeer(c, Offset(140, 150) * s, 70 * s);
-      _reindeer(c, Offset(380, 380) * s, 64 * s);
-      _candy(c, Offset(360, 110) * s, 60 * s, 0.4);
-      _candy(c, Offset(130, 400) * s, 55 * s, -0.3);
-      _candy(c, Offset(480, 230) * s, 45 * s, 0.9);
-      _holly(c, Offset(270, 250) * s, 40 * s, 0.3, rnd: math.Random(5));
-      _holly(c, Offset(30, 300) * s, 36 * s, 2.0, rnd: math.Random(6));
-      _holly(c, Offset(260, 480) * s, 34 * s, -0.6, rnd: math.Random(7));
-      _berries(c, Offset(450, 40) * s, 3, 10 * s, math.Random(8));
+      _reindeer(c, Offset(140, 160) * s, 88 * s);
+      _reindeer(c, Offset(380, 400) * s, 82 * s);
+      _candy(c, Offset(370, 120) * s, 78 * s, 0.4);
+      _candy(c, Offset(120, 420) * s, 72 * s, -0.3);
+      _holly(c, Offset(270, 260) * s, 52 * s, 0.3, rnd: math.Random(5));
+      _holly(c, Offset(20, 300) * s, 46 * s, 2.0, rnd: math.Random(6));
+      _holly(c, Offset(470, 250) * s, 44 * s, -0.6, rnd: math.Random(7));
+      _berries(c, Offset(250, 30) * s, 3, 14 * s, math.Random(8));
     });
   }),
   PatternDef('bosco_natale', 'Bosco di Natale', PatternFamily.natale, null, size: 340, res: 512, multi: (c, w, h, main) {
@@ -676,11 +687,11 @@ final List<PatternDef> kRichPatterns = [
     }
     final greens = [const Color(0xFF55795A), const Color(0xFF3F6B4C), const Color(0xFF6E8F6A), const Color(0xFF4A6E62), const Color(0xFF7D9A76)];
     final things = <(Offset, int, double, int)>[];
-    for (var row = 0; row < 5; row++) {
-      for (var col = 0; col < 5; col++) {
-        final p = Offset((col + 0.5 + (row.isOdd ? 0.5 : 0) + (rnd.nextDouble() - 0.5) * 0.3) * w / 5, (row + 0.85) * h / 5);
-        final kind = rnd.nextInt(10);
-        things.add((p, kind, w * (0.13 + rnd.nextDouble() * 0.06), rnd.nextInt(1 << 20)));
+    for (var row = 0; row < 6; row++) {
+      for (var col = 0; col < 6; col++) {
+        final p = Offset((col + 0.5 + (row.isOdd ? 0.5 : 0) + (rnd.nextDouble() - 0.5) * 0.3) * w / 6, (row + 0.9) * h / 6);
+        final kind = rnd.nextInt(12);
+        things.add((p, kind, w * (0.17 + rnd.nextDouble() * 0.08), rnd.nextInt(1 << 20)));
       }
     }
     things.sort((a, b) => a.$1.dy.compareTo(b.$1.dy));
