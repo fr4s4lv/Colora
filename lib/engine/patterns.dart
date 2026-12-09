@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'util.dart';
 
 part 'patterns_extra.dart';
+part 'patterns_ricchi.dart';
 
 /// Motivi (pattern) per il secchiello e per i pennelli.
 ///
@@ -78,8 +79,17 @@ class PatternDef {
   /// Altezza della mattonella rispetto alla larghezza.
   final double aspect;
 
+  /// Larghezza in pixel della mattonella (più grande per i motivi ricchi di dettagli).
+  final int res;
+
   const PatternDef(this.id, this.name, this.family, this._draw,
-      {this.size = 96, this.second = PatternSecond.chiaro, this.noise = -1, this.file, this.multi, this.aspect = 1});
+      {this.size = 96,
+      this.second = PatternSecond.chiaro,
+      this.noise = -1,
+      this.file,
+      this.multi,
+      this.aspect = 1,
+      this.res = kPatternTile});
 
   bool get colored => file != null || multi != null;
 }
@@ -139,6 +149,7 @@ final List<PatternDef> kBuiltInPatterns = [
   ...kColorPatterns,
   ...kMorePatterns,
   ...kExtraPatterns,
+  ...kRichPatterns,
   // ------------------------------------------------------------ geometrici
   PatternDef('righe', 'Righe', PatternFamily.geometrici, (c, t, ink) {
     c.drawRect(Rect.fromLTWH(0, 0, t, t / 2), ink);
@@ -707,7 +718,7 @@ class PatternLibrary {
     final key = '${d.id}_${main.toARGB32()}';
     final hit = _multi.remove(key);
     if (hit != null) return _multi[key] = hit;
-    final w = kPatternTile.toDouble(), h = (kPatternTile * d.aspect).roundToDouble();
+    final w = d.res.toDouble(), h = (d.res * d.aspect).roundToDouble();
     final rec = ui.PictureRecorder();
     final c = Canvas(rec, Rect.fromLTWH(0, 0, w, h));
     d.multi!(c, w, h, main);

@@ -255,6 +255,25 @@ void main() {
       ]),
     )));
     await _shot(t, '17_motivi_nuovi');
+    await t.pumpWidget(_wrap(Container(
+      key: const ValueKey('motivi-ricchi'),
+      color: const Color(0xFF222226),
+      padding: const EdgeInsets.all(12),
+      child: Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final (i, d) in kRichPatterns.indexed)
+          SizedBox(
+            width: 340,
+            height: 340,
+            child: CustomPaint(
+              painter: PatternSwatchPainter(d.id, [
+                const Color(0xFF1E3A8A), const Color(0xFF9E9E8E), const Color(0xFFC9A227), const Color(0xFFC8102E),
+                const Color(0xFFB71C1C), const Color(0xFFF2E6C9), const Color(0xFFEFE7D4), const Color(0xFFFFFFFF), const Color(0xFF1B3A2A),
+              ][i % 9], PatternSecond.auto, 0),
+            ),
+          ),
+      ]),
+    )));
+    await _shot(t, '18_motivi_ricchi');
     for (final id in ['mani', 'corpo', 'movimento']) {
       final l = lessonById(id)!;
       await t.pumpWidget(_wrap(Container(
