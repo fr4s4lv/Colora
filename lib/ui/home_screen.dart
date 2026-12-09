@@ -512,8 +512,10 @@ class _ContinueCard extends StatelessWidget {
     return _HoverCard(
       onTap: onOpen,
       gradient: const [Color(0xFF3A2F2B), Color(0xFF242129)],
-      child: SizedBox(
-        height: 132,
+      child: LayoutBuilder(builder: (context, cons) {
+        final narrow = cons.maxWidth < 560;
+        return SizedBox(
+        height: narrow ? 96 : 132,
         child: Row(children: [
           AspectRatio(
             aspectRatio: 4 / 3,
@@ -524,7 +526,7 @@ class _ContinueCard extends StatelessWidget {
                   : const Icon(Icons.brush_rounded, color: Colors.black26, size: 40),
             ),
           ),
-          const SizedBox(width: 20),
+          SizedBox(width: narrow ? 12 : 20),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('CONTINUA', style: Studio.label),
@@ -534,15 +536,19 @@ class _ContinueCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Studio.text, fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 2),
-              Text('Ultima modifica: ${dataBreve(meta.modified)}', style: const TextStyle(color: Studio.textDim, fontSize: 13)),
+              Text('Ultima modifica: ${dataBreve(meta.modified)}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Studio.textDim, fontSize: 13)),
             ]),
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: FilledButton.icon(onPressed: onOpen, icon: const Icon(Icons.play_arrow_rounded), label: const Text('Riprendi')),
+            padding: EdgeInsets.only(right: narrow ? 12 : 20),
+            child: narrow
+                ? const Icon(Icons.play_circle_fill_rounded, color: Studio.accent, size: 36)
+                : FilledButton.icon(onPressed: onOpen, icon: const Icon(Icons.play_arrow_rounded), label: const Text('Riprendi')),
           ),
         ]),
-      ),
+      );
+      }),
     );
   }
 }
