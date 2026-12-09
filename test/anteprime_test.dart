@@ -17,6 +17,7 @@ import 'package:colora/ui/editor_screen.dart';
 import 'package:colora/ui/home_screen.dart';
 import 'package:colora/ui/import_flow.dart';
 import 'package:colora/ui/reference.dart';
+import 'package:colora/ui/patterns_screen.dart';
 import 'package:colora/ui/tool_panels.dart';
 import 'package:colora/engine/patterns.dart';
 import 'package:colora/ui/theme.dart';
@@ -274,6 +275,9 @@ void main() {
       ]),
     )));
     await _shot(t, '18_motivi_ricchi');
+    await t.pumpWidget(_wrap(PatternsScreen(key: const ValueKey('galleria-motivi'), app: app)));
+    await t.pump();
+    await _shot(t, '19_galleria_motivi');
     for (final id in ['mani', 'corpo', 'movimento']) {
       final l = lessonById(id)!;
       await t.pumpWidget(_wrap(Container(

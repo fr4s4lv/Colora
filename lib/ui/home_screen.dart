@@ -10,8 +10,10 @@ import '../engine/coloring_pages.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
 import '../engine/paper.dart';
+import '../engine/patterns.dart';
 import '../engine/store.dart';
 import 'colors_screen.dart';
+import 'patterns_screen.dart';
 import 'course_screen.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
@@ -250,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final mobile = Platform.isIOS || Platform.isAndroid;
-    final actions = <_Action>[
+    final create = <_Action>[
       _Action('Nuovo foglio', 'Carta, tela, lavagna e altro', const [Color(0xFF3C3A44), Color(0xFF26252B)],
           _ActionArt.sheet, () => _new()),
       _Action('Disegni da colorare', 'Mandala, animali, paesaggi', const [Color(0xFF41364A), Color(0xFF28222E)],
@@ -259,15 +261,38 @@ class _HomeScreenState extends State<HomeScreen> {
           const [Color(0xFF2E4136), Color(0xFF1E2A23)], _ActionArt.file, () => _importMenu(mobile)),
       _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
           _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
-      _Action('Corso di disegno', 'Ritratto e natura passo per passo', const [Color(0xFF2B3A52), Color(0xFF1C2535)],
+    ];
+    final learn = <_Action>[
+      _Action('Corso di disegno', 'Ritratto, natura, colore', const [Color(0xFF2B3A52), Color(0xFF1C2535)],
           _ActionArt.course, () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => CourseScreen(app: app)),
               )),
-      _Action('Colori', 'Tavolozze e colori con nome (RAL…)', const [Color(0xFF4A2E3E), Color(0xFF2C1D26)],
+      _Action('Corso di pittura', 'Tecniche, colori, supporti', const [Color(0xFF3D4A2B), Color(0xFF252D1B)],
+          _ActionArt.painting, () => showMessage(context, 'Il corso di pittura è in preparazione.'),
+          badge: 'In arrivo'),
+    ];
+    final colors = <_Action>[
+      _Action('Colori', 'RAL, Munsell, pigmenti storici', const [Color(0xFF4A2E3E), Color(0xFF2C1D26)],
           _ActionArt.colors, () async {
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ColorsScreen(app: app)));
       }),
+      _Action('Motivi', '${PatternLibrary.instance.all.length} fantasie e glitter', const [Color(0xFF3B2F4F), Color(0xFF241D31)],
+          _ActionArt.patterns, () async {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PatternsScreen(app: app)));
+      }),
     ];
+    Widget grid(List<_Action> list) => SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          sliver: SliverGrid(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 230,
+              mainAxisExtent: 176,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 14,
+            ),
+            delegate: SliverChildBuilderDelegate((ctx, i) => _ActionCard(action: list[i]), childCount: list.length),
+          ),
+        );
     return Scaffold(
       backgroundColor: Studio.bgDeep,
       body: Container(
@@ -312,7 +337,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                   ),
                                 ),
-                                const Text('Disegna, colora e crea spirografie',
+                                const Text('Disegna, colora, dipingi e impara',
                                     style: TextStyle(color: Studio.textDim, fontSize: 14)),
                               ],
                             ),
@@ -326,22 +351,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                  const SliverToBoxAdapter(child: _SectionTitle('Inizia')),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    sliver: SliverGrid(
-                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 230,
-                        mainAxisExtent: 176,
-                        mainAxisSpacing: 14,
-                        crossAxisSpacing: 14,
-                      ),
-                      delegate: SliverChildBuilderDelegate(
-                        (ctx, i) => _ActionCard(action: actions[i]),
-                        childCount: actions.length,
+                  if (items.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                        child: _ContinueCard(
+                          meta: items.first,
+                          thumb: app.store.thumbFile(items.first.id),
+                          onOpen: () => _openMeta(items.first),
+                        ),
                       ),
                     ),
-                  ),
+                  const SliverToBoxAdapter(child: _SectionTitle('Crea')),
+                  grid(create),
+                  const SliverToBoxAdapter(child: _SectionTitle('Impara')),
+                  grid(learn),
+                  const SliverToBoxAdapter(child: _SectionTitle('Colori e motivi')),
+                  grid(colors),
                   SliverToBoxAdapter(
                     child: _SectionTitle('Le mie opere', trailing: items.isEmpty ? null : '${items.length}'),
                   ),
@@ -462,7 +488,7 @@ class _HoverCardState extends State<_HoverCard> {
   }
 }
 
-enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors }
+enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting }
 
 class _Action {
   final String title;
@@ -470,7 +496,55 @@ class _Action {
   final List<Color> gradient;
   final _ActionArt art;
   final VoidCallback onTap;
-  _Action(this.title, this.subtitle, this.gradient, this.art, this.onTap);
+  final String? badge;
+  _Action(this.title, this.subtitle, this.gradient, this.art, this.onTap, {this.badge});
+}
+
+/// Riquadro «Continua»: l'ultima opera, in grande.
+class _ContinueCard extends StatelessWidget {
+  final ArtworkMeta meta;
+  final File thumb;
+  final VoidCallback onOpen;
+  const _ContinueCard({required this.meta, required this.thumb, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    return _HoverCard(
+      onTap: onOpen,
+      gradient: const [Color(0xFF3A2F2B), Color(0xFF242129)],
+      child: SizedBox(
+        height: 132,
+        child: Row(children: [
+          AspectRatio(
+            aspectRatio: 4 / 3,
+            child: Container(
+              color: Studio.paper,
+              child: thumb.existsSync()
+                  ? Image.file(thumb, fit: BoxFit.cover, gaplessPlayback: true)
+                  : const Icon(Icons.brush_rounded, color: Colors.black26, size: 40),
+            ),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('CONTINUA', style: Studio.label),
+              const SizedBox(height: 4),
+              Text(meta.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Studio.text, fontSize: 20, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text('Ultima modifica: ${dataBreve(meta.modified)}', style: const TextStyle(color: Studio.textDim, fontSize: 13)),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 20),
+            child: FilledButton.icon(onPressed: onOpen, icon: const Icon(Icons.play_arrow_rounded), label: const Text('Riprendi')),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 class _ActionCard extends StatelessWidget {
@@ -487,7 +561,22 @@ class _ActionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: CustomPaint(size: Size.infinite, painter: _ActionArtPainter(action.art))),
+            Expanded(
+              child: Stack(children: [
+                Positioned.fill(child: CustomPaint(painter: _ActionArtPainter(action.art))),
+                if (action.badge != null)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: Studio.accent, borderRadius: BorderRadius.circular(10)),
+                      child: Text(action.badge!,
+                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+              ]),
+            ),
             const SizedBox(height: 10),
             Text(action.title, style: const TextStyle(color: Studio.text, fontSize: 15, fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
@@ -611,24 +700,93 @@ class _ActionArtPainter extends CustomPainter {
         );
         break;
       case _ActionArt.colors:
-        final cols = [0xFFE53935, 0xFFFF9800, 0xFFFFEB3B, 0xFF43A047, 0xFF1E88E5, 0xFF8E24AA];
+        // mazzetta di campioni aperta a ventaglio
+        final cols = [
+          0xFF7B1F2A, 0xFFC8102E, 0xFFE65100, 0xFFF2C12E, 0xFF8BC34A, 0xFF2E7D32, 0xFF00838F, 0xFF1E88E5, 0xFF3949AB, 0xFF8E24AA,
+        ];
+        final pivot = Offset(cx, h * 0.98);
         for (var i = 0; i < cols.length; i++) {
-          final r = Rect.fromCenter(
-              center: Offset(cx - h * 0.35 + i * h * 0.14, h / 2 + (i.isEven ? -6 : 6)), width: h * 0.2, height: h * 0.8);
+          final a = -1.05 + i * 2.1 / (cols.length - 1);
+          canvas.save();
+          canvas.translate(pivot.dx, pivot.dy);
+          canvas.rotate(a);
+          final r = Rect.fromLTWH(-h * 0.11, -h * 0.92, h * 0.22, h * 0.92);
+          canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(5)).shift(const Offset(1.5, 2)),
+              Paint()
+                ..color = const Color(0x55000000)
+                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+          canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(5)), Paint()..color = const Color(0xFFF8F5EE));
+          final base = Color(cols[i]);
+          for (var k = 0; k < 3; k++) {
+            final t = 0.25 - k * 0.22;
+            final col = Color.lerp(base, t > 0 ? Colors.white : Colors.black, t.abs())!;
+            canvas.drawRect(Rect.fromLTWH(r.left + 2.5, r.top + 3 + k * h * 0.16, r.width - 5, h * 0.15), Paint()..color = col);
+          }
+          canvas.restore();
+        }
+        canvas.drawCircle(pivot - Offset(0, h * 0.06), h * 0.045, Paint()..color = const Color(0xFFB0A89A));
+        canvas.drawCircle(pivot - Offset(0, h * 0.06), h * 0.02, Paint()..color = const Color(0xFF5A544C));
+        break;
+      case _ActionArt.patterns:
+        // tre campioni di stoffa con motivi diversi
+        final ids = ['scozzese', 'damasco_oro', 'fiori_misti'];
+        final tint = [const Color(0xFFC8102E), const Color(0xFF1E3A8A), const Color(0xFFF48FB1)];
+        for (var i = 0; i < 3; i++) {
+          final r = Rect.fromCenter(center: Offset(cx - h * 0.28 + i * h * 0.28, h / 2 + (i - 1) * 4), width: h * 0.62, height: h * 0.8);
           canvas.save();
           canvas.translate(r.center.dx, r.center.dy);
-          canvas.rotate((i - 2.5) * 0.12);
+          canvas.rotate((i - 1) * 0.16);
           canvas.translate(-r.center.dx, -r.center.dy);
-          canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)).shift(const Offset(0, 3)),
+          final rr = RRect.fromRectAndRadius(r, const Radius.circular(6));
+          canvas.drawRRect(rr.shift(const Offset(0, 3)),
               Paint()
                 ..color = const Color(0x66000000)
-                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
-          canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()..color = Colors.white);
-          canvas.drawRRect(
-              RRect.fromRectAndRadius(Rect.fromLTWH(r.left + 3, r.top + 3, r.width - 6, r.height * 0.62),
-                  const Radius.circular(4)),
-              Paint()..color = Color(cols[i]));
+                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+          canvas.save();
+          canvas.clipRRect(rr);
+          canvas.translate(r.left, r.top);
+          final d = PatternLibrary.instance.def(ids[i]);
+          final p = d == null ? null : PatternLibrary.instance.paint(PatternSpec(ids[i], scale: r.width * 0.9 / d.size), tint[i]);
+          canvas.drawRect(Offset.zero & r.size, p ?? (Paint()..color = tint[i]));
           canvas.restore();
+          canvas.restore();
+        }
+        break;
+      case _ActionArt.painting:
+        // tela sul cavalletto e tavolozza
+        final leg = Paint()
+          ..color = const Color(0xFF8D6E4C)
+          ..strokeWidth = h * 0.045
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(Offset(cx - h * 0.32, h * 0.98), Offset(cx, h * 0.02), leg);
+        canvas.drawLine(Offset(cx + h * 0.32, h * 0.98), Offset(cx, h * 0.02), leg);
+        final cv = Rect.fromCenter(center: Offset(cx, h * 0.42), width: h * 0.72, height: h * 0.56);
+        _sheet(canvas, cv, color: const Color(0xFFF6F1E6));
+        canvas.save();
+        canvas.clipRect(cv.deflate(4));
+        canvas.drawRect(cv, Paint()
+          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color(0xFF8EC5FF), Color(0xFFFFE0B2)]).createShader(cv));
+        canvas.drawCircle(cv.center + Offset(cv.width * 0.2, -cv.height * 0.12), cv.height * 0.12, Paint()..color = const Color(0xFFFFB74D));
+        canvas.drawPath(
+            Path()
+              ..moveTo(cv.left, cv.bottom)
+              ..quadraticBezierTo(cv.left + cv.width * 0.3, cv.top + cv.height * 0.45, cv.left + cv.width * 0.6, cv.bottom - cv.height * 0.2)
+              ..quadraticBezierTo(cv.left + cv.width * 0.8, cv.top + cv.height * 0.55, cv.right, cv.bottom)
+              ..close(),
+            Paint()..color = const Color(0xFF558B2F));
+        canvas.restore();
+        canvas.drawLine(Offset(cx - h * 0.4, h * 0.72), Offset(cx + h * 0.4, h * 0.72), leg);
+        // tavolozza
+        final pal = Path()..addOval(Rect.fromCenter(center: Offset(cx + h * 0.5, h * 0.8), width: h * 0.5, height: h * 0.32));
+        canvas.drawPath(pal, Paint()..color = const Color(0xFFD7B48A));
+        for (final (o, col) in [
+          (const Offset(-0.12, -0.05), const Color(0xFFE53935)),
+          (const Offset(0.0, -0.09), const Color(0xFFFFEB3B)),
+          (const Offset(0.12, -0.05), const Color(0xFF1E88E5)),
+          (const Offset(0.1, 0.06), const Color(0xFF43A047)),
+        ]) {
+          canvas.drawCircle(Offset(cx + h * 0.5, h * 0.8) + o * h, h * 0.04, Paint()..color = col);
         }
         break;
       case _ActionArt.spiro:
