@@ -1337,10 +1337,24 @@ class PatternPicker extends StatelessWidget {
     final f = res.files.first;
     var bytes = f.bytes;
     if (bytes == null && f.path != null) bytes = await File(f.path!).readAsBytes();
-    if (bytes == null) return;
+    if (bytes == null || !context.mounted) return;
+    final mirror = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Come usare la foto?'),
+        content: const Text(
+            'Se l\'immagine è già una fantasia che si ripete (carta da parati, stoffa, tessuto scaricato come motivo), '
+            'conviene usarla così com\'è. Se è una foto qualsiasi, l\'app la rende ripetibile ribaltandola a specchio.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Rendila ripetibile')),
+          FilledButton(onPressed: () => Navigator.pop(c, false), child: const Text('Usala così')),
+        ],
+      ),
+    );
+    if (mirror == null) return;
     try {
       final img = await decodeImageBytes(bytes);
-      final d = await PatternLibrary.instance.addFromImage(img);
+      final d = await PatternLibrary.instance.addFromImage(img, mirror: mirror);
       img.dispose();
       if (d != null) ctrl.setPattern(id: d.id, scale: 1, angle: 0);
     } catch (_) {

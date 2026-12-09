@@ -649,7 +649,8 @@ class PatternLibrary {
           try {
             final img = await decodeImageBytes(await f.readAsBytes());
             final id = 'foto_${f.uri.pathSegments.last.replaceAll('.png', '')}';
-            custom.add(PatternDef(id, 'Motivo ${custom.length + 1}', PatternFamily.personali, null, size: 300, file: f.path));
+            custom.add(PatternDef(id, 'Motivo ${custom.length + 1}', PatternFamily.personali, null,
+                size: img.width >= 600 ? 600 : 300, file: f.path));
             _tiles[id] = img;
           } catch (_) {}
         }
@@ -659,14 +660,24 @@ class PatternLibrary {
 
   /// Crea un motivo da una foto: un quadrato centrale ripetuto a specchio
   /// (così si ripete senza giunture).
-  Future<PatternDef?> addFromImage(ui.Image src) async {
+  Future<PatternDef?> addFromImage(ui.Image src, {bool mirror = true}) async {
     final dir = _dir;
     if (dir == null) return null;
     if (!await dir.exists()) await dir.create(recursive: true);
     final side = math.min(src.width, src.height).toDouble();
     final srcRect = Rect.fromCenter(center: Offset(src.width / 2, src.height / 2), width: side, height: side);
     const half = 256.0;
-    final img = await renderImage(512, 512, (c) {
+    final ui.Image img;
+    if (!mirror) {
+      // La foto è già una mattonella che si ripete: la si tiene intera, solo ridimensionata.
+      final k = math.min(1.0, 1024 / math.max(src.width, src.height));
+      final tw = (src.width * k).round(), th = (src.height * k).round();
+      img = await renderImage(tw, th, (c) {
+        c.drawImageRect(src, Rect.fromLTWH(0, 0, src.width.toDouble(), src.height.toDouble()),
+            Rect.fromLTWH(0, 0, tw.toDouble(), th.toDouble()), Paint()..filterQuality = ui.FilterQuality.high);
+      });
+    } else {
+      img = await renderImage(512, 512, (c) {
       final p = Paint()..filterQuality = ui.FilterQuality.medium;
       for (final fx in [false, true]) {
         for (final fy in [false, true]) {
@@ -678,12 +689,14 @@ class PatternLibrary {
         }
       }
     });
+    }
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
     if (png == null) return null;
     final name = DateTime.now().millisecondsSinceEpoch.toString();
     final f = File('${dir.path}/$name.png');
     await f.writeAsBytes(png.buffer.asUint8List(), flush: true);
-    final d = PatternDef('foto_$name', 'Motivo ${custom.length + 1}', PatternFamily.personali, null, size: 300, file: f.path);
+    final d = PatternDef('foto_$name', 'Motivo ${custom.length + 1}', PatternFamily.personali, null,
+        size: mirror ? 300 : 600, file: f.path);
     custom.add(d);
     _tiles[d.id] = img;
     return d;
