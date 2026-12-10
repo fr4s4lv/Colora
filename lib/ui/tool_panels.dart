@@ -36,6 +36,7 @@ class ToolDock extends StatelessWidget {
   final VoidCallback onFill;
   final VoidCallback onPicker;
   final VoidCallback onSpiro;
+  final VoidCallback onSelect;
 
   const ToolDock({
     super.key,
@@ -45,6 +46,7 @@ class ToolDock extends StatelessWidget {
     required this.onFill,
     required this.onPicker,
     required this.onSpiro,
+    required this.onSelect,
   });
 
   @override
@@ -83,6 +85,14 @@ class ToolDock extends StatelessWidget {
         selected: ctrl.tool == EditorTool.spiro,
         vertical: vertical,
         onTap: onSpiro,
+      ),
+      _DockTool(
+        glyph: ToolGlyph.select,
+        color: ctrl.color,
+        tooltip: 'Selezione e trasforma',
+        selected: ctrl.tool == EditorTool.select,
+        vertical: vertical,
+        onTap: onSelect,
       ),
     ];
     if (vertical) {

@@ -407,6 +407,28 @@ void main() {
     await forma('Ellisse', const Offset(720, 680), const Offset(960, 780));
     await _shot(t, '40_forme');
 
+    // Selezione e trasforma: la stella sollevata, spostata e ruotata
+    await t.tap(find.byTooltip('Selezione e trasforma'));
+    await t.pumpAndSettle();
+    Future<void> trascina(Offset a, Offset b) async {
+      final g = await t.startGesture(a);
+      for (var i = 1; i <= 10; i++) {
+        await g.moveTo(Offset.lerp(a, b, i / 10)!);
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pump();
+    }
+    await trascina(const Offset(440, 205), const Offset(680, 345));
+    await trascina(const Offset(560, 290), const Offset(420, 760));
+    await t.tap(find.byTooltip('Ruota di 90°'));
+    await t.pump();
+    await _shot(t, '42_selezione');
+    await t.tap(find.text('Fatto'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await t.pump();
+
     // Rivedi il disegno
     await t.runAsync(() async {
       for (var k = 0; k < 40 && spiroDoc.timelapse.frames.length < 3; k++) {

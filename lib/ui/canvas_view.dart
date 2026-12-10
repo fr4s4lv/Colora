@@ -263,6 +263,7 @@ class CanvasPainter extends CustomPainter {
       for (final op in List<PaintOp>.of(doc.pending)) {
         op.paint(canvas, tex);
       }
+      c.floating?.paint(canvas, tex);
       final cur = c.current;
       if (cur != null) {
         if (c.symmetryActive && c.tool == EditorTool.brush) {
@@ -321,8 +322,66 @@ class CanvasPainter extends CustomPainter {
     }
     canvas.restore();
 
+    canvas.save();
+    canvas.translate(c.offset.dx, c.offset.dy);
+    canvas.scale(c.scale);
+    _paintSelection(canvas);
+    canvas.restore();
     if (c.tool == EditorTool.spiro && c.spiroGuideVisible) _paintSpiro(canvas);
     _paintCursor(canvas);
+  }
+
+  void _outline(Canvas canvas, Path p) {
+    final w = 1 / c.scale;
+    canvas.drawPath(
+        p,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5 * w
+          ..color = const Color(0xCCFFFFFF));
+    // tratteggio
+    final dash = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6 * w
+      ..color = const Color(0xFF2E6FE0);
+    for (final m in p.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 12 * w) {
+        canvas.drawPath(m.extractPath(d, math.min(d + 7 * w, m.length)), dash);
+      }
+    }
+  }
+
+  void _paintSelection(Canvas canvas) {
+    final pre = c.selectionPreview;
+    if (pre != null) {
+      canvas.drawPath(pre, Paint()..color = const Color(0x182E6FE0));
+      _outline(canvas, pre);
+    }
+    final f = c.floating;
+    if (f == null) return;
+    final w = 1 / c.scale;
+    final cs = f.corners;
+    _outline(canvas, Path()..addPolygon(cs, true));
+    final top = (cs[0] + cs[1]) / 2;
+    final rh = f.rotationHandle(c.rotationGap);
+    canvas.drawLine(top, rh, Paint()
+      ..strokeWidth = 1.6 * w
+      ..color = const Color(0xFF2E6FE0));
+    final fill = Paint()..color = const Color(0xFFFFFFFF);
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2 * w
+      ..color = const Color(0xFF2E6FE0);
+    for (final p in cs) {
+      canvas.drawCircle(p, 7 * w, fill);
+      canvas.drawCircle(p, 7 * w, ring);
+    }
+    canvas.drawCircle(rh, 9 * w, Paint()..color = const Color(0xFF2E6FE0));
+    final arrow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6 * w
+      ..color = const Color(0xFFFFFFFF);
+    canvas.drawArc(Rect.fromCircle(center: rh, radius: 4.5 * w), -2.6, 4.2, false, arrow);
   }
 
   static final Map<String, TextPainter> _labels = {};

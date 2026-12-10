@@ -13,6 +13,7 @@ import '../engine/lessons.dart';
 import '../engine/settings.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
+import '../engine/selection.dart';
 import '../engine/shapes.dart';
 import '../engine/symmetry.dart';
 import '../engine/timelapse.dart';
@@ -20,7 +21,7 @@ import '../engine/textures.dart';
 import '../engine/patterns.dart';
 import 'reference.dart';
 
-enum EditorTool { brush, fill, picker, spiro }
+enum EditorTool { brush, fill, picker, spiro, select }
 
 class RepaintSignal extends ChangeNotifier {
   bool _dead = false;
@@ -233,6 +234,7 @@ class EditorController extends ChangeNotifier {
   }
 
   void selectTool(EditorTool t) {
+    if (t != EditorTool.select) commitSelection();
     if (t != EditorTool.spiro) stopSpiroAnim();
     if (t == EditorTool.spiro && brush.eraser) brush = lastOfCategory[BrushCategory.pens] ?? brushById('gel');
     tool = t;
@@ -381,6 +383,9 @@ class EditorController extends ChangeNotifier {
       case EditorTool.picker:
         pickAt(d);
         break;
+      case EditorTool.select:
+        _selectBegin(d);
+        break;
       case EditorTool.spiro:
         if (invertedPen) {
           _beginStroke(d, p, invertedPen: true);
@@ -432,6 +437,9 @@ class EditorController extends ChangeNotifier {
         break;
       case EditorTool.picker:
         break;
+      case EditorTool.select:
+        _selectMove(d);
+        break;
       case EditorTool.spiro:
         if (current != null && _spiroLastAngle == null) {
           _moveStroke(d, p); // gomma della penna
@@ -477,6 +485,9 @@ class EditorController extends ChangeNotifier {
         break;
       case EditorTool.picker:
         pickAt(d);
+        break;
+      case EditorTool.select:
+        _selectEnd();
         break;
       case EditorTool.spiro:
         if (current != null && _spiroLastAngle == null) {
@@ -530,6 +541,8 @@ class EditorController extends ChangeNotifier {
 
   void cancelInput() {
     current = null;
+    selPath = null;
+    _drag = null;
     _shapeStart = null;
     _spiroLastAngle = null;
     _spiroDragStart = null;
@@ -580,6 +593,189 @@ class EditorController extends ChangeNotifier {
   Future<void> pickAt(Offset d) async {
     final c = await doc.colorAt(d);
     if (c != null && !_disposed) setColor(c);
+  }
+
+  // --- Selezione e trasforma
+
+  SelectShape selectShape = SelectShape.rettangolo;
+  FloatingSelection? floating;
+  List<Offset>? selPath; // selezione in corso
+  _Drag? _drag;
+  bool lifting = false;
+
+  void setSelectShape(SelectShape s) {
+    selectShape = s;
+    notifyListeners();
+  }
+
+  Path _pathOf(List<Offset> pts) {
+    if (selectShape == SelectShape.rettangolo && pts.length >= 2) {
+      return Path()..addRect(Rect.fromPoints(pts.first, pts.last));
+    }
+    return Path()..addPolygon(pts, true);
+  }
+
+  Path? get selectionPreview => selPath == null || selPath!.length < 2 ? null : _pathOf(selPath!);
+
+  /// Distanza (nel disegno) per toccare le maniglie.
+  double get handleRadius => 18 / scale;
+  double get rotationGap => 36 / scale;
+
+  void _selectBegin(Offset d) {
+    final f = floating;
+    if (f != null) {
+      if ((d - f.rotationHandle(rotationGap)).distance < handleRadius) {
+        _drag = _Drag.rotate(d, f.angle, math.atan2(d.dy - f.center.dy, d.dx - f.center.dx));
+        return;
+      }
+      for (final c in f.corners) {
+        if ((d - c).distance < handleRadius) {
+          _drag = _Drag.scale(d, f.scale, (d - f.center).distance);
+          return;
+        }
+      }
+      if (f.src.contains(f.toSource(d))) {
+        _drag = _Drag.move(d, f.move);
+        return;
+      }
+      commitSelection();
+    }
+    selPath = [d];
+    repaint.ping();
+  }
+
+  void _selectMove(Offset d) {
+    final f = floating, g = _drag;
+    if (f != null && g != null) {
+      switch (g.kind) {
+        case 0:
+          f.move = g.move + (d - g.start);
+        case 1:
+          final dist = (d - f.center).distance;
+          f.scale = (g.value * dist / math.max(1, g.ref)).clamp(0.05, 20.0);
+        case 2:
+          var a = g.value + math.atan2(d.dy - f.center.dy, d.dx - f.center.dx) - g.ref;
+          if (vincolo()) a = (a / (math.pi / 12)).round() * (math.pi / 12);
+          f.angle = a;
+      }
+      repaint.ping();
+      return;
+    }
+    final p = selPath;
+    if (p == null) return;
+    if (selectShape == SelectShape.rettangolo) {
+      if (p.length < 2) {
+        p.add(d);
+      } else {
+        p[1] = d;
+      }
+    } else if ((d - p.last).distance > 2 / scale) {
+      p.add(d);
+    }
+    repaint.ping();
+  }
+
+  Future<void> _selectEnd() async {
+    if (_drag != null) {
+      _drag = null;
+      notifyListeners();
+      return;
+    }
+    final p = selPath;
+    selPath = null;
+    if (p == null || p.length < 2) {
+      repaint.ping();
+      return;
+    }
+    final path = _pathOf(p);
+    final b = path.getBounds();
+    if (b.width < 4 || b.height < 4) {
+      repaint.ping();
+      return;
+    }
+    lifting = true;
+    await doc.idle();
+    final f = await FloatingSelection.lift(doc.layers[doc.active].image, path);
+    lifting = false;
+    if (_disposed) {
+      f?.dispose();
+      return;
+    }
+    floating = f;
+    repaint.ping();
+    notifyListeners();
+  }
+
+  /// Fonde la selezione nel livello (operazione annullabile).
+  void commitSelection() {
+    final f = floating;
+    if (f == null) return;
+    floating = null;
+    _drag = null;
+    if (f.isNoop) {
+      f.dispose();
+    } else {
+      doc.commit(f, app.textures, _afterCommit);
+    }
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void cancelSelection() {
+    floating?.dispose();
+    floating = null;
+    selPath = null;
+    _drag = null;
+    repaint.ping();
+    notifyListeners();
+  }
+
+  /// Lascia l'originale al suo posto e lavora su una copia.
+  Future<void> duplicateSelection() async {
+    final f = floating;
+    if (f == null) return;
+    final path = f.path.transform(f.matrix);
+    commitSelection();
+    await doc.idle();
+    final c = await FloatingSelection.lift(doc.layers[doc.active].image, path, copy: true);
+    if (_disposed) {
+      c?.dispose();
+      return;
+    }
+    c?.move = Offset(24 / scale, 24 / scale);
+    floating = c;
+    repaint.ping();
+    notifyListeners();
+  }
+
+  void flipSelection({bool vertical = false}) {
+    final f = floating;
+    if (f == null) return;
+    if (vertical) {
+      f.flipY = !f.flipY;
+    } else {
+      f.flipX = !f.flipX;
+    }
+    repaint.ping();
+  }
+
+  void rotateSelection90() {
+    final f = floating;
+    if (f == null) return;
+    f.angle += math.pi / 2;
+    repaint.ping();
+  }
+
+  void deleteSelection() {
+    final f = floating;
+    if (f == null) return;
+    floating = null;
+    final path = f.path;
+    final wasCopy = f.copy;
+    f.dispose();
+    if (!wasCopy) doc.commit(ErasePathOp(path), app.textures, _afterCommit);
+    repaint.ping();
+    notifyListeners();
   }
 
   // --- Righello e forme
@@ -652,6 +848,7 @@ class EditorController extends ChangeNotifier {
 
   /// Esegue un'operazione sui livelli e aggiorna il disegno.
   Future<void> layerAction(Future<void> Function(CanvasDocument d) f) async {
+    commitSelection();
     stopSpiroAnim();
     current = null;
     await f(doc);
@@ -659,6 +856,7 @@ class EditorController extends ChangeNotifier {
   }
 
   void selectLayer(int i) {
+    commitSelection();
     doc.selectLayer(i);
     notifyListeners();
   }
@@ -680,6 +878,10 @@ class EditorController extends ChangeNotifier {
   }
 
   Future<void> undo() async {
+    if (floating != null) {
+      cancelSelection();
+      return;
+    }
     stopSpiroAnim();
     current = null;
     await doc.undo();
@@ -977,6 +1179,8 @@ class EditorController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    floating?.dispose();
+    floating = null;
     ref.removeListener(_refChanged);
     ref.dispose();
     _saveTimer?.cancel();
@@ -989,4 +1193,21 @@ class EditorController extends ChangeNotifier {
     interacting.dispose();
     super.dispose();
   }
+}
+
+class _Drag {
+  final int kind; // 0 sposta, 1 scala, 2 ruota
+  final Offset start;
+  final Offset move;
+  final double value, ref;
+  _Drag.move(this.start, this.move)
+      : kind = 0,
+        value = 0,
+        ref = 0;
+  _Drag.scale(this.start, this.value, this.ref)
+      : kind = 1,
+        move = Offset.zero;
+  _Drag.rotate(this.start, this.value, this.ref)
+      : kind = 2,
+        move = Offset.zero;
 }

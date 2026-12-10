@@ -14,6 +14,7 @@ import 'color_picker.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'export_sheet.dart';
+import 'select_bar.dart';
 import 'timelapse_screen.dart';
 import 'layers_panel.dart';
 import 'reference.dart';
@@ -79,6 +80,7 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _close() async {
     ctrl.stopSpiroAnim();
+    ctrl.commitSelection();
     await withBusy(context, ctrl.save(), message: 'Salvataggio…');
     if (mounted) Navigator.of(context).pop();
   }
@@ -110,6 +112,11 @@ class _EditorScreenState extends State<EditorScreen> {
         showFillOptions = true;
       }
     });
+  }
+
+  void _onSelect() {
+    _closePopovers();
+    ctrl.selectTool(ctrl.tool == EditorTool.select ? EditorTool.brush : EditorTool.select);
   }
 
   void _onPicker() {
@@ -533,6 +540,7 @@ class _EditorScreenState extends State<EditorScreen> {
       onFill: _onFill,
       onPicker: _onPicker,
       onSpiro: _onSpiro,
+      onSelect: _onSelect,
     );
     final showSliders = ctrl.tool == EditorTool.brush || ctrl.tool == EditorTool.spiro;
     final leftColumn = tallEnough
@@ -574,6 +582,13 @@ class _EditorScreenState extends State<EditorScreen> {
             bottom: 14,
             child: _fading(Center(child: SpiroBar(ctrl: ctrl))),
           )
+        else if (ctrl.tool == EditorTool.select)
+          Positioned(
+            left: 100,
+            right: dockOpen ? 280 : 80,
+            bottom: 14,
+            child: _fading(Center(child: SelectBar(ctrl: ctrl))),
+          )
         else if (ctrl.lesson != null)
           Positioned(
             left: 100,
@@ -604,6 +619,7 @@ class _EditorScreenState extends State<EditorScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (ctrl.tool == EditorTool.spiro) ...[SpiroBar(ctrl: ctrl), const SizedBox(height: 8)]
+        else if (ctrl.tool == EditorTool.select) ...[SelectBar(ctrl: ctrl, compact: true), const SizedBox(height: 8)]
         else if (ctrl.lesson != null) ...[LessonBar(ctrl: ctrl, compact: true), const SizedBox(height: 8)],
         StudioPanel(
           radius: 22,
@@ -626,6 +642,7 @@ class _EditorScreenState extends State<EditorScreen> {
           onFill: _onFill,
           onPicker: _onPicker,
           onSpiro: _onSpiro,
+          onSelect: _onSelect,
         ),
       ],
     );

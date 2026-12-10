@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// Illustrazioni degli strumenti (disegnate in vettoriale), con la punta
 /// colorata del colore in uso: matita, penna, pennarello, pennello, spray,
 /// gomma, secchiello, contagocce, spirografo.
-enum ToolGlyph { pencil, pen, marker, brush, spray, eraser, bucket, picker, spiro }
+enum ToolGlyph { pencil, pen, marker, brush, spray, eraser, bucket, picker, spiro, select }
 
 class ToolGlyphPainter extends CustomPainter {
   final ToolGlyph glyph;
@@ -44,6 +44,9 @@ class ToolGlyphPainter extends CustomPainter {
         break;
       case ToolGlyph.picker:
         _diag(canvas, _picker);
+        break;
+      case ToolGlyph.select:
+        _select(canvas);
         break;
       case ToolGlyph.spiro:
         _spiro(canvas);
@@ -280,6 +283,42 @@ class ToolGlyphPainter extends CustomPainter {
     for (final o in const [Offset(92, 60), Offset(95, 56), Offset(90, 64), Offset(96, 62)]) {
       c.drawCircle(o, 1.2, bric);
     }
+  }
+
+  void _select(Canvas c) {
+    // cornice tratteggiata con un ritaglio colorato e la freccia che lo sposta
+    final box = RRect.fromRectAndRadius(const Rect.fromLTWH(14, 16, 56, 50), const Radius.circular(4));
+    c.drawRRect(box, Paint()..color = const Color(0x332E6FE0));
+    final blob = Path()
+      ..moveTo(24, 52)
+      ..cubicTo(22, 34, 40, 22, 54, 30)
+      ..cubicTo(64, 36, 60, 56, 46, 58)
+      ..cubicTo(36, 60, 26, 60, 24, 52)
+      ..close();
+    c.drawPath(blob, _fill(const Rect.fromLTWH(22, 24, 42, 36), color));
+    _ink(c, blob, 0.8);
+    final dash = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF2E6FE0);
+    final outline = Path()..addRRect(box);
+    for (final m in outline.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 11) {
+        c.drawPath(m.extractPath(d, d + 6), dash);
+      }
+    }
+    final arrow = Path()
+      ..moveTo(58, 54)
+      ..lineTo(58, 86)
+      ..lineTo(66, 78)
+      ..lineTo(72, 90)
+      ..lineTo(77, 88)
+      ..lineTo(71, 76)
+      ..lineTo(82, 76)
+      ..close();
+    c.drawPath(arrow, Paint()..color = const Color(0xFFFAFAFA));
+    _ink(c, arrow, 1.2);
   }
 
   void _picker(Canvas c) {
