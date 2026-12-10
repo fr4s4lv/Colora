@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/painting.dart' show HSLColor;
+import 'package:flutter/painting.dart' show Alignment, HSLColor, LinearGradient, RadialGradient;
 
 /// Caleidoscopio: vetri colorati in una cella rotonda che cadono e si rimescolano
 /// quando si gira il tubo; due specchi a V li moltiplicano in [spicchi] settori.
