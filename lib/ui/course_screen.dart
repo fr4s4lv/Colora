@@ -52,7 +52,7 @@ class _CourseScreenState extends State<CourseScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(pittura ? 'Corso di pittura' : 'Corso di disegno',
-                          style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
+                          style: Studio.titolo(26)),
                       Text(
                           pittura
                               ? 'Materiali, colore e tecniche, con opere dei maestri da studiare e copiare'
@@ -87,7 +87,7 @@ class _CourseScreenState extends State<CourseScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Text(area.name,
-                          style: TextStyle(color: Studio.text, fontSize: 19, fontWeight: FontWeight.w700)),
+                          style: Studio.titolo(21)),
                       const SizedBox(width: 10),
                       Text(
                         '${lessonsOf(area.name, course: course).where((l) => done.contains(l.id)).length}/${lessonsOf(area.name, course: course).length}',
@@ -352,7 +352,7 @@ class _LessonScreenState extends State<LessonScreen> {
       textPart = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(lesson.area.toUpperCase(), style: Studio.label.copyWith(color: Studio.accent)),
         const SizedBox(height: 6),
-        Text(lesson.title, style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
+        Text(lesson.title, style: Studio.titolo(26)),
         Text(lesson.subtitle, style: TextStyle(color: Studio.textDim, fontSize: 15)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 6, children: [
@@ -379,7 +379,7 @@ class _LessonScreenState extends State<LessonScreen> {
       textPart = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('RIEPILOGO', style: Studio.label.copyWith(color: Studio.accent)),
         const SizedBox(height: 6),
-        Text(lesson.title, style: TextStyle(color: Studio.text, fontSize: 23, fontWeight: FontWeight.w800)),
+        Text(lesson.title, style: Studio.titolo(23)),
         const SizedBox(height: 6),
         Text(
             '${lesson.course == 'pittura' ? 'Il quadro finito' : 'Il disegno finito'}. Prima di passare alla lezione successiva, '
@@ -405,7 +405,7 @@ class _LessonScreenState extends State<LessonScreen> {
       textPart = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('PASSO ${step + 1} DI $n', style: Studio.label.copyWith(color: Studio.accent)),
         const SizedBox(height: 6),
-        Text(s.title, style: TextStyle(color: Studio.text, fontSize: 23, fontWeight: FontWeight.w800)),
+        Text(s.title, style: Studio.titolo(23)),
         const SizedBox(height: 12),
         Text(s.text, style: TextStyle(color: Studio.text, fontSize: 15.5, height: 1.55)),
         if (s.tip != null) _section('CONSIGLIO', Icons.lightbulb_outline_rounded, Studio.accent, [s.tip!]),

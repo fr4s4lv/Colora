@@ -89,6 +89,23 @@ class Studio {
   static Color get onAccent => _p.onAccent;
   static const Color paper = Color(0xFFF7F3EC);
 
+  /// Carattere con le grazie per i titoli: quelli di sistema (Georgia su Mac, iPad e Windows),
+  /// con alternative se mancano.
+  static const String serif = 'Georgia';
+  static const List<String> serifFallback = ['Palatino', 'Baskerville', 'Book Antiqua', 'Times New Roman', 'Noto Serif', 'serif'];
+
+  /// Stile per i titoli, con le grazie.
+  static TextStyle titolo(double size, {Color? color, FontWeight weight = FontWeight.w700, FontStyle? style}) => TextStyle(
+        fontFamily: serif,
+        fontFamilyFallback: serifFallback,
+        fontSize: size,
+        fontWeight: weight,
+        fontStyle: style,
+        color: color ?? text,
+        letterSpacing: -0.2,
+        height: 1.15,
+      );
+
   /// Nel tema chiaro i colori delle schede diventano tinte pastello su carta.
   static List<Color> tinte(List<Color> g) {
     if (!isLight) return g;

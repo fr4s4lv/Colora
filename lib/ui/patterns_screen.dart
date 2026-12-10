@@ -79,7 +79,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Motivi', style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
+                    Text('Motivi', style: Studio.titolo(26)),
                     Text('${lib.all.length} fantasie per secchiello e pennelli',
                         style: TextStyle(color: Studio.textDim, fontSize: 13.5)),
                   ]),

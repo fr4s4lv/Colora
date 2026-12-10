@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -96,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(children: [
                   Expanded(
                     child: Text('Disegni da colorare',
-                        style: TextStyle(color: Studio.text, fontSize: 20, fontWeight: FontWeight.w700)),
+                        style: Studio.titolo(20)),
                   ),
                   StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', onPressed: () => Navigator.pop(ctx)),
                 ]),
@@ -262,16 +263,23 @@ class _HomeScreenState extends State<HomeScreen> {
       _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
           _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
     ];
+    (int, int) avanzamento(String course) {
+      final all = lessonsOfCourse(course);
+      return (all.where((l) => app.settings.completedLessons.contains(l.id)).length, all.length);
+    }
+
     final learn = <_Action>[
       _Action('Corso di disegno', 'Ritratto, natura, colore', const [Color(0xFF2B3A52), Color(0xFF1C2535)],
           _ActionArt.course, () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => CourseScreen(app: app)),
-              )),
+              ),
+          progress: avanzamento('disegno')),
       _Action('Corso di pittura', 'Colore, tecniche, maestri', const [Color(0xFF3D4A2B), Color(0xFF252D1B)],
           _ActionArt.painting, () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => CourseScreen(app: app, course: 'pittura')),
               ),
-          badge: 'Nuovo'),
+          badge: avanzamento('pittura').$1 == 0 ? 'Nuovo' : null,
+          progress: avanzamento('pittura')),
     ];
     final colors = <_Action>[
       _Action('Colori', 'RAL, Munsell, pigmenti storici', const [Color(0xFF4A2E3E), Color(0xFF2C1D26)],
@@ -307,13 +315,26 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: SafeArea(
           child: ListenableBuilder(
-            listenable: app.store,
+            listenable: Listenable.merge([app.store, app.settings]),
             builder: (context, _) {
               final items = app.store.items;
               return CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(
-                    child: Padding(
+                    child: Stack(clipBehavior: Clip.none, children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: -60,
+                      height: 300,
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _TestataPainter(
+                              DateTime.now().hour, DateTime.now().difference(DateTime(2026)).inDays, Studio.isLight),
+                        ),
+                      ),
+                    ),
+                    Padding(
                       padding: const EdgeInsets.fromLTRB(28, 26, 16, 8),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -328,18 +349,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   shaderCallback: (r) => const LinearGradient(
                                     colors: [Color(0xFFFFB26B), Color(0xFFFF6F61), Color(0xFFC86BFF)],
                                   ).createShader(r),
-                                  child: const Text(
-                                    'Pictura',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 34,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.5,
-                                      height: 1.1,
-                                    ),
-                                  ),
+                                  child: Text('Pictura',
+                                      style: Studio.titolo(38, color: Colors.white, style: FontStyle.italic)),
                                 ),
-                                Text('Disegna, colora, dipingi e impara',
+                                Text('${_saluto(DateTime.now().hour)}. Disegna, colora, dipingi e impara.',
                                     style: TextStyle(color: Studio.textDim, fontSize: 14)),
                               ],
                             ),
@@ -352,6 +365,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
+                  ]),
                   ),
                   if (items.isNotEmpty)
                     SliverToBoxAdapter(
@@ -424,7 +438,7 @@ class _SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 22, 28, 12),
       child: Row(children: [
-        Text(text, style: TextStyle(color: Studio.text, fontSize: 18, fontWeight: FontWeight.w700)),
+        Text(text, style: Studio.titolo(21)),
         if (trailing != null) ...[
           const SizedBox(width: 8),
           Container(
@@ -499,7 +513,10 @@ class _Action {
   final _ActionArt art;
   final VoidCallback onTap;
   final String? badge;
-  _Action(this.title, this.subtitle, this.gradient, this.art, this.onTap, {this.badge});
+
+  /// Lezioni completate e totali, per l'anello di avanzamento dei corsi.
+  final (int, int)? progress;
+  _Action(this.title, this.subtitle, this.gradient, this.art, this.onTap, {this.badge, this.progress});
 }
 
 /// Riquadro «Continua»: l'ultima opera, in grande.
@@ -536,7 +553,7 @@ class _ContinueCard extends StatelessWidget {
               Text(meta.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Studio.text, fontSize: 20, fontWeight: FontWeight.w800)),
+                  style: Studio.titolo(20)),
               const SizedBox(height: 2),
               Text('Ultima modifica: ${dataBreve(meta.modified)}',
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Studio.textDim, fontSize: 13)),
@@ -586,17 +603,123 @@ class _ActionCard extends StatelessWidget {
               ]),
             ),
             const SizedBox(height: 10),
-            Text(action.title, style: TextStyle(color: Studio.text, fontSize: 15, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 2),
-            Text(action.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(action.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Studio.titolo(16)),
+                  const SizedBox(height: 3),
+                  Text(action.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
+                ]),
+              ),
+              if (action.progress != null) ...[
+                const SizedBox(width: 6),
+                _Anello(fatti: action.progress!.$1, totale: action.progress!.$2),
+              ],
+            ]),
           ],
         ),
       ),
     );
   }
+}
+
+/// Anello di avanzamento di un corso, con il numero di lezioni completate.
+class _Anello extends StatelessWidget {
+  final int fatti, totale;
+  const _Anello({required this.fatti, required this.totale});
+
+  @override
+  Widget build(BuildContext context) {
+    final v = totale == 0 ? 0.0 : fatti / totale;
+    return Tooltip(
+      message: '$fatti di $totale lezioni completate',
+      child: SizedBox(
+        width: 38,
+        height: 38,
+        child: Stack(alignment: Alignment.center, children: [
+          SizedBox(
+            width: 38,
+            height: 38,
+            child: CircularProgressIndicator(
+              value: v,
+              strokeWidth: 3.5,
+              strokeCap: StrokeCap.round,
+              backgroundColor: Studio.ink(0x22),
+              color: v >= 1 ? const Color(0xFF4CAF50) : Studio.accent,
+            ),
+          ),
+          Text(v >= 1 ? '✓' : '$fatti', style: TextStyle(color: Studio.text, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Striscia dipinta ad acquerello in cima alla home: i colori cambiano con l'ora del giorno.
+class _TestataPainter extends CustomPainter {
+  final int ora;
+  final int giorno;
+  final bool chiaro;
+  _TestataPainter(this.ora, this.giorno, this.chiaro);
+
+  static List<Color> tinte(int ora) {
+    if (ora >= 5 && ora < 11) return const [Color(0xFFF6C28B), Color(0xFFF2A0A8), Color(0xFF9CC7E8), Color(0xFFF7E08A)];
+    if (ora >= 11 && ora < 17) return const [Color(0xFF8EC5E8), Color(0xFFF3D27A), Color(0xFF9AD0A8), Color(0xFFB8A6E6)];
+    if (ora >= 17 && ora < 21) return const [Color(0xFFF59E6B), Color(0xFFE07A9A), Color(0xFF9C88D8), Color(0xFFF6C26B)];
+    return const [Color(0xFF4A5FA8), Color(0xFF7A5FB0), Color(0xFF2E7E9E), Color(0xFF9A6FC0)];
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    final cols = tinte(ora);
+    final rnd = math.Random(giorno);
+    canvas.saveLayer(r, Paint());
+    final a = chiaro ? 0.42 : 0.26;
+    for (var i = 0; i < 11; i++) {
+      final cx = size.width * (i / 10) + (rnd.nextDouble() - 0.5) * 120;
+      final cy = 30 + rnd.nextDouble() * size.height * 0.45;
+      final rad = 90 + rnd.nextDouble() * 90;
+      final col = cols[(i + rnd.nextInt(2)) % cols.length];
+      canvas.drawOval(Rect.fromCenter(center: Offset(cx, cy), width: rad * 2.4, height: rad * 1.3), Paint()
+        ..color = col.withValues(alpha: a)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 38));
+      // bordo asciugato più intenso, come nell'acquerello
+      canvas.drawOval(Rect.fromCenter(center: Offset(cx, cy), width: rad * 2.0, height: rad * 1.0), Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = col.withValues(alpha: a * 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+    }
+    final dot = Paint()..color = (chiaro ? const Color(0xFF5A4030) : Colors.white).withValues(alpha: 0.05);
+    for (var i = 0; i < 900; i++) {
+      canvas.drawCircle(Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height), 0.8 + rnd.nextDouble() * 1.4, dot);
+    }
+    // sfuma verso il basso, nel fondo della pagina
+    canvas.drawRect(
+        r,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Color(0xAAFFFFFF), Color(0x00FFFFFF)],
+            stops: [0, 0.55, 1],
+          ).createShader(r));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _TestataPainter old) => old.ora != ora || old.giorno != giorno || old.chiaro != chiaro;
+}
+
+String _saluto(int ora) {
+  if (ora >= 5 && ora < 13) return 'Buongiorno';
+  if (ora >= 13 && ora < 18) return 'Buon pomeriggio';
+  return 'Buonasera';
 }
 
 /// Piccole illustrazioni delle schede "Inizia".

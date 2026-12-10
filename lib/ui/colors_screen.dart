@@ -47,7 +47,7 @@ class _ColorsScreenState extends State<ColorsScreen> {
       const SizedBox(width: 6),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Colori', style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
+          Text('Colori', style: Studio.titolo(26)),
           Text('Il colore scelto qui diventa quello di matite, pennelli e secchiello',
               style: TextStyle(color: Studio.textDim, fontSize: 13.5)),
         ]),
