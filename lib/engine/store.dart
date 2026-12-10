@@ -206,6 +206,7 @@ class ArtworkStore extends ChangeNotifier {
     } else if (l == null && await linesFile.exists()) {
       await linesFile.delete();
     }
+    if (d.timelapse.dirty) await d.timelapse.save(File('${dir.path}/timelapse.bin'));
     final thumb = await d.compositeImage(maxSide: 420);
     await thumbFile(d.id).writeAsBytes(await encodePng(thumb), flush: true);
     thumb.dispose();
@@ -268,6 +269,7 @@ class ArtworkStore extends ChangeNotifier {
       linePlacement: m.linePlacement == 'below' ? LinePlacement.below : LinePlacement.above,
     );
     d.linesVisible = m.linesVisible;
+    await d.timelapse.load(File('${dir.path}/timelapse.bin'));
     await d.rebuildPaper(tex);
     return d;
   }
@@ -293,7 +295,7 @@ class ArtworkStore extends ChangeNotifier {
     await dst.create(recursive: true);
     await for (final e in src.list()) {
       final name = e.uri.pathSegments.last;
-      if (e is File && name.endsWith('.png')) await e.copy('${dst.path}/$name');
+      if (e is File && (name.endsWith('.png') || name == 'timelapse.bin')) await e.copy('${dst.path}/$name');
     }
     final copy = ArtworkMeta.fromJson(m.toJson()..['id'] = id);
     copy.name = '${m.name} (copia)';

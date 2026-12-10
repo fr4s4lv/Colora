@@ -9,6 +9,7 @@ import 'fill.dart';
 import 'paper.dart';
 import 'stroke.dart';
 import 'textures.dart';
+import 'timelapse.dart';
 import 'util.dart';
 
 enum LinePlacement { above, below }
@@ -62,6 +63,9 @@ class _Snap {
 
 /// Un disegno aperto: carta, livello colore, disegno al tratto importato.
 class CanvasDocument {
+  /// Registrazione del disegno per «Rivedi il disegno».
+  final Timelapse timelapse = Timelapse();
+
   final String id;
   String name;
   final int width, height;

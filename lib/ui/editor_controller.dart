@@ -15,6 +15,7 @@ import '../engine/spiro.dart';
 import '../engine/stroke.dart';
 import '../engine/shapes.dart';
 import '../engine/symmetry.dart';
+import '../engine/timelapse.dart';
 import '../engine/textures.dart';
 import '../engine/patterns.dart';
 import 'reference.dart';
@@ -670,6 +671,8 @@ class EditorController extends ChangeNotifier {
 
   void _afterCommit() {
     if (_disposed) return;
+    final d = doc;
+    d.timelapse.capture(() => timelapseFrame((m) => d.compositeImage(maxSide: m)));
     repaint.ping();
     notifyListeners();
     _scheduleSave();

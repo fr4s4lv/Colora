@@ -14,6 +14,7 @@ import 'color_picker.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'export_sheet.dart';
+import 'timelapse_screen.dart';
 import 'layers_panel.dart';
 import 'reference.dart';
 import 'theme.dart';
@@ -149,6 +150,11 @@ class _EditorScreenState extends State<EditorScreen> {
       case 'share':
         await _export(share: true, origin: _originOf(buttonContext));
         break;
+      case 'replay':
+        await doc.timelapse.idle();
+        if (!mounted) return;
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TimelapseScreen(doc: doc)));
+        break;
       case 'ref':
         if (ctrl.ref.loaded) {
           ctrl.ref.clear();
@@ -222,6 +228,7 @@ class _EditorScreenState extends State<EditorScreen> {
           if (compact) _item('fit', Icons.fit_screen_rounded, 'Adatta alla finestra'),
           _item('save', Icons.save_alt_rounded, 'Salva come immagine o PDF…'),
           _item('share', Icons.ios_share_rounded, 'Condividi…'),
+          _item('replay', Icons.movie_creation_outlined, 'Rivedi il disegno'),
           const PopupMenuDivider(),
           _item('ref', Icons.photo_rounded, ctrl.ref.loaded ? 'Togli la foto modello' : 'Foto modello da copiare…'),
           _item('paper', Icons.texture_rounded, 'Carta: ${doc.paper.label}'),

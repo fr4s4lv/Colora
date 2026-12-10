@@ -406,6 +406,23 @@ void main() {
     await forma('Righello (linea dritta)', const Offset(700, 520), const Offset(960, 660));
     await forma('Ellisse', const Offset(720, 680), const Offset(960, 780));
     await _shot(t, '40_forme');
+
+    // Rivedi il disegno
+    await t.runAsync(() async {
+      for (var k = 0; k < 40 && spiroDoc.timelapse.frames.length < 3; k++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    });
+    debugPrint('Fotogrammi registrati: ${spiroDoc.timelapse.frames.length}');
+    await t.tap(find.byTooltip('Altro'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Rivedi il disegno'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    await _shot(t, '41_rivedi');
+    await t.pageBack();
+    await t.pumpAndSettle();
     await t.pumpWidget(_wrap(CourseScreen(key: const ValueKey('corso-chiaro'), app: app, course: 'pittura')));
     await _shot(t, '33_chiaro_corso');
     await t.pumpWidget(_wrap(LessonScreen(key: const ValueKey('lez-chiaro'), app: app, lesson: lessonById('p_acquerello')!)));
