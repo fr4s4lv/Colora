@@ -86,7 +86,7 @@ class _LayersPanelState extends State<LayersPanel> {
                   isDense: true,
                   underline: const SizedBox.shrink(),
                   dropdownColor: Studio.panelSolid,
-                  style: TextStyle(color: Studio.text, fontSize: 13),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Studio.text, fontSize: 13),
                   items: [
                     for (final b in LayerBlend.values) DropdownMenuItem(value: b, child: Text(b.label)),
                   ],
