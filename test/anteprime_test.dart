@@ -157,14 +157,43 @@ void main() {
     // Disegni da colorare per categoria
     await t.tap(find.text('Disegni da colorare').first);
     await t.pumpAndSettle();
-    for (final (k, n) in [('Animali', '45_da_colorare_animali'), ('Paesaggi', '46_da_colorare_paesaggi'),
-        ('Stagioni e feste', '47_da_colorare_stagioni'), ('Mandala', '48_da_colorare_mandala')]) {
+    for (final (k, n) in [('Natale e inverno', '45_dc_natale'), ('Carnevale', '46_dc_carnevale'),
+        ('Pasqua e primavera', '47_dc_pasqua'), ('Estate', '48_dc_estate'), ('Halloween e autunno', '48_dc_halloween'),
+        ('Feste', '48_dc_feste'), ('Animali', '48_dc_animali')]) {
+      await t.ensureVisible(find.textContaining('$k (').first);
+      await t.pumpAndSettle();
       await t.tap(find.textContaining('$k (').first);
       await t.pumpAndSettle();
       await _shot(t, n);
     }
     await t.tap(find.byTooltip('Chiudi').last);
     await t.pumpAndSettle();
+
+    // I nuovi disegni da colorare, grandi, 4 per volta
+    final nuovi = kColoringPages.take(29).toList();
+    for (var g = 0; g * 4 < nuovi.length; g++) {
+      final gruppo = nuovi.skip(g * 4).take(4).toList();
+      await t.pumpWidget(_wrap(Container(
+        key: ValueKey('pagine$g'),
+        color: Colors.white,
+        child: Row(children: [
+          for (final p in gruppo)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Center(
+                  child: AspectRatio(aspectRatio: p.width / p.height, child: CustomPaint(painter: _Pagina(p))),
+                ),
+              ),
+            ),
+        ]),
+      )));
+      await t.pump();
+      await _shot(t, '49_pagine_$g');
+    }
+    await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home2'), app: app)));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await t.pump();
 
     // Caleidoscopio
     await t.ensureVisible(find.text('Caleidoscopio'));
@@ -536,4 +565,18 @@ void main() {
     await _shot(t, '36_chiaro_motivi');
     Studio.apply('scuro', Brightness.dark);
   });
+}
+
+class _Pagina extends CustomPainter {
+  final ColoringPage p;
+  _Pagina(this.p);
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    canvas.scale(size.width / p.width);
+    p.draw(canvas, Size(p.width.toDouble(), p.height.toDouble()));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

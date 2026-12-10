@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
 part 'coloring_pages_extra.dart';
+part 'coloring_pages_feste.dart';
 
 /// Pagine da colorare generate dall'app (disegni originali, a regioni chiuse).
 class ColoringPage {
@@ -12,9 +14,38 @@ class ColoringPage {
   const ColoringPage(this.name, this.width, this.height, this.draw, [this.category = 'Motivi']);
 }
 
-const kColoringCategories = ['Mandala', 'Animali', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
+const kColoringCategories = ['Natale e inverno', 'Carnevale', 'Pasqua e primavera', 'Estate', 'Halloween e autunno', 'Feste', 'Animali', 'Mandala', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
 
 final List<ColoringPage> kColoringPages = [
+  ColoringPage('Pallina di Natale', 1448, 2048, _pallinaNatale, 'Natale e inverno'),
+  ColoringPage('Corona dell\'Avvento', 2048, 2048, _ghirlandaNatale, 'Natale e inverno'),
+  ColoringPage('Casetta di pan di zenzero', 2048, 2048, _casettaZenzero, 'Natale e inverno'),
+  ColoringPage('Calza della Befana', 1448, 2048, _calzaBefana, 'Natale e inverno'),
+  ColoringPage('Fiocco di neve', 2048, 2048, _fioccoGigante, 'Natale e inverno'),
+  ColoringPage('Pupazzo di neve', 1448, 2048, _pupazzoNeve, 'Natale e inverno'),
+  ColoringPage('Maschera veneziana', 2048, 2048, _mascheraVeneziana, 'Carnevale'),
+  ColoringPage('Cappello da giullare', 2048, 2048, _cappelloGiullare, 'Carnevale'),
+  ColoringPage('Coriandoli e stelle filanti', 2048, 1448, _coriandoli, 'Carnevale'),
+  ColoringPage('Uovo decorato', 1448, 2048, _uovoDecorato, 'Pasqua e primavera'),
+  ColoringPage('Colomba della pace', 2048, 1448, _colomba, 'Pasqua e primavera'),
+  ColoringPage('Farfalla ornata', 2048, 1600, _farfallaZentangle, 'Pasqua e primavera'),
+  ColoringPage('Ghirlanda di fiori', 2048, 2048, _ghirlandaFiori, 'Pasqua e primavera'),
+  ColoringPage('Fondale marino', 2048, 2048, _fondaleMarino, 'Estate'),
+  ColoringPage('Conchiglie e stella marina', 1448, 2048, _conchiglie, 'Estate'),
+  ColoringPage('Sole d\'estate', 2048, 2048, _soleZentangle, 'Estate'),
+  ColoringPage('Mongolfiere', 2048, 2048, _mongolfiere, 'Estate'),
+  ColoringPage('Zucca intagliata', 2048, 2048, _zuccaIntagliata, 'Halloween e autunno'),
+  ColoringPage('Ragnatela', 2048, 2048, _ragnatela, 'Halloween e autunno'),
+  ColoringPage('Foglia d\'acero', 2048, 2048, _fogliaZentangle, 'Halloween e autunno'),
+  ColoringPage('Funghi nel bosco', 2048, 2048, _funghiBosco, 'Halloween e autunno'),
+  ColoringPage('Fuochi d\'artificio', 2048, 2048, _fuochiArtificio, 'Feste'),
+  ColoringPage('Torta di compleanno', 2048, 2048, _tortaCompleanno, 'Feste'),
+  ColoringPage('Cuore di San Valentino', 2048, 2048, _cuoreValentino, 'Feste'),
+  ColoringPage('Palloncini', 2048, 2048, _palloncini, 'Feste'),
+  ColoringPage('Gatto ornato', 1448, 2048, _gattoZentangle, 'Animali'),
+  ColoringPage('Pesce ornato', 2048, 1448, _pesceZentangle, 'Animali'),
+  ColoringPage('Elefante', 2048, 2048, _elefante, 'Animali'),
+  ColoringPage('Gufo ornato', 1448, 2048, _gufoZentangle, 'Animali'),
   ColoringPage('Mandala dei fiori', 2048, 2048, _mandalaFlowers, 'Mandala'),
   ColoringPage('Mandala geometrico', 2048, 2048, _mandalaGeometric, 'Mandala'),
   ColoringPage('Rosone', 2048, 2048, _rosette, 'Mandala'),

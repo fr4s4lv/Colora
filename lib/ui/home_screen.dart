@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -1364,12 +1365,20 @@ class _PagePreview extends CustomPainter {
   final ColoringPage page;
   _PagePreview(this.page);
 
+  /// Disegni registrati una volta sola: la griglia resta fluida anche con le pagine ricche.
+  static final Map<String, ui.Picture> _cache = {};
+
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / page.width;
+    final pic = _cache.putIfAbsent(page.name, () {
+      final rec = ui.PictureRecorder();
+      page.draw(Canvas(rec), Size(page.width.toDouble(), page.height.toDouble()));
+      return rec.endRecording();
+    });
     canvas.save();
     canvas.scale(s);
-    page.draw(canvas, Size(page.width.toDouble(), page.height.toDouble()));
+    canvas.drawPicture(pic);
     canvas.restore();
   }
 
