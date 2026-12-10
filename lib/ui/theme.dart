@@ -90,8 +90,19 @@ class Studio {
   static const Color paper = Color(0xFFF7F3EC);
 
   /// Nel tema chiaro i colori delle schede diventano tinte pastello su carta.
-  static List<Color> tinte(List<Color> g) =>
-      isLight ? [for (final c in g) Color.lerp(c, const Color(0xFFFFFAF1), 0.8)!] : g;
+  static List<Color> tinte(List<Color> g) {
+    if (!isLight) return g;
+    return [
+      for (var i = 0; i < g.length; i++)
+        () {
+          final h = HSLColor.fromColor(g[0]);
+          return h
+              .withSaturation((h.saturation * 1.6 + 0.18).clamp(0.0, 0.62))
+              .withLightness(i == 0 ? 0.9 : 0.84)
+              .toColor();
+        }(),
+    ];
+  }
 
   /// Fondo della pagina (sfumatura radiale calda).
   static List<Color> get fondoPagina =>
