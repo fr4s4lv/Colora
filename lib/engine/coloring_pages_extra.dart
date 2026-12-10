@@ -111,10 +111,8 @@ void _owl(Canvas c, Size s) {
   }
   // luna e stelle
   c.drawPath(
-      Path()
-        ..addOval(Rect.fromCircle(center: const Offset(230, 250), radius: 130))
-        ..addOval(Rect.fromCircle(center: const Offset(290, 210), radius: 115))
-        ..fillType = PathFillType.evenOdd,
+      Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: const Offset(230, 250), radius: 130)),
+          Path()..addOval(Rect.fromCircle(center: const Offset(290, 210), radius: 115))),
       ink);
   for (final p in [const Offset(1180, 180), const Offset(1300, 420), const Offset(160, 640), const Offset(1250, 820)]) {
     c.drawPath(_star(p, 55, 24, 5, -math.pi / 2), ink);

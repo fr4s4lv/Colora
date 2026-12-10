@@ -268,16 +268,16 @@ void _pallinaNatale(Canvas c, Size s) {
 
 void _ghirlandaNatale(Canvas c, Size s) {
   final cen = Offset(s.width / 2, s.height / 2 + 60);
-  // anello di foglie
-  final rnd = math.Random(4);
-  for (var i = 0; i < 30; i++) {
-    final a = i * 2 * math.pi / 30;
-    final r = 600.0 + (i.isEven ? 50 : -50);
-    final p = _polar(cen, r, a);
-    final leaf = _agrifoglio(p, _polar(p, 260, a + math.pi / 2 + (rnd.nextDouble() - 0.5) * 0.8), 70);
-    c.drawPath(leaf, Paint()..color = const Color(0xFFFFFFFF));
-    c.drawPath(leaf, _penna(_wOut));
-    c.drawLine(p, _polar(p, 240, a + math.pi / 2), _penna(_wPat));
+  // anello di foglie su due giri, orientate lungo la corona
+  for (final (r, n, off) in [(720.0, 26, 0.0), (560.0, 22, 0.5)]) {
+    for (var i = 0; i < n; i++) {
+      final a = (i + off) * 2 * math.pi / n;
+      final p = _polar(cen, r, a);
+      final leaf = _agrifoglio(p, _polar(p, 230, a + math.pi / 2 + (i.isEven ? 0.35 : -0.35)), 66);
+      c.drawPath(leaf, Paint()..color = const Color(0xFFFFFFFF));
+      c.drawPath(leaf, _penna(_wOut));
+      c.drawLine(p, _polar(p, 210, a + math.pi / 2 + (i.isEven ? 0.35 : -0.35)), _penna(_wPat));
+    }
   }
   for (var i = 0; i < 18; i++) {
     final a = (i + 0.5) * 2 * math.pi / 18;
@@ -745,16 +745,24 @@ void _cappelloGiullare(Canvas c, Size s) {
 
 void _coriandoli(Canvas c, Size s) {
   final rnd = math.Random(8);
-  // stelle filanti
-  for (var i = 0; i < 8; i++) {
-    final y0 = 100 + i * 220.0;
-    final path = Path()..moveTo(-50, y0);
-    for (var x = 0.0; x < s.width + 100; x += 160) {
-      path.cubicTo(x + 40, y0 + (rnd.nextDouble() - 0.5) * 300, x + 120, y0 + (rnd.nextDouble() - 0.5) * 300, x + 160, y0 + (rnd.nextDouble() - 0.5) * 80);
+  // stelle filanti: nastri ondulati che si arricciano
+  for (var i = 0; i < 6; i++) {
+    final y0 = 160 + i * 230.0;
+    final amp = 60 + rnd.nextDouble() * 60, per = 260 + rnd.nextDouble() * 160, ph = rnd.nextDouble() * 6;
+    final w = 34 + rnd.nextDouble() * 16;
+    final top = Path(), bot = Path();
+    for (var x = -40.0; x <= s.width + 40; x += 12) {
+      final y = y0 + math.sin(x / per * 2 * math.pi + ph) * amp;
+      if (x == -40) {
+        top.moveTo(x, y);
+        bot.moveTo(x, y + w);
+      } else {
+        top.lineTo(x, y);
+        bot.lineTo(x, y + w);
+      }
     }
-    final w = 26 + rnd.nextDouble() * 18;
-    c.drawPath(path, _penna(_wIn));
-    c.drawPath(path.shift(Offset(0, w)), _penna(_wIn));
+    c.drawPath(top, _penna(_wIn));
+    c.drawPath(bot, _penna(_wIn));
   }
   // grandi coriandoli e maschere piccole
   for (var i = 0; i < 26; i++) {
@@ -993,7 +1001,7 @@ void _fondaleMarino(Canvas c, Size s) {
 void _conchiglie(Canvas c, Size s) {
   final w = s.width;
   // conchiglia a ventaglio grande
-  final o = Offset(w * 0.36, 1050);
+  final o = Offset(w * 0.5, 900);
   final fan = Path()..moveTo(o.dx, o.dy);
   const n = 9;
   for (var i = 0; i <= n; i++) {
@@ -1015,21 +1023,21 @@ void _conchiglie(Canvas c, Size s) {
   c.drawPath(fan, _penna(_wOut));
   c.drawPath(_poly([o + const Offset(-100, -20), o + const Offset(100, -20), o + const Offset(70, 90), o + const Offset(-70, 90)]), _penna(_wOut));
   // conchiglia a spirale
-  final cs = Offset(w * 0.72, 700);
+  final cs = Offset(w * 0.28, 1400);
   final spir = Path();
   for (var t = 0.0; t <= 4 * math.pi; t += 0.05) {
-    final q = _polar(cs, 18 + t * 24, t);
+    final q = _polar(cs, 15 + t * 19, t);
     if (t == 0) {
       spir.moveTo(q.dx, q.dy);
     } else {
       spir.lineTo(q.dx, q.dy);
     }
   }
-  final guscio = Path()..addOval(Rect.fromCircle(center: cs, radius: 330));
+  final guscio = Path()..addOval(Rect.fromCircle(center: cs, radius: 260));
   _motivo(c, guscio, _M.onde, s: 44);
   c.drawPath(spir, _penna(_wOut));
   // stella marina
-  final st = _star(Offset(w * 0.72, 1400), 330, 140, 5, -math.pi / 2);
+  final st = _star(Offset(w * 0.73, 1400), 280, 120, 5, -math.pi / 2);
   _motivo(c, st, _M.pois, s: 46);
   // sabbia e piccole conchiglie
   c.drawPath(_wave(0, w, 1750, 10, 40), _penna(_wOut));
@@ -1246,9 +1254,12 @@ void _fogliaZentangle(Canvas c, Size s) {
   for (var i = 0; i < zone.length; i++) {
     _motivo(c, zone[i], mot[i % mot.length], s: 62, bordo: false);
   }
+  c.save();
+  c.clipPath(leaf);
   for (final v in vene) {
     c.drawLine(cen, v, _penna(_wIn));
   }
+  c.restore();
   c.drawPath(leaf, _penna(_wOut));
   // picciolo
   final pic = Path()
@@ -1549,10 +1560,8 @@ void _gufoZentangle(Canvas c, Size s) {
     }
   }
   // luna e stelle
-  final luna = Path()
-    ..addOval(Rect.fromCircle(center: const Offset(230, 230), radius: 150))
-    ..addOval(Rect.fromCircle(center: const Offset(300, 190), radius: 130))
-    ..fillType = PathFillType.evenOdd;
+  final luna = _meno(Path()..addOval(Rect.fromCircle(center: const Offset(230, 230), radius: 150)),
+      Path()..addOval(Rect.fromCircle(center: const Offset(300, 190), radius: 130)));
   c.drawPath(luna, _penna(_wOut));
   for (final p in [Offset(s.width - 200, 200), Offset(s.width - 150, 520), const Offset(150, 700)]) {
     c.drawPath(_star(p, 60, 26, 5, -math.pi / 2), _penna(_wOut));
