@@ -339,7 +339,11 @@ void main() {
     await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home2'), app: app)));
     await _shot(t, '07_telefono_galleria');
 
-    // Tema chiaro
+    // Tema chiaro (con una cartella nella galleria)
+    await t.runAsync(() async {
+      await app.store.moveToFolder(app.store.items.last, 'Mandala');
+      await app.store.createFolder('Studi');
+    });
     Studio.apply('chiaro', Brightness.light);
     await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home-chiaro-tel'), app: app)));
     await _shot(t, '30_chiaro_telefono');
@@ -347,6 +351,8 @@ void main() {
     await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home-chiaro'), app: app)));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await _shot(t, '31_chiaro_galleria');
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await _shot(t, '37_chiaro_opere');
     await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('c-${doc.id}'), app: app, doc: doc)));
     await t.pump();
     await t.tap(find.byTooltip('Pennelli · Pennello tondo'));

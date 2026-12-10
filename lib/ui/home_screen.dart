@@ -38,6 +38,75 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _perNome = false;
   String _cerca = '';
 
+  /// Cartella mostrata nella galleria (null = tutte).
+  String? _cartella;
+
+  Future<void> _nuovaCartella({ArtworkMeta? sposta}) async {
+    final n = (await askText(context, title: 'Nuova cartella', label: 'Nome della cartella'))?.trim();
+    if (n == null || n.isEmpty) return;
+    await app.store.createFolder(n);
+    if (sposta != null) await app.store.moveToFolder(sposta, n);
+    if (mounted) setState(() => _cartella = n);
+  }
+
+  Future<void> _gestisciCartella(String f, String azione) async {
+    if (azione == 'rename') {
+      final n = (await askText(context, title: 'Rinomina cartella', initial: f, label: 'Nome della cartella'))?.trim();
+      if (n == null || n.isEmpty) return;
+      await app.store.renameFolder(f, n);
+      if (mounted) setState(() => _cartella = n);
+    } else if (azione == 'delete') {
+      if (!await confirm(context, 'Eliminare la cartella «$f»?',
+          'Le opere che contiene non vengono cancellate: tornano nella galleria, fuori dalle cartelle.',
+          ok: 'Elimina cartella')) {
+        return;
+      }
+      await app.store.deleteFolder(f);
+      if (mounted) setState(() => _cartella = null);
+    }
+  }
+
+  Future<void> _spostaIn(ArtworkMeta m) async {
+    final scelta = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Studio.panelSolid,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text('Sposta «${m.name}» in…', style: Studio.titolo(18)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Nessuna cartella'),
+            trailing: m.folder.isEmpty ? Icon(Icons.check_rounded, color: Studio.accent) : null,
+            onTap: () => Navigator.pop(ctx, ''),
+          ),
+          for (final f in app.store.folders)
+            ListTile(
+              leading: const Icon(Icons.folder_outlined),
+              title: Text(f),
+              trailing: m.folder == f ? Icon(Icons.check_rounded, color: Studio.accent) : null,
+              onTap: () => Navigator.pop(ctx, f),
+            ),
+          ListTile(
+            leading: const Icon(Icons.create_new_folder_outlined),
+            title: const Text('Nuova cartella…'),
+            onTap: () => Navigator.pop(ctx, '\u0000nuova'),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (scelta == null || !mounted) return;
+    if (scelta == '\u0000nuova') {
+      await _nuovaCartella(sposta: m);
+    } else {
+      await app.store.moveToFolder(m, scelta);
+    }
+  }
+
   Future<void> _openDoc(CanvasDocument doc, {EditorTool? tool}) async {
     await Navigator.of(context).push(PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 280),
@@ -227,6 +296,9 @@ class _HomeScreenState extends State<HomeScreen> {
       case 'duplicate':
         await app.store.duplicate(m);
         break;
+      case 'folder':
+        await _spostaIn(m);
+        break;
       case 'export':
         final bytes = await withBusy(context, app.store.exportBytes(m, app.textures));
         if (bytes == null) return;
@@ -324,8 +396,11 @@ class _HomeScreenState extends State<HomeScreen> {
               final items = app.store.items;
               final opere = [
                 for (final m in items)
-                  if (_cerca.isEmpty || m.name.toLowerCase().contains(_cerca)) m,
+                  if ((_cerca.isEmpty || m.name.toLowerCase().contains(_cerca)) &&
+                      (_cartella == null || m.folder == _cartella))
+                    m,
               ];
+              if (_cartella != null && !app.store.folders.contains(_cartella)) _cartella = null;
               if (_perNome) opere.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
               return CustomScrollView(
                 slivers: [
@@ -430,6 +505,54 @@ class _HomeScreenState extends State<HomeScreen> {
                             onSelected: (_) => setState(() => _perNome = true),
                           ),
                         ]),
+                      ),
+                    ),
+                  if (items.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+                        child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          ChoiceChip(
+                            avatar: const Icon(Icons.photo_library_outlined, size: 16),
+                            label: Text('Tutte  ${items.length}'),
+                            selected: _cartella == null,
+                            onSelected: (_) => setState(() => _cartella = null),
+                          ),
+                          for (final f in app.store.folders)
+                            ChoiceChip(
+                              avatar: Icon(_cartella == f ? Icons.folder_open_rounded : Icons.folder_outlined, size: 16),
+                              label: Text('$f  ${items.where((m) => m.folder == f).length}'),
+                              selected: _cartella == f,
+                              onSelected: (_) => setState(() => _cartella = f),
+                            ),
+                          if (_cartella != null)
+                            PopupMenuButton<String>(
+                              tooltip: 'Gestisci la cartella',
+                              icon: Icon(Icons.more_horiz_rounded, color: Studio.textDim),
+                              onSelected: (a) => _gestisciCartella(_cartella!, a),
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'rename', child: Text('Rinomina cartella')),
+                                PopupMenuItem(value: 'delete', child: Text('Elimina cartella')),
+                              ],
+                            ),
+                          ActionChip(
+                            avatar: const Icon(Icons.create_new_folder_outlined, size: 16),
+                            label: const Text('Nuova cartella'),
+                            onPressed: () => _nuovaCartella(),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  if (items.isNotEmpty && opere.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(28, 4, 28, 40),
+                        child: Text(
+                          _cartella != null && _cerca.isEmpty
+                              ? 'La cartella è vuota. Per aggiungere un\'opera: menu ⋯ della scheda, «Sposta in cartella».'
+                              : 'Nessuna opera con questo nome.',
+                          style: TextStyle(color: Studio.textDim, fontSize: 13.5),
+                        ),
                       ),
                     ),
                   if (items.isEmpty)
@@ -1106,6 +1229,7 @@ class _ArtCard extends StatelessWidget {
                       _item('open', Icons.open_in_new_rounded, 'Apri'),
                       _item('rename', Icons.drive_file_rename_outline_rounded, 'Rinomina'),
                       _item('duplicate', Icons.copy_rounded, 'Duplica'),
+                      _item('folder', Icons.drive_file_move_outline, 'Sposta in cartella…'),
                       _item('export', Icons.ios_share_rounded, 'Esporta immagine'),
                       const PopupMenuDivider(),
                       _item('delete', Icons.delete_outline_rounded, 'Elimina', color: const Color(0xFFFF6B6B)),

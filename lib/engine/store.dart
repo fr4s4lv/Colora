@@ -20,6 +20,9 @@ class ArtworkMeta {
   bool linesVisible;
   DateTime modified;
 
+  /// Cartella della galleria ('' = nessuna).
+  String folder;
+
   ArtworkMeta({
     required this.id,
     required this.name,
@@ -30,6 +33,7 @@ class ArtworkMeta {
     required this.linePlacement,
     required this.linesVisible,
     required this.modified,
+    this.folder = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -42,6 +46,7 @@ class ArtworkMeta {
         'linePlacement': linePlacement,
         'linesVisible': linesVisible,
         'modified': modified.toIso8601String(),
+        if (folder.isNotEmpty) 'folder': folder,
       };
 
   static ArtworkMeta fromJson(Map<String, dynamic> j) => ArtworkMeta(
@@ -54,6 +59,7 @@ class ArtworkMeta {
         linePlacement: (j['linePlacement'] as String?) ?? 'above',
         linesVisible: (j['linesVisible'] as bool?) ?? true,
         modified: DateTime.tryParse((j['modified'] as String?) ?? '') ?? DateTime.now(),
+        folder: (j['folder'] as String?) ?? '',
       );
 }
 
@@ -65,9 +71,69 @@ class ArtworkStore extends ChangeNotifier {
 
   ArtworkStore(this.root);
 
+  /// Cartelle della galleria, anche vuote, nell'ordine in cui sono state create.
+  final List<String> folders = [];
+  File get _foldersFile => File('${root.path}/cartelle.json');
+
   Future<void> init() async {
     if (!await root.exists()) await root.create(recursive: true);
+    try {
+      if (await _foldersFile.exists()) {
+        final j = jsonDecode(await _foldersFile.readAsString());
+        if (j is List) folders.addAll(j.map((e) => e.toString()));
+      }
+    } catch (_) {}
     await reload();
+  }
+
+  Future<void> _saveFolders() async {
+    try {
+      await _foldersFile.writeAsString(jsonEncode(folders), flush: true);
+    } catch (_) {}
+  }
+
+  Future<void> _writeMeta(ArtworkMeta m) =>
+      File('${dirOf(m.id).path}/meta.json').writeAsString(jsonEncode(m.toJson()), flush: true);
+
+  Future<void> createFolder(String name) async {
+    if (name.isEmpty || folders.contains(name)) return;
+    folders.add(name);
+    await _saveFolders();
+    notifyListeners();
+  }
+
+  Future<void> renameFolder(String old, String name) async {
+    if (name.isEmpty || old == name || folders.contains(name)) return;
+    final i = folders.indexOf(old);
+    if (i < 0) return;
+    folders[i] = name;
+    for (final m in items.where((m) => m.folder == old)) {
+      m.folder = name;
+      await _writeMeta(m);
+    }
+    await _saveFolders();
+    notifyListeners();
+  }
+
+  /// Elimina la cartella: le opere che conteneva tornano fuori, non vengono cancellate.
+  Future<void> deleteFolder(String name) async {
+    folders.remove(name);
+    for (final m in items.where((m) => m.folder == name)) {
+      m.folder = '';
+      await _writeMeta(m);
+    }
+    await _saveFolders();
+    notifyListeners();
+  }
+
+  Future<void> moveToFolder(ArtworkMeta m, String folder) async {
+    if (folder.isNotEmpty && !folders.contains(folder)) {
+      folders.add(folder);
+      await _saveFolders();
+    }
+    m.folder = folder;
+    await _writeMeta(m);
+    notifyListeners();
   }
 
   Future<void> reload() async {
@@ -78,7 +144,9 @@ class ArtworkStore extends ChangeNotifier {
       if (!await f.exists()) continue;
       try {
         final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
-        items.add(ArtworkMeta.fromJson(j));
+        final m = ArtworkMeta.fromJson(j);
+        items.add(m);
+        if (m.folder.isNotEmpty && !folders.contains(m.folder)) folders.add(m.folder);
       } catch (_) {}
     }
     items.sort((a, b) => b.modified.compareTo(a.modified));
@@ -123,6 +191,7 @@ class ArtworkStore extends ChangeNotifier {
       linePlacement: d.linePlacement.name,
       linesVisible: d.linesVisible,
       modified: DateTime.now(),
+      folder: items.where((m) => m.id == d.id).firstOrNull?.folder ?? '',
     );
     await File('${dir.path}/meta.json').writeAsString(jsonEncode(meta.toJson()), flush: true);
     d.dirty = false;
