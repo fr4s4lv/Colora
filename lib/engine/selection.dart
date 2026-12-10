@@ -27,7 +27,8 @@ class FloatingSelection extends PaintOp {
   static Future<FloatingSelection?> lift(ui.Image layer, Path path, {bool copy = false}) async {
     final b = path.getBounds().intersect(Offset.zero & Size(layer.width.toDouble(), layer.height.toDouble()));
     if (b.isEmpty || b.width < 2 || b.height < 2) return null;
-    final r = b.inflate(1).roundOut();
+    final bi = b.inflate(1);
+    final r = Rect.fromLTRB(bi.left.floorToDouble(), bi.top.floorToDouble(), bi.right.ceilToDouble(), bi.bottom.ceilToDouble());
     final img = await renderImage(r.width.toInt(), r.height.toInt(), (c) {
       c.translate(-r.left, -r.top);
       c.clipPath(path);

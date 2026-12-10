@@ -44,7 +44,7 @@ class SelectBar extends StatelessWidget {
             ),
             StudioIconButton(icon: Icons.rotate_90_degrees_cw_rounded, tooltip: 'Ruota di 90°', onPressed: ctrl.rotateSelection90),
             StudioIconButton(icon: Icons.delete_outline_rounded, tooltip: 'Elimina la parte selezionata', onPressed: ctrl.deleteSelection),
-            Container(width: 1, height: 26, margin: const EdgeInsets.symmetric(horizontal: 6), color: Studio.ink(0.15)),
+            Container(width: 1, height: 26, margin: const EdgeInsets.symmetric(horizontal: 6), color: Studio.ink(40)),
             StudioIconButton(icon: Icons.close_rounded, tooltip: 'Annulla lo spostamento', onPressed: ctrl.cancelSelection),
             const SizedBox(width: 2),
             FilledButton.icon(
