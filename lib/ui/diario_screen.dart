@@ -84,7 +84,14 @@ class _DiarioScreenState extends State<DiarioScreen> {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   SizedBox(width: 360, child: Column(children: [sfidaCard, const SizedBox(height: 16), Expanded(child: lista)])),
                   const SizedBox(width: 24),
-                  Expanded(child: SingleChildScrollView(child: cal)),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: cal),
+                      ),
+                    ),
+                  ),
                 ]),
               );
             }
@@ -142,7 +149,7 @@ class _SfidaCard extends StatelessWidget {
         const SizedBox(height: 4),
         Align(
           alignment: Alignment.centerRight,
-          child: Text('$giorni giorni di disegno in tutto', style: Studio.body.copyWith(fontSize: 12, color: Studio.textDim)),
+          child: Text(giorni == 1 ? '1 giorno di disegno in tutto' : '$giorni giorni di disegno in tutto', style: Studio.body.copyWith(fontSize: 12, color: Studio.textDim)),
         ),
       ]),
     );
