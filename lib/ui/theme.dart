@@ -24,17 +24,17 @@ class StudioPalette {
 }
 
 /// Tema scuro «studio»: il foglio risalta e lo schermo stanca meno.
-final kStudioScuro = StudioPalette(
+const kStudioScuro = StudioPalette(
   brightness: Brightness.dark,
   bg: Color(0xFF2A292D),
   bgDeep: Color(0xFF1B1A1E),
   panel: Color(0xFF1F1F23),
   panelSolid: Color(0xFF222226),
   raised: Color(0xFF2E2E33),
-  line: Studio.ink(0x1F),
-  text: Studio.ink(0xF2),
-  textDim: Studio.ink(0x99),
-  textFaint: Studio.ink(0x61),
+  line: Color(0x1FFFFFFF),
+  text: Color(0xF2FFFFFF),
+  textDim: Color(0x99FFFFFF),
+  textFaint: Color(0x61FFFFFF),
   accent: Color(0xFFFF8A3D),
   accentSoft: Color(0x33FF8A3D),
   onAccent: Color(0xFF2A1200),
@@ -42,7 +42,7 @@ final kStudioScuro = StudioPalette(
 );
 
 /// Tema chiaro «carta da disegno»: avorio caldo, testi bruni, accento terracotta.
-final kStudioChiaro = StudioPalette(
+const kStudioChiaro = StudioPalette(
   brightness: Brightness.light,
   bg: Color(0xFFE9E3D8),
   bgDeep: Color(0xFFF5EFE4),
@@ -55,7 +55,7 @@ final kStudioChiaro = StudioPalette(
   textFaint: Color(0x806E5E4C),
   accent: Color(0xFFC8572E),
   accentSoft: Color(0x2EC8572E),
-  onAccent: Studio.ink(0xFF),
+  onAccent: Color(0xFFFFFFFF),
   shadow: Color(0x2A5A4020),
 );
 
