@@ -7,6 +7,7 @@ import '../engine/brushes.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
 import '../engine/paper.dart';
+import '../engine/shapes.dart';
 import '../engine/symmetry.dart';
 import 'canvas_view.dart';
 import 'color_picker.dart';
@@ -246,6 +247,52 @@ class _EditorScreenState extends State<EditorScreen> {
   // -------------------------------------------------------------------------
   // Barre
 
+  static const _shapeIcons = {
+    ShapeKind.libera: Icons.gesture_rounded,
+    ShapeKind.linea: Icons.straighten_rounded,
+    ShapeKind.cerchio: Icons.circle_outlined,
+    ShapeKind.ellisse: Icons.egg_outlined,
+    ShapeKind.rettangolo: Icons.crop_square_rounded,
+    ShapeKind.triangolo: Icons.change_history_rounded,
+    ShapeKind.poligono: Icons.hexagon_outlined,
+    ShapeKind.stella: Icons.star_outline_rounded,
+    ShapeKind.curva: Icons.timeline_rounded,
+  };
+
+  Widget _shapeMenu() {
+    final on = ctrl.shape != ShapeKind.libera;
+    return PopupMenuButton<ShapeKind>(
+      tooltip: 'Righello e forme',
+      position: PopupMenuPosition.under,
+      icon: Icon(on ? _shapeIcons[ctrl.shape] : Icons.architecture_rounded, color: on ? Studio.accent : Studio.text),
+      onSelected: (k) {
+        ctrl.setShape(k);
+        if (ctrl.tool != EditorTool.brush) ctrl.selectTool(EditorTool.brush);
+      },
+      itemBuilder: (_) => [
+        for (final k in ShapeKind.values) ...[
+          if (k == ShapeKind.linea || k == ShapeKind.curva) const PopupMenuDivider(),
+          PopupMenuItem(
+            value: k,
+            height: 40,
+            child: Row(children: [
+              Icon(_shapeIcons[k], size: 19, color: ctrl.shape == k ? Studio.accent : Studio.textDim),
+              const SizedBox(width: 12),
+              Expanded(child: Text(k.label, style: Studio.body)),
+              if (ctrl.shape == k) Icon(Icons.check_rounded, size: 18, color: Studio.accent),
+            ]),
+          ),
+        ],
+        PopupMenuItem(
+          enabled: false,
+          height: 36,
+          child: Text('Trascinare dal punto di partenza. Con Maiusc: angoli a 15°, cerchi e quadrati perfetti.',
+              style: Studio.body.copyWith(fontSize: 12, color: Studio.textDim)),
+        ),
+      ],
+    );
+  }
+
   Widget _symmetryMenu() {
     final on = ctrl.symmetry != SymmetryMode.nessuna;
     return PopupMenuButton<String>(
@@ -343,6 +390,7 @@ class _EditorScreenState extends State<EditorScreen> {
             padding: EdgeInsets.symmetric(horizontal: 10),
             child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           ),
+        _shapeMenu(),
         _symmetryMenu(),
         StudioIconButton(
           icon: Icons.layers_rounded,

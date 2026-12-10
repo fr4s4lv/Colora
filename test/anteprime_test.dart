@@ -382,6 +382,30 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
     await t.pump();
     await _shot(t, '39_mandala');
+
+    // Righello e forme
+    await t.pumpWidget(_wrap(EditorScreen(key: const ValueKey('forme'), app: app, doc: spiroDoc)));
+    await t.pump();
+    Future<void> forma(String nome, Offset a, Offset b) async {
+      await t.tap(find.byTooltip('Righello e forme'));
+      await t.pumpAndSettle();
+      await t.tap(find.text(nome));
+      await t.pumpAndSettle();
+      final g = await t.startGesture(a);
+      for (var i = 1; i <= 12; i++) {
+        await g.moveTo(Offset.lerp(a, b, i / 12)!);
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pump();
+    }
+    await forma('Stella', const Offset(560, 330), const Offset(560, 220));
+    await forma('Cerchio', const Offset(820, 330), const Offset(900, 330));
+    await forma('Rettangolo', const Offset(480, 520), const Offset(640, 640));
+    await forma('Righello (linea dritta)', const Offset(700, 520), const Offset(960, 660));
+    await forma('Ellisse', const Offset(720, 680), const Offset(960, 780));
+    await _shot(t, '40_forme');
     await t.pumpWidget(_wrap(CourseScreen(key: const ValueKey('corso-chiaro'), app: app, course: 'pittura')));
     await _shot(t, '33_chiaro_corso');
     await t.pumpWidget(_wrap(LessonScreen(key: const ValueKey('lez-chiaro'), app: app, lesson: lessonById('p_acquerello')!)));

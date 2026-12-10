@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_services.dart';
 import '../engine/brushes.dart';
@@ -12,6 +13,7 @@ import '../engine/lessons.dart';
 import '../engine/settings.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
+import '../engine/shapes.dart';
 import '../engine/symmetry.dart';
 import '../engine/textures.dart';
 import '../engine/patterns.dart';
@@ -401,6 +403,8 @@ class EditorController extends ChangeNotifier {
       s.pattern = PatternLibrary.instance.paint(patternSpec, color)?..blendMode = BlendMode.srcIn;
     }
     s.add(StrokePoint(d.dx, d.dy, p));
+    _shapeStart = !invertedPen && shape.dragged ? d : null;
+    _shapeP = shape.dragged ? (p < 1 ? math.max(p, 0.6) : 1) : p;
     if (guided) {
       s.clipPending = true;
       final st = app.settings;
@@ -440,6 +444,10 @@ class EditorController extends ChangeNotifier {
   void _moveStroke(Offset d, double p) {
     final s = current;
     if (s == null) return;
+    if (_shapeStart != null) {
+      _shapeMove(d);
+      return;
+    }
     final last = s.points.last;
     final k = app.settings.smoothing.clamp(0.0, 0.9);
     final nx = last.x + (d.dx - last.x) * (1 - k);
@@ -488,14 +496,40 @@ class EditorController extends ChangeNotifier {
       repaint.ping();
       return;
     }
+    final wasShape = _shapeStart != null;
+    _shapeStart = null;
+    if (wasShape) {
+      if (s.points.length < 2) {
+        repaint.ping();
+        return; // un tocco non disegna forme
+      }
+      doc.commit(_sym(StrokeOp(s)), app.textures, _afterCommit);
+      repaint.ping();
+      return;
+    }
     final last = s.points.last;
     if ((d - last.o).distance > 0.5) s.add(StrokePoint(d.dx, d.dy, last.p));
+    if (shape == ShapeKind.curva && !s.brush.eraser && s.points.length > 4) {
+      final n = _freshLike(s);
+      s.clipFuture?.then((r) {
+        n.clip = r;
+        n.clipPending = false;
+      });
+      for (final q in smoothCurve(s.points)) {
+        n.add(q);
+      }
+      s.disposeCache();
+      doc.commit(_sym(StrokeOp(n)), app.textures, _afterCommit);
+      repaint.ping();
+      return;
+    }
     doc.commit(_sym(StrokeOp(s)), app.textures, _afterCommit);
     repaint.ping();
   }
 
   void cancelInput() {
     current = null;
+    _shapeStart = null;
     _spiroLastAngle = null;
     _spiroDragStart = null;
     repaint.ping();
@@ -545,6 +579,43 @@ class EditorController extends ChangeNotifier {
   Future<void> pickAt(Offset d) async {
     final c = await doc.colorAt(d);
     if (c != null && !_disposed) setColor(c);
+  }
+
+  // --- Righello e forme
+
+  ShapeKind shape = ShapeKind.libera;
+  Offset? _shapeStart;
+  double _shapeP = 1;
+
+  /// Vincolo (Maiusc): angoli a 15°, cerchi e quadrati perfetti.
+  bool Function() vincolo = () => HardwareKeyboard.instance.isShiftPressed;
+
+  void setShape(ShapeKind k) {
+    shape = k;
+    notifyListeners();
+  }
+
+  Stroke _freshLike(Stroke s) => Stroke(brush: s.brush, color: s.color, size: s.size, opacity: s.opacity, seed: s.seed)
+    ..pattern = s.pattern
+    ..clip = s.clip
+    ..clipFuture = s.clipFuture
+    ..clipPending = s.clipPending;
+
+  void _shapeMove(Offset d) {
+    final s = current, a = _shapeStart;
+    if (s == null || a == null) return;
+    final n = _freshLike(s);
+    // la zona guidata arriva dopo: aggiorna anche il tratto nuovo
+    s.clipFuture?.then((r) {
+      n.clip = r;
+      n.clipPending = false;
+    });
+    for (final o in shapePoints(shape, a, d, vincola: vincolo())) {
+      n.add(StrokePoint(o.dx, o.dy, _shapeP));
+    }
+    s.disposeCache();
+    current = n;
+    repaint.ping();
   }
 
   // --- Simmetria
