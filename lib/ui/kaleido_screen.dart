@@ -556,7 +556,7 @@ class _Comandi extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: sel ? Studio.accent : Studio.ink(30), width: sel ? 2 : 1),
             ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               _Striscia(colori),
               const SizedBox(height: 6),
               Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: Studio.body.copyWith(fontSize: 12)),
@@ -648,7 +648,7 @@ class _Comandi extends StatelessWidget {
         ]),
         titolo('Colori'),
         SizedBox(
-          height: 62,
+          height: 70,
           child: ListView(scrollDirection: Axis.horizontal, children: [
             for (final p in kTavolozzeCaleido) tav(p.nome, p.colori),
             for (final p in personali)
