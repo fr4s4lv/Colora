@@ -34,6 +34,10 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   AppServices get app => widget.app;
 
+  /// Ordine delle opere: per data (recenti prima) o per nome.
+  bool _perNome = false;
+  String _cerca = '';
+
   Future<void> _openDoc(CanvasDocument doc, {EditorTool? tool}) async {
     await Navigator.of(context).push(PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 280),
@@ -318,6 +322,11 @@ class _HomeScreenState extends State<HomeScreen> {
             listenable: Listenable.merge([app.store, app.settings]),
             builder: (context, _) {
               final items = app.store.items;
+              final opere = [
+                for (final m in items)
+                  if (_cerca.isEmpty || m.name.toLowerCase().contains(_cerca)) m,
+              ];
+              if (_perNome) opere.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
               return CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(
@@ -387,14 +396,47 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(
                     child: _SectionTitle('Le mie opere', trailing: items.isEmpty ? null : '${items.length}'),
                   ),
+                  if (items.length > 3)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+                        child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          SizedBox(
+                            width: 260,
+                            height: 38,
+                            child: TextField(
+                              onChanged: (v) => setState(() => _cerca = v.trim().toLowerCase()),
+                              style: TextStyle(color: Studio.text, fontSize: 13.5),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                hintText: 'Cerca per nome',
+                                hintStyle: TextStyle(color: Studio.textFaint),
+                                prefixIcon: Icon(Icons.search_rounded, size: 18, color: Studio.textDim),
+                                filled: true,
+                                fillColor: Studio.ink(0x10),
+                                contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(19), borderSide: BorderSide.none),
+                              ),
+                            ),
+                          ),
+                          ChoiceChip(
+                            label: const Text('Recenti'),
+                            selected: !_perNome,
+                            onSelected: (_) => setState(() => _perNome = false),
+                          ),
+                          ChoiceChip(
+                            label: const Text('Per nome'),
+                            selected: _perNome,
+                            onSelected: (_) => setState(() => _perNome = true),
+                          ),
+                        ]),
+                      ),
+                    ),
                   if (items.isEmpty)
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(28, 8, 28, 40),
-                        child: Text(
-                          'I disegni compaiono qui e si salvano automaticamente.',
-                          style: TextStyle(color: Studio.textFaint, fontSize: 14),
-                        ),
+                        padding: const EdgeInsets.fromLTRB(24, 4, 24, 40),
+                        child: _PrimaOpera(onStart: () => _new()),
                       ),
                     )
                   else
@@ -409,12 +451,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         delegate: SliverChildBuilderDelegate(
                           (ctx, i) => _ArtCard(
-                            meta: items[i],
-                            thumb: app.store.thumbFile(items[i].id),
-                            onOpen: () => _openMeta(items[i]),
-                            onAction: (a, origin) => _metaAction(items[i], a, origin),
+                            meta: opere[i],
+                            thumb: app.store.thumbFile(opere[i].id),
+                            onOpen: () => _openMeta(opere[i]),
+                            onAction: (a, origin) => _metaAction(opere[i], a, origin),
                           ),
-                          childCount: items.length,
+                          childCount: opere.length,
                         ),
                       ),
                     ),
@@ -465,6 +507,7 @@ class _HoverCard extends StatefulWidget {
 
 class _HoverCardState extends State<_HoverCard> {
   bool hover = false;
+  bool pressed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -474,7 +517,14 @@ class _HoverCardState extends State<_HoverCard> {
       onExit: (_) => setState(() => hover = false),
       child: GestureDetector(
         onTap: widget.onTap,
-        child: AnimatedContainer(
+        onTapDown: (_) => setState(() => pressed = true),
+        onTapUp: (_) => setState(() => pressed = false),
+        onTapCancel: () => setState(() => pressed = false),
+        child: AnimatedScale(
+          scale: pressed ? 0.97 : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           transform: Matrix4.translationValues(0, hover ? -3 : 0, 0),
           decoration: BoxDecoration(
@@ -498,6 +548,7 @@ class _HoverCardState extends State<_HoverCard> {
           ),
           clipBehavior: Clip.antiAlias,
           child: widget.child,
+        ),
         ),
       ),
     );
@@ -620,6 +671,42 @@ class _ActionCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Invito a creare la prima opera, con un piccolo cavalletto dipinto.
+class _PrimaOpera extends StatelessWidget {
+  final VoidCallback onStart;
+  const _PrimaOpera({required this.onStart});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Studio.ink(0x0A),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Studio.line),
+      ),
+      child: Row(children: [
+        SizedBox(width: 120, height: 100, child: CustomPaint(painter: _ActionArtPainter(_ActionArt.painting))),
+        const SizedBox(width: 20),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('La prima opera comincia qui', style: Studio.titolo(19)),
+            const SizedBox(height: 4),
+            Text('I disegni compaiono in questa galleria e si salvano da soli, a ogni tratto.',
+                style: TextStyle(color: Studio.textDim, fontSize: 13.5)),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onStart,
+              icon: const Icon(Icons.brush_rounded, size: 18),
+              label: const Text('Nuovo foglio'),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 }
