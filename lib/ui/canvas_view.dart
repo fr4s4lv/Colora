@@ -8,6 +8,7 @@ import '../engine/document.dart';
 import '../engine/lessons.dart';
 import '../engine/stroke.dart';
 import 'editor_controller.dart';
+import 'theme.dart';
 
 /// Superficie di disegno: gestisce penna, dita, mouse e trackpad.
 class CanvasView extends StatefulWidget {
@@ -226,9 +227,9 @@ class CanvasPainter extends CustomPainter {
     canvas.drawRect(
         Offset.zero & size,
         Paint()
-          ..shader = const RadialGradient(
+          ..shader = RadialGradient(
             radius: 1.0,
-            colors: [Color(0xFF34333A), Color(0xFF1C1B20)],
+            colors: Studio.fondoTavolo,
           ).createShader(Offset.zero & size));
     canvas.save();
     canvas.translate(c.offset.dx, c.offset.dy);
@@ -237,7 +238,7 @@ class CanvasPainter extends CustomPainter {
     canvas.drawRect(
       r.shift(Offset(0, 3 / c.scale)),
       Paint()
-        ..color = const Color(0x99000000)
+        ..color = Studio.isLight ? const Color(0x55000000) : const Color(0x99000000)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 / c.scale),
     );
     canvas.clipRect(r);

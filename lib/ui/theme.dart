@@ -89,6 +89,18 @@ class Studio {
   static Color get onAccent => _p.onAccent;
   static const Color paper = Color(0xFFF7F3EC);
 
+  /// Nel tema chiaro i colori delle schede diventano tinte pastello su carta.
+  static List<Color> tinte(List<Color> g) =>
+      isLight ? [for (final c in g) Color.lerp(c, const Color(0xFFFFFAF1), 0.8)!] : g;
+
+  /// Fondo della pagina (sfumatura radiale calda).
+  static List<Color> get fondoPagina =>
+      isLight ? const [Color(0xFFFFF8EC), Color(0xFFF1E8DA)] : const [Color(0xFF3A2E2A), Color(0xFF1B1A1E)];
+
+  /// Fondo attorno al foglio nell'editor: neutro, per non falsare i colori.
+  static List<Color> get fondoTavolo =>
+      isLight ? const [Color(0xFFE4DED4), Color(0xFFCFC8BD)] : const [Color(0xFF34333A), Color(0xFF1C1B20)];
+
   /// Velo del colore del testo con l'opacità data (bianco nel tema scuro, bruno in quello chiaro).
   static Color ink(int alpha) => isLight ? Color.fromARGB(alpha, 0x3A, 0x2E, 0x22) : Color.fromARGB(alpha, 255, 255, 255);
 

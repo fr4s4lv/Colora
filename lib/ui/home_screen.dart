@@ -298,11 +298,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: Studio.bgDeep,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: Alignment(-0.7, -1.1),
+            center: const Alignment(-0.7, -1.1),
             radius: 1.6,
-            colors: [Color(0xFF3A2E2A), Color(0xFF1B1A1E)],
+            colors: Studio.fondoPagina,
           ),
         ),
         child: SafeArea(
@@ -429,7 +429,7 @@ class _SectionTitle extends StatelessWidget {
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: Studio.ink(0x1A), borderRadius: BorderRadius.circular(10)),
             child: Text(trailing!, style: TextStyle(color: Studio.textDim, fontSize: 12)),
           ),
         ],
@@ -471,12 +471,12 @@ class _HoverCardState extends State<_HoverCard> {
                 : LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: widget.gradient!,
+                    colors: Studio.tinte(widget.gradient!),
                   ),
-            border: Border.all(color: hover ? const Color(0x40FFFFFF) : Studio.line),
+            border: Border.all(color: hover ? Studio.ink(0x40) : Studio.line),
             boxShadow: [
               BoxShadow(
-                color: const Color(0x66000000),
+                color: Studio.palette.shadow,
                 blurRadius: hover ? 22 : 12,
                 offset: Offset(0, hover ? 10 : 5),
               ),
@@ -849,7 +849,7 @@ class _ArtCard extends StatelessWidget {
         children: [
           Expanded(
             child: Container(
-              color: const Color(0xFF2B2A30),
+              color: Studio.isLight ? const Color(0xFFEFE8DC) : const Color(0xFF2B2A30),
               padding: const EdgeInsets.all(12),
               child: Center(
                 child: thumb.existsSync()
