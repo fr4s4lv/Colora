@@ -98,7 +98,7 @@ class _TimelapseScreenState extends State<TimelapseScreen> {
   Widget build(BuildContext context) {
     final empty = frames.isEmpty;
     return Scaffold(
-      backgroundColor: Studio.fondoPagina,
+      backgroundColor: Studio.fondoPagina.last,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
