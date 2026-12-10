@@ -271,6 +271,11 @@ void main() {
     await _shot(t, '14_ritratto_da_foto');
     await t.pumpWidget(_wrap(ColorsScreen(key: const ValueKey('colori'), app: app)));
     await _shot(t, '11_colori');
+    if (find.text('Nomi italiani').evaluate().isNotEmpty) {
+      await t.tap(find.text('Nomi italiani').first);
+      await t.pumpAndSettle();
+      await _shot(t, '11_colori_italiani');
+    }
     await t.pumpWidget(_wrap(Container(
       key: const ValueKey('tutte'),
       color: const Color(0xFFF4F1EA),
