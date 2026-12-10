@@ -589,6 +589,8 @@ class _ActionCard extends StatelessWidget {
             Expanded(
               child: Stack(children: [
                 Positioned.fill(child: CustomPaint(painter: _ActionArtPainter(action.art))),
+                if (action.progress != null)
+                  Positioned(top: 0, left: 0, child: _Anello(fatti: action.progress!.$1, totale: action.progress!.$2)),
                 if (action.badge != null)
                   Positioned(
                     top: 0,
@@ -614,10 +616,6 @@ class _ActionCard extends StatelessWidget {
                       style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
                 ]),
               ),
-              if (action.progress != null) ...[
-                const SizedBox(width: 6),
-                _Anello(fatti: action.progress!.$1, totale: action.progress!.$2),
-              ],
             ]),
           ],
         ),
