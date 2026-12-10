@@ -9,14 +9,17 @@ import 'package:flutter/painting.dart' show HSLColor;
 enum FormaVetri { vetri, perline, misti }
 
 enum FondoCaleido {
-  notte('Notte', Color(0xFF0E0C12)),
-  luce('Luce', Color(0xFFF7F1E3)),
-  bianco('Bianco', Color(0xFFFFFFFF)),
-  inchiostro('Inchiostro', Color(0xFF14213D));
+  controluce('Controluce', Color(0xFFFBF5E6), true),
+  cielo('Cielo', Color(0xFFE6F0F7), true),
+  notte('Notte', Color(0xFF0E0C12), false),
+  inchiostro('Inchiostro', Color(0xFF14213D), false);
 
   final String label;
   final Color color;
-  const FondoCaleido(this.label, this.color);
+
+  /// Fondo luminoso: la luce passa attraverso i vetri (come in un caleidoscopio vero).
+  final bool luminoso;
+  const FondoCaleido(this.label, this.color, this.luminoso);
 }
 
 class Vetro {
@@ -53,8 +56,8 @@ class ScenaCaleido {
     required this.palette,
     this.spicchi = 12,
     this.forma = FormaVetri.misti,
-    this.fondo = FondoCaleido.notte,
-    this.quanti = 56,
+    this.fondo = FondoCaleido.controluce,
+    this.quanti = 60,
     this.seed = 1,
   }) {
     nuoviVetri();
@@ -81,12 +84,12 @@ class ScenaCaleido {
         FormaVetri.misti => [0, 0, 0, 1, 1, 2, 3][rnd.nextInt(7)],
       };
       // la cella è piena: i vetri si sostengono a vicenda e coprono tutto il cerchio
-      final k = 0.85 * math.sqrt(46 / math.max(16, quanti));
+      final k = math.sqrt(60 / math.max(16, quanti));
       final r = k *
           switch (shape) {
-            1 => 0.08 + rnd.nextDouble() * 0.07,
-            3 => 0.16 + rnd.nextDouble() * 0.1,
-            _ => 0.14 + rnd.nextDouble() * 0.16,
+            1 => 0.09 + rnd.nextDouble() * 0.06,
+            3 => 0.17 + rnd.nextDouble() * 0.09,
+            _ => 0.13 + rnd.nextDouble() * 0.12,
           };
       final n = 3 + rnd.nextInt(4);
       final verts = <Offset>[];
@@ -111,9 +114,11 @@ class ScenaCaleido {
   }
 
   /// Avanza la simulazione: la gravità, fissa nel mondo, gira nella cella insieme al tubo.
-  void passo(double dt) {
+  /// [gravita]: direzione verso il basso sullo schermo (di solito in giù; con l'inclinazione la dà il sensore).
+  void passo(double dt, {Offset gravita = const Offset(0, 1)}) {
     dt = dt.clamp(0.0, 0.05);
-    final g = Offset(math.sin(tubo), math.cos(tubo)) * 2.4;
+    final co = math.cos(-tubo), si = math.sin(-tubo);
+    final g = Offset(gravita.dx * co - gravita.dy * si, gravita.dx * si + gravita.dy * co) * 1.4;
     final damp = math.pow(0.35, dt).toDouble();
     for (final v in vetri) {
       v.v = (v.v + g * dt) * damp;
@@ -140,7 +145,7 @@ class ScenaCaleido {
       for (var j = i + 1; j < vetri.length; j++) {
         final b = vetri[j];
         final dv = b.p - a.p;
-        final min = (a.r + b.r) * 0.55;
+        final min = (a.r + b.r) * 0.68;
         final d2 = dv.distanceSquared;
         if (d2 >= min * min || d2 == 0) continue;
         final d = math.sqrt(d2);
@@ -161,7 +166,7 @@ class ScenaCaleido {
 }
 
 // ---------------------------------------------------------------------------
-// Disegno
+// Disegno: vetri attraversati dalla luce
 
 Path _formaVetro(Vetro v) {
   switch (v.shape) {
@@ -182,42 +187,142 @@ Path _formaVetro(Vetro v) {
   }
 }
 
-/// Contenuto della cella (raggio 1), nel riferimento del tubo.
-void _cella(Canvas c, ScenaCaleido s, {required bool contorni}) {
-  final chiaro = s.fondo == FondoCaleido.luce || s.fondo == FondoCaleido.bianco;
-  if (!contorni) {
-    c.drawCircle(Offset.zero, 1.2, Paint()..color = s.fondo.color);
+Color _schiarisci(Color c, double t) => Color.lerp(c, const Color(0xFFFFFFFF), t)!;
+Color _scurisci(Color c, double t) {
+  final h = HSLColor.fromColor(c);
+  return h.withLightness((h.lightness * (1 - t)).clamp(0.0, 1.0)).withSaturation((h.saturation + t * 0.3).clamp(0.0, 1.0)).toColor();
+}
+
+/// Un vetro (già traslato e ruotato). La luce arriva da dietro e un poco dall'alto a sinistra:
+/// il centro è chiaro e trasparente, i bordi spessi sono più saturi, gli spigoli brillano.
+void _vetro(Canvas c, Vetro v, Color col, double rotazioneLuce, {required bool luminoso}) {
+  final path = _formaVetro(v);
+  final r = v.r;
+  final blend = luminoso ? BlendMode.multiply : BlendMode.srcOver;
+  // direzione della luce nel riferimento del vetro (fissa sullo schermo)
+  final la = -2.35 - v.a - rotazioneLuce;
+  final luce = Offset(math.cos(la), math.sin(la));
+  switch (v.shape) {
+    case 1: // perlina: sfera di vetro
+    case 2: // goccia
+      final rr = v.shape == 1 ? r * 0.8 : r;
+      c.drawPath(
+          path,
+          Paint()
+            ..blendMode = blend
+            ..shader = RadialGradient(
+              center: Alignment(-luce.dx * 0.35, -luce.dy * 0.35),
+              colors: [_schiarisci(col, 0.55), col, _scurisci(col, 0.55)],
+              stops: const [0, 0.55, 1],
+            ).createShader(Rect.fromCircle(center: Offset.zero, radius: rr)));
+      // la luce che la sfera concentra sul lato opposto
+      c.drawCircle(
+          -luce * rr * 0.42,
+          rr * 0.34,
+          Paint()
+            ..color = _schiarisci(col, 0.7).withValues(alpha: 0.55)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, rr * 0.18));
+      // riflesso
+      c.drawOval(
+          Rect.fromCenter(center: luce * rr * 0.45, width: rr * 0.42, height: rr * 0.26),
+          Paint()
+            ..color = const Color(0xDDFFFFFF)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, rr * 0.05));
+    case 3: // bastoncino: cilindro
+      c.drawPath(
+          path,
+          Paint()
+            ..blendMode = blend
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [_scurisci(col, 0.5), _schiarisci(col, 0.5), col, _scurisci(col, 0.55)],
+              stops: const [0, 0.32, 0.6, 1],
+            ).createShader(Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 0.42)));
+      c.drawLine(Offset(-r * 0.8, -r * 0.07), Offset(r * 0.8, -r * 0.07),
+          Paint()
+            ..color = const Color(0xBBFFFFFF)
+            ..strokeWidth = r * 0.05
+            ..strokeCap = StrokeCap.round);
+    default: // scheggia di vetro piatto
+      final b = path.getBounds();
+      c.drawPath(
+          path,
+          Paint()
+            ..blendMode = blend
+            ..shader = RadialGradient(
+              center: Alignment(luce.dx * 0.3, luce.dy * 0.3),
+              radius: 0.75,
+              colors: [_schiarisci(col, luminoso ? 0.35 : 0.2).withValues(alpha: 0.78), col.withValues(alpha: 0.86), _scurisci(col, 0.35)],
+              stops: const [0, 0.6, 1],
+            ).createShader(b));
+      // spessore del bordo: più scuro e saturo
+      c.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * 0.12
+            ..strokeJoin = StrokeJoin.round
+            ..blendMode = blend
+            ..color = _scurisci(col, 0.45).withValues(alpha: 0.7));
+      // spigoli che catturano la luce
+      final verts = [for (final q in v.verts) q * r];
+      for (var i = 0; i < verts.length; i++) {
+        final p0 = verts[i], p1 = verts[(i + 1) % verts.length];
+        final e = p1 - p0;
+        final n = Offset(-e.dy, e.dx) / math.max(1e-6, e.distance);
+        final faccia = -(n.dx * luce.dx + n.dy * luce.dy);
+        if (faccia <= 0.15) continue;
+        c.drawLine(
+            p0 + (p1 - p0) * 0.12 - n * r * 0.05,
+            p1 - (p1 - p0) * 0.12 - n * r * 0.05,
+            Paint()
+              ..color = Color.fromRGBO(255, 255, 255, (faccia * 0.85).clamp(0.0, 0.85))
+              ..strokeWidth = r * 0.045
+              ..strokeCap = StrokeCap.round);
+      }
   }
+}
+
+/// Contenuto della cella (raggio 1), nel riferimento del tubo.
+void _cella(Canvas c, ScenaCaleido s, {required bool contorni, double rotazione = 0}) {
   final ink = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 0.006
     ..strokeJoin = StrokeJoin.round
     ..color = const Color(0xFF111111);
+  if (!contorni) {
+    final f = s.fondo.color;
+    // vetro smerigliato illuminato da dietro: più chiaro al centro
+    c.drawCircle(
+        Offset.zero,
+        1.2,
+        Paint()
+          ..shader = RadialGradient(
+            colors: s.fondo.luminoso ? [_schiarisci(f, 0.6), f, _scurisci(f, 0.08)] : [_schiarisci(f, 0.08), f, f],
+            stops: const [0, 0.6, 1],
+          ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1.2)));
+  }
+  final lum = s.fondo.luminoso;
+  if (!contorni && !lum) {
+    // al buio i vetri brillano: un alone sotto ciascuno
+    for (final v in s.vetri) {
+      c.drawCircle(
+          v.p,
+          v.r * 0.9,
+          Paint()
+            ..color = s.colore(v.colorIdx).withValues(alpha: 0.35)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, v.r * 0.5));
+    }
+  }
   for (final v in s.vetri) {
     c.save();
     c.translate(v.p.dx, v.p.dy);
     c.rotate(v.a);
-    final path = _formaVetro(v);
     if (contorni) {
-      c.drawPath(path, ink);
+      c.drawPath(_formaVetro(v), ink);
     } else {
-      final col = s.colore(v.colorIdx);
-      c.drawPath(
-          path,
-          Paint()
-            ..color = col.withValues(alpha: v.shape == 1 ? 0.95 : 0.72)
-            ..blendMode = chiaro ? BlendMode.multiply : BlendMode.srcOver);
-      // riflesso del vetro e bordo
-      if (v.shape == 1) {
-        c.drawCircle(Offset(-v.r * 0.25, -v.r * 0.3), v.r * 0.22, Paint()..color = const Color(0x88FFFFFF));
-      } else {
-        c.drawPath(
-            path,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = v.r * 0.08
-              ..color = Color.lerp(col, const Color(0xFFFFFFFF), 0.45)!.withValues(alpha: 0.6));
-      }
+      _vetro(c, v, s.colore(v.colorIdx), rotazione, luminoso: lum);
     }
     c.restore();
   }
@@ -228,7 +333,8 @@ void _cella(Canvas c, ScenaCaleido s, {required bool contorni}) {
       ..strokeWidth = contorni ? 0.008 : t.width
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = contorni ? const Color(0xFF111111) : t.color;
+      ..color = contorni ? const Color(0xFF111111) : t.color.withValues(alpha: 0.85)
+      ..blendMode = (!contorni && lum) ? BlendMode.multiply : BlendMode.srcOver;
     if (t.pts.length == 1) {
       c.drawCircle(t.pts.first, (contorni ? 0.008 : t.width) / 2, p..style = PaintingStyle.fill);
       continue;
@@ -242,13 +348,30 @@ void _cella(Canvas c, ScenaCaleido s, {required bool contorni}) {
 }
 
 /// Disegna il caleidoscopio in un cerchio di centro [center] e raggio [radius].
-void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s, {bool contorni = false, double rotazione = 0}) {
-  final rec = PictureRecorder();
-  final pc = Canvas(rec);
-  _cella(pc, s, contorni: contorni);
-  final pic = rec.endRecording();
+/// Lo spicchio di base viene disegnato una volta in un'immagine e poi ripetuto dagli specchi.
+void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s,
+    {bool contorni = false, double rotazione = 0, double pixelRatio = 1}) {
   final n = s.spicchi;
   final w = 2 * math.pi / n;
+  // riquadro dello spicchio di base (coordinate della cella)
+  var minX = 0.0, maxX = 1.0, minY = 0.0, maxY = 0.0;
+  for (var i = 0; i <= 12; i++) {
+    final a = w * i / 12;
+    minX = math.min(minX, math.cos(a));
+    maxY = math.max(maxY, math.sin(a));
+  }
+  final box = Rect.fromLTRB(minX - 0.02, minY - 0.02, maxX + 0.02, maxY + 0.02);
+  final scala = radius * pixelRatio;
+  final wpx = math.max(1, (box.width * scala).ceil()), hpx = math.max(1, (box.height * scala).ceil());
+  final rec = PictureRecorder();
+  final pc = Canvas(rec);
+  pc.scale(scala);
+  pc.translate(-box.left, -box.top);
+  _cella(pc, s, contorni: contorni, rotazione: rotazione);
+  final pic = rec.endRecording();
+  final img = pic.toImageSync(wpx, hpx);
+  pic.dispose();
+
   final wedge = Path()
     ..moveTo(0, 0)
     ..arcTo(Rect.fromCircle(center: Offset.zero, radius: 1.002), -0.002, w + 0.004, false)
@@ -260,6 +383,7 @@ void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s, {bool 
   if (contorni) {
     c.drawCircle(Offset.zero, 1, Paint()..color = const Color(0xFFFFFFFF));
   }
+  final ip = Paint()..filterQuality = FilterQuality.medium;
   for (var k = 0; k < n; k++) {
     c.save();
     if (k.isEven) {
@@ -269,7 +393,7 @@ void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s, {bool 
       c.scale(1, -1);
     }
     c.clipPath(wedge);
-    c.drawPicture(pic);
+    c.drawImageRect(img, Rect.fromLTWH(0, 0, wpx.toDouble(), hpx.toDouble()), box, ip);
     c.restore();
   }
   if (contorni) {
@@ -282,7 +406,7 @@ void paintCaleido(Canvas c, Offset center, double radius, ScenaCaleido s, {bool 
           ..color = const Color(0xFF111111));
   }
   c.restore();
-  pic.dispose();
+  img.dispose();
 }
 
 /// Punto dello schermo riportato nello spicchio di base (coordinate della cella).

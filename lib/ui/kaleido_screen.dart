@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -9,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:image/image.dart' as im;
 import 'package:path_provider/path_provider.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_services.dart';
@@ -45,7 +47,56 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
 
   bool disegna = false;
   bool gira = true;
-  double velocita = 0.35; // rad/s
+  /// Velocità della rotazione automatica (0 = ferma, 1 = veloce) e verso.
+  double velocita = 0.4;
+  bool orario = true;
+
+  /// Inclinando iPhone o iPad i vetri cadono verso il basso (sensore di movimento).
+  bool inclina = false;
+  Offset _gravita = const Offset(0, 1);
+  StreamSubscription<AccelerometerEvent>? _sensore;
+  bool _orizzontale = false;
+  double _dpr = 1;
+
+  static bool get sensoreDisponibile => Platform.isIOS || Platform.isAndroid;
+
+  /// Radianti al secondo: piano e preciso in basso, più deciso in alto.
+  double get _radSec => (orario ? 1 : -1) * (0.04 + 1.4 * velocita * velocita);
+
+  void setInclina(bool on) {
+    _sensore?.cancel();
+    _sensore = null;
+    inclina = on;
+    _gravita = const Offset(0, 1);
+    if (!on || !sensoreDisponibile) return;
+    try {
+      _sensore = accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen((e) {
+        // gravità nelle coordinate dello schermo verticale (y verso il basso)
+        var gx = -e.x, gy = e.y;
+        final m = math.sqrt(gx * gx + gy * gy);
+        if (m < 1.5) return; // appoggiato piatto: nessuna direzione
+        gx /= m;
+        gy /= m;
+        // l'interfaccia ruota con il dispositivo: si sceglie la rotazione compatibile con la forma dello schermo
+        final candidati = _orizzontale ? [math.pi / 2, -math.pi / 2] : [0.0, math.pi];
+        var best = candidati.first;
+        var bd = -2.0;
+        for (final a in candidati) {
+          // componente «in giù» della gravità nell'interfaccia ruotata di a
+          final y = -gx * math.sin(a) + gy * math.cos(a);
+          if (y > bd) {
+            bd = y;
+            best = a;
+          }
+        }
+        final co = math.cos(-best), si = math.sin(-best);
+        final g = Offset(gx * co - gy * si, gx * si + gy * co);
+        _gravita = Offset.lerp(_gravita, g, 0.25)!;
+      }, onError: (_) {});
+    } catch (_) {
+      inclina = false;
+    }
+  }
   int coloreTratto = 0;
   double spessore = 0.025;
   String nomeTavolozza = kTavolozzeCaleido.first.nome;
@@ -70,17 +121,18 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
   void _tick(Duration now) {
     final dt = _last == Duration.zero ? 0.016 : (now - _last).inMicroseconds / 1e6;
     _last = now;
-    if (gira && _angoloPrec == null) scena.tubo += velocita * dt;
-    // piccoli passi: la simulazione resta stabile
-    final n = (dt / 0.016).ceil().clamp(1, 4);
+    if (gira && _angoloPrec == null) scena.tubo += _radSec * dt;
+    // piccoli passi: la simulazione resta stabile anche girando in fretta
+    final n = (dt / 0.008).ceil().clamp(1, 6);
     for (var i = 0; i < n; i++) {
-      scena.passo(dt / n);
+      scena.passo(dt / n, gravita: inclina ? _gravita : const Offset(0, 1));
     }
     _repaint.value++;
   }
 
   @override
   void dispose() {
+    _sensore?.cancel();
     _ticker.dispose();
     _repaint.dispose();
     super.dispose();
@@ -383,7 +435,7 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
     try {
       final bytes = await withBusy(context, () async {
         final s = scena.copia();
-        final v = velocita.abs() < 0.05 ? 0.35 : velocita;
+        final v = _radSec.abs() < 0.1 ? 0.35 : _radSec;
         final frames = <Uint8List>[];
         for (var f = 0; f < 60; f++) {
           for (var k = 0; k < 5; k++) {
@@ -409,7 +461,10 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 860;
+    final sz = MediaQuery.sizeOf(context);
+    final wide = sz.width >= 860;
+    _orizzontale = sz.width > sz.height;
+    _dpr = MediaQuery.devicePixelRatioOf(context);
     final vista = LayoutBuilder(builder: (ctx, cons) {
       final lato = math.min(cons.maxWidth, cons.maxHeight);
       _raggio = lato / 2 * 0.96;
@@ -424,7 +479,7 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
         onDoubleTap: () => scena.agita(),
         child: CustomPaint(
           size: Size(cons.maxWidth, cons.maxHeight),
-          painter: _CaleidoPainter(scena, _repaint),
+          painter: _CaleidoPainter(scena, _repaint, _dpr),
         ),
       );
     });
@@ -475,7 +530,8 @@ Uint8List _gifAnimata(List<Uint8List> frames) {
 
 class _CaleidoPainter extends CustomPainter {
   final ScenaCaleido s;
-  _CaleidoPainter(this.s, Listenable repaint) : super(repaint: repaint);
+  final double dpr;
+  _CaleidoPainter(this.s, Listenable repaint, this.dpr) : super(repaint: repaint);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -497,7 +553,7 @@ class _CaleidoPainter extends CustomPainter {
               .createShader(Rect.fromCircle(center: c, radius: r * 1.04)));
     canvas.save();
     canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r)));
-    paintCaleido(canvas, c, r, s, rotazione: s.tubo);
+    paintCaleido(canvas, c, r, s, rotazione: s.tubo, pixelRatio: dpr);
     // velo di luce del vetro
     canvas.drawCircle(
         c,
@@ -602,13 +658,29 @@ class _Comandi extends StatelessWidget {
             active: st.gira,
             onPressed: () => set(() => st.gira = !st.gira),
           ),
+          StudioIconButton(
+            icon: st.orario ? Icons.rotate_right_rounded : Icons.rotate_left_rounded,
+            tooltip: st.orario ? 'Gira in senso orario' : 'Gira in senso antiorario',
+            onPressed: () => set(() => st.orario = !st.orario),
+          ),
           Expanded(
-            child: Slider(
-              value: st.velocita,
-              min: -1.2,
-              max: 1.2,
-              onChanged: (v) => set(() => st.velocita = v),
-            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Slider(
+                value: st.velocita,
+                onChanged: (v) => set(() {
+                  st.velocita = v;
+                  st.gira = true;
+                }),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                child: Row(children: [
+                  Text('Piano', style: Studio.body.copyWith(fontSize: 11, color: Studio.textDim)),
+                  const Spacer(),
+                  Text('Veloce', style: Studio.body.copyWith(fontSize: 11, color: Studio.textDim)),
+                ]),
+              ),
+            ]),
           ),
           StudioIconButton(icon: Icons.vibration_rounded, tooltip: 'Scuoti', onPressed: s.agita),
           StudioIconButton(
@@ -617,6 +689,14 @@ class _Comandi extends StatelessWidget {
             onPressed: () => set(() => s.nuoviVetri(DateTime.now().microsecond + 1)),
           ),
         ]),
+        if (_KaleidoScreenState.sensoreDisponibile)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text('Inclinare per muovere i vetri', style: Studio.body),
+            value: st.inclina,
+            onChanged: (v) => set(() => st.setInclina(v)),
+          ),
         if (st.disegna) ...[
           titolo('Tratto'),
           Wrap(spacing: 8, runSpacing: 8, children: [
