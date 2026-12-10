@@ -331,7 +331,7 @@ class _LessonScreenState extends State<LessonScreen> {
       decoration: BoxDecoration(
         color: Studio.paper,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 24, offset: Offset(0, 10))],
+        boxShadow: [BoxShadow(color: Studio.palette.shadow, blurRadius: 24, offset: const Offset(0, 10))],
       ),
       child: AspectRatio(
         aspectRatio: 1,

@@ -137,7 +137,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: on ? Studio.accent : Studio.line, width: on ? 2.5 : 1),
-                              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
+                              boxShadow: [BoxShadow(color: Studio.palette.shadow, blurRadius: 8, offset: const Offset(0, 3))],
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: CustomPaint(painter: PatternSwatchPainter(d.id, color, PatternSecond.auto, 0)),
