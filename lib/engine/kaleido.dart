@@ -54,7 +54,7 @@ class ScenaCaleido {
     this.spicchi = 12,
     this.forma = FormaVetri.misti,
     this.fondo = FondoCaleido.notte,
-    this.quanti = 46,
+    this.quanti = 56,
     this.seed = 1,
   }) {
     nuoviVetri();
@@ -81,7 +81,7 @@ class ScenaCaleido {
         FormaVetri.misti => [0, 0, 0, 1, 1, 2, 3][rnd.nextInt(7)],
       };
       // la cella è piena: i vetri si sostengono a vicenda e coprono tutto il cerchio
-      final k = math.sqrt(46 / math.max(16, quanti));
+      final k = 0.85 * math.sqrt(46 / math.max(16, quanti));
       final r = k *
           switch (shape) {
             1 => 0.08 + rnd.nextDouble() * 0.07,
