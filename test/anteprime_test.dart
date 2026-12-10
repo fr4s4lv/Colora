@@ -429,6 +429,22 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await t.pump();
 
+    // Testo
+    await t.tap(find.byTooltip('Altro'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Aggiungi un testo…'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Primavera 2026');
+    await t.pump();
+    await _shot(t, '43_testo_dialogo');
+    await t.tap(find.text('Aggiungi'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await t.pumpAndSettle();
+    await _shot(t, '44_testo');
+    await t.tap(find.text('Fatto'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await t.pump();
+
     // Rivedi il disegno
     await t.runAsync(() async {
       for (var k = 0; k < 40 && spiroDoc.timelapse.frames.length < 3; k++) {

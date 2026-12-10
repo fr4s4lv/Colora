@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -702,6 +703,17 @@ class EditorController extends ChangeNotifier {
       return;
     }
     floating = f;
+    repaint.ping();
+    notifyListeners();
+  }
+
+  /// Inserisce un'immagine (testo, firma) come selezione da posizionare.
+  void insertFloating(ui.Image img, {Offset? at}) {
+    commitSelection();
+    final c = at ?? doc.rect.center;
+    final r = Rect.fromCenter(center: c, width: img.width.toDouble(), height: img.height.toDouble());
+    floating = FloatingSelection(img, r, Path()..addRect(r), copy: true);
+    if (tool != EditorTool.select) selectTool(EditorTool.select);
     repaint.ping();
     notifyListeners();
   }

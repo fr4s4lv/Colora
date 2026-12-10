@@ -15,6 +15,7 @@ import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'export_sheet.dart';
 import 'select_bar.dart';
+import 'text_sign.dart';
 import 'timelapse_screen.dart';
 import 'layers_panel.dart';
 import 'reference.dart';
@@ -157,6 +158,24 @@ class _EditorScreenState extends State<EditorScreen> {
       case 'share':
         await _export(share: true, origin: _originOf(buttonContext));
         break;
+      case 'text':
+        final spec = await showTestoDialog(context, ctrl.color);
+        if (spec == null || !mounted) return;
+        ctrl.insertFloating(await renderTesto(spec, ctrl.color, doc.width));
+        break;
+      case 'sign':
+      case 'newSign':
+        final root = widget.app.store.root;
+        if (v == 'newSign' || !await firmaFile(root).exists()) {
+          if (!mounted) return;
+          if (!await showFirmaPad(context, root)) return;
+        }
+        final img = await loadFirma(root, ctrl.color, doc.width * 0.28);
+        if (img == null || !mounted) return;
+        // in basso a destra, come si firma un quadro
+        ctrl.insertFloating(img,
+            at: Offset(doc.width - img.width / 2 - doc.width * 0.05, doc.height - img.height / 2 - doc.height * 0.05));
+        break;
       case 'replay':
         await doc.timelapse.idle();
         if (!mounted) return;
@@ -236,6 +255,10 @@ class _EditorScreenState extends State<EditorScreen> {
           _item('save', Icons.save_alt_rounded, 'Salva come immagine o PDF…'),
           _item('share', Icons.ios_share_rounded, 'Condividi…'),
           _item('replay', Icons.movie_creation_outlined, 'Rivedi il disegno'),
+          const PopupMenuDivider(),
+          _item('text', Icons.text_fields_rounded, 'Aggiungi un testo…'),
+          _item('sign', Icons.draw_rounded, 'Aggiungi la firma'),
+          _item('newSign', Icons.edit_note_rounded, 'Cambia la firma…'),
           const PopupMenuDivider(),
           _item('ref', Icons.photo_rounded, ctrl.ref.loaded ? 'Togli la foto modello' : 'Foto modello da copiare…'),
           _item('paper', Icons.texture_rounded, 'Carta: ${doc.paper.label}'),
