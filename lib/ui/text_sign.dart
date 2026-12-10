@@ -47,6 +47,7 @@ Future<ui.Image> renderTesto(TestoSpec s, Color color, int docWidth) async {
     text: TextSpan(text: s.text, style: s.scrittura.textStyle(px, color)),
     textAlign: s.align,
     textDirection: TextDirection.ltr,
+    textWidthBasis: TextWidthBasis.longestLine,
   )..layout(maxWidth: docWidth * 0.95);
   final pad = (px * 0.35).ceil();
   final w = tp.width.ceil() + pad * 2, h = tp.height.ceil() + pad * 2;
