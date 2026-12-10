@@ -338,6 +338,57 @@ class _EditorScreenState extends State<EditorScreen> {
     );
   }
 
+  Future<void> _aidsSheet() => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Studio.panelSolid,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: ListenableBuilder(
+            listenable: ctrl,
+            builder: (ctx, _) {
+              Widget chip(String label, IconData icon, bool sel, VoidCallback onTap) => ChoiceChip(
+                    avatar: Icon(icon, size: 17, color: sel ? Studio.accent : Studio.textDim),
+                    label: Text(label),
+                    selected: sel,
+                    showCheckmark: false,
+                    onSelected: (_) => onTap(),
+                  );
+              final m = ctrl.symmetry;
+              void sym(SymmetryMode mode, {int? n}) => ctrl.setSymmetry(mode, spicchi: n);
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Righello e forme', style: Studio.title),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final k in ShapeKind.values)
+                      chip(k.label, _shapeIcons[k]!, ctrl.shape == k, () {
+                        ctrl.setShape(k);
+                        if (ctrl.tool != EditorTool.brush) ctrl.selectTool(EditorTool.brush);
+                      }),
+                  ]),
+                  const SizedBox(height: 18),
+                  Text('Simmetria', style: Studio.title),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    chip('Nessuna', Icons.block_rounded, m == SymmetryMode.nessuna, () => sym(SymmetryMode.nessuna)),
+                    chip('Verticale', Icons.flip_rounded, m == SymmetryMode.verticale, () => sym(SymmetryMode.verticale)),
+                    chip('Orizzontale', Icons.flip_rounded, m == SymmetryMode.orizzontale, () => sym(SymmetryMode.orizzontale)),
+                    chip('Quattro quadranti', Icons.grid_view_rounded, m == SymmetryMode.quattro, () => sym(SymmetryMode.quattro)),
+                    for (final n in [4, 6, 8, 12, 16])
+                      chip('Mandala $n', Icons.filter_vintage_rounded, m == SymmetryMode.mandala && ctrl.spicchi == n,
+                          () => sym(SymmetryMode.mandala, n: n)),
+                    chip('Caleidoscopio', Icons.auto_awesome_rounded, ctrl.specchio,
+                        () => ctrl.setSymmetry(SymmetryMode.mandala, specchio: !ctrl.specchio)),
+                  ]),
+                ]),
+              );
+            },
+          ),
+        ),
+      );
+
   Future<void> _layersSheet() => showModalBottomSheet<void>(
         context: context,
         backgroundColor: Studio.panelSolid,
@@ -390,8 +441,17 @@ class _EditorScreenState extends State<EditorScreen> {
             padding: EdgeInsets.symmetric(horizontal: 10),
             child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           ),
-        _shapeMenu(),
-        _symmetryMenu(),
+        if (compact)
+          StudioIconButton(
+            icon: Icons.architecture_rounded,
+            tooltip: 'Righello, forme e simmetria',
+            active: ctrl.shape != ShapeKind.libera || ctrl.symmetry != SymmetryMode.nessuna,
+            onPressed: _aidsSheet,
+          )
+        else ...[
+          _shapeMenu(),
+          _symmetryMenu(),
+        ],
         StudioIconButton(
           icon: Icons.layers_rounded,
           tooltip: 'Livelli',
