@@ -53,7 +53,7 @@ Future<CanvasDocument?> importFromUrl(BuildContext context, AppServices app) asy
     if (!context.mounted) return null;
     final seg = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : 'Disegno';
     final name = seg.contains('.') ? seg.substring(0, seg.lastIndexOf('.')) : seg;
-    return importBytes(context, app, bytes, name.isEmpty ? 'Disegno' : Uri.decodeComponent(name));
+    return await importBytes(context, app, bytes, name.isEmpty ? 'Disegno' : Uri.decodeComponent(name));
   } catch (e) {
     if (context.mounted) showMessage(context, 'Scaricamento non riuscito: $e');
     return null;

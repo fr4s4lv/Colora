@@ -240,7 +240,7 @@ Path _settore(double cx, double cy, double r0, double r1, double a0, double a1) 
 const _ryb = [52.0, 40.0, 28.0, 14.0, 2.0, 340.0, 290.0, 245.0, 215.0, 185.0, 140.0, 80.0];
 Color _tinta(int i, [double s = 0.88, double v = 0.92]) => _hsv(_ryb[i % 12], s, v);
 
-void _cerchio(Canvas c, {required bool primari, bool secondari = false, bool terziari = false, bool nomi = false}) {
+void _cerchio(Canvas c, {required bool primari, bool secondari = false, bool terziari = false}) {
   _fondo(c);
   for (var i = 0; i < 12; i++) {
     final a0 = -math.pi / 2 - math.pi / 12 + i * math.pi / 6;
