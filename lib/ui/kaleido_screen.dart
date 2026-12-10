@@ -47,6 +47,9 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
 
   bool disegna = false;
   bool gira = true;
+
+  /// Pannello dei comandi visibile (chiuso = caleidoscopio a tutto schermo).
+  bool comandiAperti = true;
   /// Velocità della rotazione automatica (0 = ferma, 1 = veloce) e verso.
   double velocita = 0.4;
   bool orario = true;
@@ -492,6 +495,11 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
         foregroundColor: Studio.text,
         title: Text('Caleidoscopio', style: Studio.titolo(22)),
         actions: [
+          IconButton(
+            tooltip: comandiAperti ? 'Caleidoscopio a tutto schermo' : 'Mostra i comandi',
+            icon: Icon(comandiAperti ? Icons.fullscreen_rounded : Icons.tune_rounded),
+            onPressed: () => setState(() => comandiAperti = !comandiAperti),
+          ),
           Builder(
             builder: (b) => IconButton(
               tooltip: 'Condividi l\'immagine',
@@ -503,15 +511,17 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
         ],
       ),
       body: SafeArea(
-        child: wide
-            ? Row(children: [
-                Expanded(child: Padding(padding: const EdgeInsets.all(16), child: vista)),
-                SizedBox(width: 360, child: comandi),
-              ])
-            : Column(children: [
-                Expanded(flex: 5, child: Padding(padding: const EdgeInsets.all(8), child: vista)),
-                Expanded(flex: 4, child: comandi),
-              ]),
+        child: !comandiAperti
+            ? Padding(padding: const EdgeInsets.all(8), child: vista)
+            : wide
+                ? Row(children: [
+                    Expanded(child: Padding(padding: const EdgeInsets.all(16), child: vista)),
+                    SizedBox(width: 360, child: comandi),
+                  ])
+                : Column(children: [
+                    Expanded(flex: 5, child: Padding(padding: const EdgeInsets.all(8), child: vista)),
+                    Expanded(flex: 4, child: comandi),
+                  ]),
       ),
     );
   }

@@ -192,6 +192,11 @@ void main() {
       await t.pump(const Duration(milliseconds: 33));
     }
     await _shot(t, '52_caleidoscopio_luce');
+    await t.tap(find.byTooltip('Caleidoscopio a tutto schermo'));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 33));
+    }
+    await _shot(t, '53_caleidoscopio_schermo_intero');
     await t.pageBack();
     await t.pump(const Duration(milliseconds: 500));
 
