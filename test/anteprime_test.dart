@@ -365,6 +365,23 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await t.pump();
     await _shot(t, '38_chiaro_livelli');
+
+    // Mandala a 8 spicchi su un foglio bianco
+    await t.pumpWidget(_wrap(EditorScreen(key: const ValueKey('mandala'), app: app, doc: spiroDoc)));
+    await t.pump();
+    await t.tap(find.byTooltip('Simmetria'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Mandala a 8 spicchi'));
+    await t.pumpAndSettle();
+    final g = await t.startGesture(const Offset(720, 300));
+    for (var i = 1; i <= 30; i++) {
+      await g.moveTo(Offset(720 + i * 4.0, 300 + math.sin(i / 4) * 40 + i * 2));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await t.pump();
+    await _shot(t, '39_mandala');
     await t.pumpWidget(_wrap(CourseScreen(key: const ValueKey('corso-chiaro'), app: app, course: 'pittura')));
     await _shot(t, '33_chiaro_corso');
     await t.pumpWidget(_wrap(LessonScreen(key: const ValueKey('lez-chiaro'), app: app, lesson: lessonById('p_acquerello')!)));
