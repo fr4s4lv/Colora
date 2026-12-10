@@ -66,6 +66,9 @@ class CanvasDocument {
   /// Registrazione del disegno per «Rivedi il disegno».
   final Timelapse timelapse = Timelapse();
 
+  /// Tema della sfida del giorno (per i disegni nati da una sfida).
+  String challenge = '';
+
   final String id;
   String name;
   final int width, height;

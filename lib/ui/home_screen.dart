@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_services.dart';
+import '../engine/challenges.dart';
 import '../engine/coloring_pages.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
@@ -16,6 +17,7 @@ import '../engine/store.dart';
 import 'colors_screen.dart';
 import 'patterns_screen.dart';
 import 'course_screen.dart';
+import 'diario_screen.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'editor_screen.dart';
@@ -297,6 +299,28 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _sfida(Sfida sf) async {
+    final maxSide = app.settings.maxSide;
+    final doc = await withBusy(
+      context,
+      CanvasDocument.create(
+        name: 'Sfida · ${sf.tema}',
+        width: (maxSide * 210 / 297).round(),
+        height: maxSide,
+        paper: PaperType.drawing,
+        textures: app.textures,
+      ),
+    );
+    doc.challenge = sf.tema;
+    doc.dirty = true;
+    if (!mounted) return;
+    await _openDoc(doc);
+  }
+
+  Future<void> _diario() => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => DiarioScreen(app: app, onSfida: _sfida, onOpen: _openMeta),
+      ));
+
   Future<void> _openMeta(ArtworkMeta m) async {
     try {
       final doc = await withBusy(context, app.store.open(m, app.textures), message: 'Apertura…');
@@ -378,6 +402,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
           badge: avanzamento('pittura').$1 == 0 ? 'Nuovo' : null,
           progress: avanzamento('pittura')),
+      _Action('Sfide e diario', 'Oggi: ${sfidaDel(DateTime.now()).tema}', const [Color(0xFF52402A), Color(0xFF33281A)],
+          _ActionArt.diary, _diario,
+          badge: app.store.giorni.contains(dayKey(DateTime.now())) ? null : 'Oggi'),
     ];
     final colors = <_Action>[
       _Action('Colori', 'RAL, Munsell, pigmenti storici', const [Color(0xFF4A2E3E), Color(0xFF2C1D26)],
@@ -699,7 +726,7 @@ class _HoverCardState extends State<_HoverCard> {
   }
 }
 
-enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting }
+enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting, diary }
 
 class _Action {
   final String title;
@@ -1058,6 +1085,45 @@ class _ActionArtPainter extends CustomPainter {
           width: 9,
           finalStyle: true,
         );
+        break;
+      case _ActionArt.diary:
+        // agenda ad anelli con il giorno segnato da una stella
+        final page = Rect.fromCenter(center: Offset(cx, h * 0.56), width: h * 0.86, height: h * 0.78);
+        canvas.drawRRect(RRect.fromRectAndRadius(page.shift(const Offset(2, 3)), const Radius.circular(8)),
+            Paint()
+              ..color = const Color(0x55000000)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+        canvas.drawRRect(RRect.fromRectAndRadius(page, const Radius.circular(8)), Paint()..color = const Color(0xFFF8F5EE));
+        final band = Rect.fromLTWH(page.left, page.top, page.width, page.height * 0.22);
+        canvas.drawRRect(RRect.fromRectAndCorners(band, topLeft: const Radius.circular(8), topRight: const Radius.circular(8)),
+            Paint()..color = const Color(0xFFC0503A));
+        for (var i = 0; i < 4; i++) {
+          final x = page.left + page.width * (0.2 + i * 0.2);
+          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, page.top), width: h * 0.04, height: h * 0.14), const Radius.circular(4)),
+              Paint()..color = const Color(0xFF8A847A));
+        }
+        final cw = page.width / 5, ch = (page.height * 0.74) / 4;
+        for (var r = 0; r < 4; r++) {
+          for (var c = 0; c < 5; c++) {
+            final cell = Rect.fromLTWH(page.left + c * cw + 3, page.top + page.height * 0.25 + r * ch + 2, cw - 6, ch - 4);
+            final done = (r * 5 + c) < 11 && (r * 5 + c) % 3 != 2;
+            canvas.drawRRect(RRect.fromRectAndRadius(cell, const Radius.circular(3)),
+                Paint()..color = done ? const Color(0xFFE9C46A) : const Color(0xFFE6E0D4));
+          }
+        }
+        final sc = Offset(page.left + 2.5 * cw, page.top + page.height * 0.25 + 2.5 * ch);
+        final star = Path();
+        for (var i = 0; i < 10; i++) {
+          final rr = i.isEven ? h * 0.12 : h * 0.05;
+          final a = -math.pi / 2 + i * math.pi / 5;
+          final q = sc + Offset(math.cos(a) * rr, math.sin(a) * rr);
+          if (i == 0) {
+            star.moveTo(q.dx, q.dy);
+          } else {
+            star.lineTo(q.dx, q.dy);
+          }
+        }
+        canvas.drawPath(star..close(), Paint()..color = const Color(0xFFE8833A));
         break;
       case _ActionArt.colors:
         // mazzetta di campioni aperta a ventaglio

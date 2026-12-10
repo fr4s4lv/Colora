@@ -166,6 +166,18 @@ void main() {
     await t.tap(find.byTooltip('Chiudi').last);
     await t.pumpAndSettle();
 
+    // Sfide e diario
+    await t.ensureVisible(find.text('Sfide e diario'));
+    await t.pumpAndSettle();
+    await _shot(t, '49_home_sfide');
+    await t.tap(find.text('Sfide e diario'));
+    await t.pumpAndSettle();
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await t.pump();
+    await _shot(t, '50_diario');
+    await t.pageBack();
+    await t.pumpAndSettle();
+
     // 2. Editor
     await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('e-${doc.id}'), app: app, doc: doc)));
     await _shot(t, '02_editor');

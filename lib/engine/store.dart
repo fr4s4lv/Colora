@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 
+import 'challenges.dart';
 import 'document.dart';
 import 'paper.dart';
 import 'textures.dart';
@@ -19,6 +20,12 @@ class ArtworkMeta {
   String linePlacement;
   bool linesVisible;
   DateTime modified;
+
+  /// Giorno di creazione (per il diario).
+  DateTime created;
+
+  /// Tema della sfida del giorno, se il disegno è nato da una sfida.
+  String challenge;
 
   /// Cartella della galleria ('' = nessuna).
   String folder;
@@ -37,10 +44,12 @@ class ArtworkMeta {
     required this.linePlacement,
     required this.linesVisible,
     required this.modified,
+    DateTime? created,
+    this.challenge = '',
     this.folder = '',
     this.layers = const [],
     this.activeLayer = 0,
-  });
+  }) : created = created ?? modified;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -52,6 +61,8 @@ class ArtworkMeta {
         'linePlacement': linePlacement,
         'linesVisible': linesVisible,
         'modified': modified.toIso8601String(),
+        'created': created.toIso8601String(),
+        if (challenge.isNotEmpty) 'challenge': challenge,
         if (folder.isNotEmpty) 'folder': folder,
         if (layers.isNotEmpty) 'layers': layers,
         if (layers.isNotEmpty) 'activeLayer': activeLayer,
@@ -67,6 +78,9 @@ class ArtworkMeta {
         linePlacement: (j['linePlacement'] as String?) ?? 'above',
         linesVisible: (j['linesVisible'] as bool?) ?? true,
         modified: DateTime.tryParse((j['modified'] as String?) ?? '') ?? DateTime.now(),
+        created: DateTime.tryParse((j['created'] as String?) ?? '') ??
+            DateTime.tryParse((j['modified'] as String?) ?? ''),
+        challenge: (j['challenge'] as String?) ?? '',
         folder: (j['folder'] as String?) ?? '',
         layers: [
           for (final l in (j['layers'] as List?) ?? const [])
@@ -163,7 +177,30 @@ class ArtworkStore extends ChangeNotifier {
       } catch (_) {}
     }
     items.sort((a, b) => b.modified.compareTo(a.modified));
+    await _caricaGiorni();
     notifyListeners();
+  }
+
+  /// Giorni in cui si è disegnato (aaaa-mm-gg), per il diario e i giorni di fila.
+  final Set<String> giorni = {};
+
+  Future<void> _caricaGiorni() async {
+    giorni.clear();
+    final f = File('${root.path}/giorni.json');
+    try {
+      if (await f.exists()) giorni.addAll(((jsonDecode(await f.readAsString()) as List).cast<String>()));
+    } catch (_) {}
+    for (final m in items) {
+      giorni.add(dayKey(m.created));
+      giorni.add(dayKey(m.modified));
+    }
+  }
+
+  Future<void> _segnaOggi() async {
+    if (giorni.add(dayKey(DateTime.now()))) {
+      final list = giorni.toList()..sort();
+      await File('${root.path}/giorni.json').writeAsString(jsonEncode(list), flush: true);
+    }
   }
 
   Directory dirOf(String id) => Directory('${root.path}/$id');
@@ -210,6 +247,7 @@ class ArtworkStore extends ChangeNotifier {
     final thumb = await d.compositeImage(maxSide: 420);
     await thumbFile(d.id).writeAsBytes(await encodePng(thumb), flush: true);
     thumb.dispose();
+    final prev = items.where((m) => m.id == d.id).firstOrNull;
     final meta = ArtworkMeta(
       id: d.id,
       name: d.name,
@@ -220,12 +258,15 @@ class ArtworkStore extends ChangeNotifier {
       linePlacement: d.linePlacement.name,
       linesVisible: d.linesVisible,
       modified: DateTime.now(),
-      folder: items.where((m) => m.id == d.id).firstOrNull?.folder ?? '',
+      folder: prev?.folder ?? '',
+      created: prev?.created ?? DateTime.now(),
+      challenge: prev?.challenge ?? d.challenge,
       layers: [for (final l in d.layers) l.toJson()],
       activeLayer: d.active,
     );
     await File('${dir.path}/meta.json').writeAsString(jsonEncode(meta.toJson()), flush: true);
     d.dirty = false;
+    await _segnaOggi();
     items.removeWhere((m) => m.id == d.id);
     items.insert(0, meta);
     notifyListeners();
@@ -269,6 +310,7 @@ class ArtworkStore extends ChangeNotifier {
       linePlacement: m.linePlacement == 'below' ? LinePlacement.below : LinePlacement.above,
     );
     d.linesVisible = m.linesVisible;
+    d.challenge = m.challenge;
     await d.timelapse.load(File('${dir.path}/timelapse.bin'));
     await d.rebuildPaper(tex);
     return d;
@@ -300,6 +342,7 @@ class ArtworkStore extends ChangeNotifier {
     final copy = ArtworkMeta.fromJson(m.toJson()..['id'] = id);
     copy.name = '${m.name} (copia)';
     copy.modified = DateTime.now();
+    copy.created = DateTime.now();
     await File('${dst.path}/meta.json').writeAsString(jsonEncode(copy.toJson()), flush: true);
     items.insert(0, copy);
     notifyListeners();
