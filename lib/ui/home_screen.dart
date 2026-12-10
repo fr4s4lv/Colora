@@ -513,7 +513,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
                         child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                           ChoiceChip(
-                            avatar: const Icon(Icons.photo_library_outlined, size: 16),
                             label: Text('Tutte  ${items.length}'),
                             selected: _cartella == null,
                             onSelected: (_) => setState(() => _cartella = null),
