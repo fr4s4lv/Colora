@@ -55,6 +55,22 @@ Future<void> _loadFonts() async {
     'Roboto-Light.ttf',
   ]);
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+
+  // Per le anteprime, un carattere con le grazie del sistema al posto di Georgia (che c'è su Mac, iPad e Windows).
+  final serif = FontLoader('Georgia');
+  final fonts = Directory('/usr/share/fonts');
+  if (fonts.existsSync()) {
+    final files = fonts
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => RegExp(r'(DejaVuSerif|LiberationSerif|NotoSerif-)[A-Za-z-]*\.ttf$').hasMatch(f.path))
+        .where((f) => !f.path.contains('Condensed'))
+        .take(6);
+    for (final f in files) {
+      serif.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    }
+  }
+  await serif.load();
 }
 
 Widget _wrap(Widget child) => RepaintBoundary(
