@@ -1,0 +1,11 @@
+
+::group::✅ Passing tests
+✅ anteprime
+Caleidoscopio: Disegna
+Caleidoscopio: 8 spicchi
+Caleidoscopio: Tramonto
+Caleidoscopio: Notte
+Fotogrammi registrati: 9
+::endgroup::
+
+🎉 1 test passed.
