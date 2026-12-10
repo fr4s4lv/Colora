@@ -250,14 +250,22 @@ class CanvasPainter extends CustomPainter {
     if (lines != null && doc.linePlacement == LinePlacement.below) {
       canvas.drawImage(lines, Offset.zero, ip);
     }
-    canvas.saveLayer(r, Paint());
-    canvas.drawImage(doc.paint, Offset.zero, ip);
-    for (final op in List<PaintOp>.of(doc.pending)) {
-      op.paint(canvas, tex);
+    for (var i = 0; i < doc.layers.length; i++) {
+      final layer = doc.layers[i];
+      if (i != doc.active) {
+        if (layer.visible) canvas.drawImage(layer.image, Offset.zero, layer.drawPaint..filterQuality = fq);
+        continue;
+      }
+      // livello attivo: con i tratti in corso, fuso come gli altri
+      canvas.saveLayer(r, layer.visible ? layer.drawPaint : (Paint()..color = const Color(0x00000000)));
+      canvas.drawImage(layer.image, Offset.zero, ip);
+      for (final op in List<PaintOp>.of(doc.pending)) {
+        op.paint(canvas, tex);
+      }
+      final cur = c.current;
+      if (cur != null) drawStroke(canvas, cur, tex);
+      canvas.restore();
     }
-    final cur = c.current;
-    if (cur != null) drawStroke(canvas, cur, tex);
-    canvas.restore();
     if (lines != null && doc.linePlacement == LinePlacement.above) {
       canvas.drawImage(
           lines,

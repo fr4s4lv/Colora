@@ -357,6 +357,14 @@ void main() {
     await t.pump();
     await t.tap(find.byTooltip('Pennelli · Pennello tondo'));
     await _shot(t, '32_chiaro_editor');
+    await t.tap(find.byTooltip('Chiudi').first);
+    await t.pump();
+    await t.tap(find.byTooltip('Livelli'));
+    await t.pump();
+    await t.tap(find.byTooltip('Nuovo livello'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await t.pump();
+    await _shot(t, '38_chiaro_livelli');
     await t.pumpWidget(_wrap(CourseScreen(key: const ValueKey('corso-chiaro'), app: app, course: 'pittura')));
     await _shot(t, '33_chiaro_corso');
     await t.pumpWidget(_wrap(LessonScreen(key: const ValueKey('lez-chiaro'), app: app, lesson: lessonById('p_acquerello')!)));

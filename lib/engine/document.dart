@@ -13,6 +13,53 @@ import 'util.dart';
 
 enum LinePlacement { above, below }
 
+/// Modo di fusione di un livello con quelli sotto.
+enum LayerBlend {
+  normale('Normale', BlendMode.srcOver),
+  moltiplica('Moltiplica', BlendMode.multiply),
+  schiarisci('Schiarisci', BlendMode.screen),
+  sovrapponi('Sovrapponi', BlendMode.overlay),
+  colore('Colore', BlendMode.color);
+
+  final String label;
+  final BlendMode mode;
+  const LayerBlend(this.label, this.mode);
+}
+
+/// Un livello di colore: immagine trasparente con nome, visibilità, opacità e fusione.
+class PaintLayer {
+  final String id;
+  String name;
+  ui.Image image;
+  bool visible;
+  double opacity;
+  LayerBlend blend;
+  PaintLayer({
+    required this.id,
+    required this.name,
+    required this.image,
+    this.visible = true,
+    this.opacity = 1,
+    this.blend = LayerBlend.normale,
+  });
+
+  PaintLayer copy() =>
+      PaintLayer(id: id, name: name, image: image, visible: visible, opacity: opacity, blend: blend);
+
+  Paint get drawPaint => Paint()
+    ..color = Color.fromRGBO(0, 0, 0, opacity)
+    ..blendMode = blend.mode;
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'name': name, 'visible': visible, 'opacity': opacity, 'blend': blend.name};
+}
+
+class _Snap {
+  final List<PaintLayer> layers;
+  final int active;
+  _Snap(this.layers, this.active);
+}
+
 /// Un disegno aperto: carta, livello colore, disegno al tratto importato.
 class CanvasDocument {
   final String id;
@@ -20,8 +67,20 @@ class CanvasDocument {
   final int width, height;
   PaperType paper;
 
-  /// Livello del colore (trasparente dove non si è dipinto).
-  ui.Image paint;
+  /// Livelli del colore, dal basso verso l'alto (trasparenti dove non si è dipinto).
+  List<PaintLayer> layers;
+
+  /// Livello su cui si dipinge.
+  int active;
+
+  /// Immagine del livello attivo.
+  ui.Image get paint => layers[active].image;
+  set paint(ui.Image v) => layers[active].image = v;
+
+  static const int maxLayers = 10;
+
+  /// Immagine di ciascun livello all'ultimo salvataggio (per non riscrivere quelli invariati).
+  final Map<String, ui.Image> savedImages = {};
 
   /// Disegno da colorare / immagine importata (opaca, su bianco).
   ui.Image? lines;
@@ -30,8 +89,8 @@ class CanvasDocument {
 
   ui.Image? paperImage;
 
-  final List<ui.Image> _undo = [];
-  final List<ui.Image> _redo = [];
+  final List<_Snap> _undo = [];
+  final List<_Snap> _redo = [];
   /// Passi di annullamento: limitati da un budget di memoria (~400 MB).
   int get maxUndo => (400 * 1024 * 1024 ~/ (width * height * 4)).clamp(6, 30).toInt();
 
@@ -49,10 +108,14 @@ class CanvasDocument {
     required this.width,
     required this.height,
     required this.paper,
-    required this.paint,
+    required ui.Image paint,
+    List<PaintLayer>? layers,
+    this.active = 0,
     this.lines,
     this.linePlacement = LinePlacement.above,
-  });
+  }) : layers = layers ?? [PaintLayer(id: 'l1', name: 'Livello 1', image: paint)] {
+    active = active.clamp(0, this.layers.length - 1);
+  }
 
   static String newId() => DateTime.now().microsecondsSinceEpoch.toString();
 
@@ -102,22 +165,19 @@ class CanvasDocument {
   /// in sequenza, senza bloccare l'interfaccia.
   Future<void> commit(PaintOp op, BrushTextures tex, void Function() onDone) {
     pending.add(op);
+    final layerId = layers[active].id;
     _chain = _chain.then((_) async {
       try {
         await op.ready;
         if (op.isNoop) return;
-        final base = paint;
+        final layer = layers.firstWhere((l) => l.id == layerId, orElse: () => layers[active]);
+        final base = layer.image;
         final img = await renderImage(width, height, (c) {
           c.drawImage(base, Offset.zero, Paint());
           op.paint(c, tex);
         });
-        _undo.add(base);
-        if (_undo.length > maxUndo) _undo.removeAt(0).dispose();
-        for (final r in _redo) {
-          r.dispose();
-        }
-        _redo.clear();
-        paint = img;
+        _pushUndo();
+        layer.image = img;
         revision++;
         dirty = true;
       } finally {
@@ -129,11 +189,48 @@ class CanvasDocument {
     return _chain;
   }
 
+  _Snap _snapshot() => _Snap([for (final l in layers) l.copy()], active);
+
+  void _restore(_Snap s) {
+    layers = [for (final l in s.layers) l.copy()];
+    active = s.active.clamp(0, layers.length - 1);
+  }
+
+  /// Salva lo stato attuale per l'annullamento (le immagini sono condivise, non copiate).
+  void _pushUndo() {
+    _undo.add(_snapshot());
+    final dropped = <_Snap>[];
+    while (_undo.length > maxUndo) {
+      dropped.add(_undo.removeAt(0));
+    }
+    dropped.addAll(_redo);
+    _redo.clear();
+    _release(dropped);
+  }
+
+  /// Libera le immagini degli stati scartati che non servono più a nessuno.
+  void _release(List<_Snap> dropped) {
+    if (dropped.isEmpty) return;
+    final used = <ui.Image>{
+      for (final l in layers) l.image,
+      for (final s in [..._undo, ..._redo])
+        for (final l in s.layers) l.image,
+    };
+    final gone = <ui.Image>{
+      for (final s in dropped)
+        for (final l in s.layers)
+          if (!used.contains(l.image)) l.image,
+    };
+    for (final i in gone) {
+      i.dispose();
+    }
+  }
+
   Future<void> undo() async {
     await _chain;
     if (_undo.isEmpty) return;
-    _redo.add(paint);
-    paint = _undo.removeLast();
+    _redo.add(_snapshot());
+    _restore(_undo.removeLast());
     revision++;
     dirty = true;
   }
@@ -141,10 +238,117 @@ class CanvasDocument {
   Future<void> redo() async {
     await _chain;
     if (_redo.isEmpty) return;
-    _undo.add(paint);
-    paint = _redo.removeLast();
+    _undo.add(_snapshot());
+    _restore(_redo.removeLast());
     revision++;
     dirty = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Livelli
+
+  /// Esegue un cambiamento dei livelli in coda alle pitture, con annullamento.
+  Future<void> _layerOp(FutureOr<void> Function() f, {bool undoable = true}) {
+    _chain = _chain.then((_) async {
+      if (undoable) _pushUndo();
+      await f();
+      revision++;
+      dirty = true;
+    });
+    return _chain;
+  }
+
+  String _newLayerId() => 'l${DateTime.now().microsecondsSinceEpoch}';
+
+  String _nextName() {
+    var n = layers.length + 1;
+    while (layers.any((l) => l.name == 'Livello $n')) {
+      n++;
+    }
+    return 'Livello $n';
+  }
+
+  Future<void> addLayer() => _layerOp(() async {
+        if (layers.length >= maxLayers) return;
+        final img = await renderImage(width, height, (_) {});
+        layers.insert(active + 1, PaintLayer(id: _newLayerId(), name: _nextName(), image: img));
+        active++;
+      });
+
+  Future<void> duplicateLayer(int i) => _layerOp(() {
+        if (layers.length >= maxLayers) return;
+        final src = layers[i];
+        layers.insert(
+            i + 1,
+            PaintLayer(
+                id: _newLayerId(),
+                name: '${src.name} (copia)',
+                image: src.image.clone(),
+                visible: src.visible,
+                opacity: src.opacity,
+                blend: src.blend));
+        active = i + 1;
+      });
+
+  Future<void> deleteLayer(int i) => _layerOp(() {
+        if (layers.length <= 1) return;
+        layers.removeAt(i);
+        if (active >= layers.length) active = layers.length - 1;
+        if (active > i) active--;
+      });
+
+  /// Sposta un livello di una posizione (+1 = più in alto).
+  Future<void> moveLayer(int i, int dir) => _layerOp(() {
+        final j = i + dir;
+        if (j < 0 || j >= layers.length) return;
+        final l = layers.removeAt(i);
+        layers.insert(j, l);
+        if (active == i) {
+          active = j;
+        } else if (active == j) {
+          active = i;
+        }
+      });
+
+  /// Fonde un livello con quello sotto, rispettando opacità e fusione.
+  Future<void> mergeDown(int i) => _layerOp(() async {
+        if (i <= 0) return;
+        final top = layers[i], below = layers[i - 1];
+        final img = await renderImage(width, height, (c) {
+          c.drawImage(below.image, Offset.zero, Paint());
+          if (top.visible) c.drawImage(top.image, Offset.zero, top.drawPaint);
+        });
+        below.image = img;
+        layers.removeAt(i);
+        active = i - 1;
+      });
+
+  Future<void> setLayerVisible(int i, bool v) => _layerOp(() => layers[i].visible = v);
+  Future<void> setLayerBlend(int i, LayerBlend b) => _layerOp(() => layers[i].blend = b);
+  Future<void> renameLayer(int i, String name) => _layerOp(() => layers[i].name = name);
+
+  /// Opacità: si applica subito; l'annullamento si registra quando si lascia il cursore.
+  void setLayerOpacityLive(int i, double o) {
+    layers[i].opacity = o;
+    revision++;
+    dirty = true;
+  }
+
+  Future<void> commitLayerOpacity(int i, double from) {
+    _chain = _chain.then((_) {
+      if (i >= layers.length) return;
+      final now = layers[i].opacity;
+      layers[i].opacity = from;
+      _pushUndo();
+      layers[i].opacity = now;
+      revision++;
+      dirty = true;
+    });
+    return _chain;
+  }
+
+  void selectLayer(int i) {
+    active = i.clamp(0, layers.length - 1);
   }
 
   Future<void> idle() => _chain;
@@ -171,7 +375,9 @@ class CanvasDocument {
     if (l != null && linePlacement == LinePlacement.below) {
       c.drawImage(l, Offset.zero, Paint());
     }
-    c.drawImage(paint, Offset.zero, Paint());
+    for (final layer in layers) {
+      if (layer.visible) c.drawImage(layer.image, Offset.zero, layer.drawPaint);
+    }
     if (l != null && linePlacement == LinePlacement.above) {
       c.drawImage(l, Offset.zero, Paint()..blendMode = BlendMode.multiply);
     }
@@ -291,10 +497,11 @@ class CanvasDocument {
   }
 
   void disposeAll() {
-    for (final i in _undo) {
-      i.dispose();
-    }
-    for (final i in _redo) {
+    final all = <ui.Image>{
+      for (final s in [..._undo, ..._redo])
+        for (final l in s.layers) l.image,
+    }..removeAll(layers.map((l) => l.image));
+    for (final i in all) {
       i.dispose();
     }
     _undo.clear();

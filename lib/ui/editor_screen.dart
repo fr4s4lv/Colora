@@ -12,6 +12,7 @@ import 'color_picker.dart';
 import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'export_sheet.dart';
+import 'layers_panel.dart';
 import 'reference.dart';
 import 'theme.dart';
 import 'tool_panels.dart';
@@ -244,6 +245,19 @@ class _EditorScreenState extends State<EditorScreen> {
   // -------------------------------------------------------------------------
   // Barre
 
+  Future<void> _layersSheet() => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Studio.panelSolid,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Center(child: LayersPanel(ctrl: ctrl)),
+          ),
+        ),
+      );
+
   Widget _topBar({required bool compact}) {
     final doc = ctrl.doc;
     final left = StudioPanel(
@@ -283,6 +297,12 @@ class _EditorScreenState extends State<EditorScreen> {
             padding: EdgeInsets.symmetric(horizontal: 10),
             child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           ),
+        StudioIconButton(
+          icon: Icons.layers_rounded,
+          tooltip: 'Livelli',
+          active: ctrl.layersOpen,
+          onPressed: compact ? _layersSheet : ctrl.toggleLayers,
+        ),
         StudioIconButton(icon: Icons.undo_rounded, tooltip: 'Annulla', onPressed: ctrl.doc.canUndo ? ctrl.undo : null),
         StudioIconButton(icon: Icons.redo_rounded, tooltip: 'Ripeti', onPressed: ctrl.doc.canRedo ? ctrl.redo : null),
         if (!compact) StudioIconButton(icon: Icons.fit_screen_rounded, tooltip: 'Adatta alla finestra', onPressed: ctrl.fit),
@@ -398,6 +418,16 @@ class _EditorScreenState extends State<EditorScreen> {
             right: dockOpen ? 280 : 80,
             bottom: 14,
             child: _fading(Center(child: LessonBar(ctrl: ctrl))),
+          ),
+        if (ctrl.layersOpen)
+          Positioned(
+            right: dockOpen ? 280 : 80,
+            top: 72,
+            child: _fading(StudioPanel(
+              radius: 20,
+              padding: const EdgeInsets.fromLTRB(14, 8, 8, 10),
+              child: LayersPanel(ctrl: ctrl, onClose: ctrl.toggleLayers),
+            )),
           ),
         _refPanel(cons, compact: false, defaultLeft: cons.maxWidth - (dockOpen ? 268 : 72) - 300, defaultTop: 80),
         Positioned(left: 12, right: 12, top: 12, child: _fading(_topBar(compact: false))),

@@ -545,6 +545,34 @@ class EditorController extends ChangeNotifier {
     if (c != null && !_disposed) setColor(c);
   }
 
+  // --- Livelli
+
+  bool layersOpen = false;
+
+  void toggleLayers() {
+    layersOpen = !layersOpen;
+    notifyListeners();
+  }
+
+  /// Esegue un'operazione sui livelli e aggiorna il disegno.
+  Future<void> layerAction(Future<void> Function(CanvasDocument d) f) async {
+    stopSpiroAnim();
+    current = null;
+    await f(doc);
+    _afterCommit();
+  }
+
+  void selectLayer(int i) {
+    doc.selectLayer(i);
+    notifyListeners();
+  }
+
+  void setLayerOpacityLive(int i, double o) {
+    doc.setLayerOpacityLive(i, o);
+    repaint.ping();
+    notifyListeners();
+  }
+
   void _afterCommit() {
     if (_disposed) return;
     repaint.ping();

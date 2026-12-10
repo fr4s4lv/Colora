@@ -23,6 +23,10 @@ class ArtworkMeta {
   /// Cartella della galleria ('' = nessuna).
   String folder;
 
+  /// Livelli (dal basso): id, nome, visibilità, opacità, fusione. Vuoto nei disegni di prima dei livelli.
+  List<Map<String, dynamic>> layers;
+  int activeLayer;
+
   ArtworkMeta({
     required this.id,
     required this.name,
@@ -34,6 +38,8 @@ class ArtworkMeta {
     required this.linesVisible,
     required this.modified,
     this.folder = '',
+    this.layers = const [],
+    this.activeLayer = 0,
   });
 
   Map<String, dynamic> toJson() => {
@@ -47,6 +53,8 @@ class ArtworkMeta {
         'linesVisible': linesVisible,
         'modified': modified.toIso8601String(),
         if (folder.isNotEmpty) 'folder': folder,
+        if (layers.isNotEmpty) 'layers': layers,
+        if (layers.isNotEmpty) 'activeLayer': activeLayer,
       };
 
   static ArtworkMeta fromJson(Map<String, dynamic> j) => ArtworkMeta(
@@ -60,6 +68,11 @@ class ArtworkMeta {
         linesVisible: (j['linesVisible'] as bool?) ?? true,
         modified: DateTime.tryParse((j['modified'] as String?) ?? '') ?? DateTime.now(),
         folder: (j['folder'] as String?) ?? '',
+        layers: [
+          for (final l in (j['layers'] as List?) ?? const [])
+            if (l is Map) Map<String, dynamic>.from(l),
+        ],
+        activeLayer: (j['activeLayer'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -167,9 +180,24 @@ class ArtworkStore extends ChangeNotifier {
     await d.idle();
     final dir = dirOf(d.id);
     if (!await dir.exists()) await dir.create(recursive: true);
-    final paintImg = d.paint;
-    final paintPng = await encodePng(paintImg);
-    await File('${dir.path}/paint.png').writeAsBytes(paintPng, flush: true);
+    // un file per livello; quelli non cambiati dall'ultimo salvataggio restano come sono
+    final ids = <String>{};
+    for (final layer in d.layers) {
+      ids.add(layer.id);
+      final f = File('${dir.path}/layer_${layer.id}.png');
+      if (identical(d.savedImages[layer.id], layer.image) && await f.exists()) continue;
+      await f.writeAsBytes(await encodePng(layer.image), flush: true);
+      d.savedImages[layer.id] = layer.image;
+    }
+    await for (final e in dir.list()) {
+      final name = e.uri.pathSegments.last;
+      final m = RegExp(r'^layer_(.+)\.png$').firstMatch(name);
+      if ((m != null && !ids.contains(m.group(1))) || name == 'paint.png') {
+        try {
+          await e.delete();
+        } catch (_) {}
+      }
+    }
     final l = d.lines;
     final linesFile = File('${dir.path}/lines.png');
     if (l != null && (d.linesDirty || !await linesFile.exists())) {
@@ -192,6 +220,8 @@ class ArtworkStore extends ChangeNotifier {
       linesVisible: d.linesVisible,
       modified: DateTime.now(),
       folder: items.where((m) => m.id == d.id).firstOrNull?.folder ?? '',
+      layers: [for (final l in d.layers) l.toJson()],
+      activeLayer: d.active,
     );
     await File('${dir.path}/meta.json').writeAsString(jsonEncode(meta.toJson()), flush: true);
     d.dirty = false;
@@ -202,13 +232,24 @@ class ArtworkStore extends ChangeNotifier {
 
   Future<CanvasDocument> open(ArtworkMeta m, BrushTextures tex) async {
     final dir = dirOf(m.id);
-    ui.Image paintImg;
-    final pf = File('${dir.path}/paint.png');
-    if (await pf.exists()) {
-      paintImg = await decodeImageBytes(await pf.readAsBytes());
-    } else {
-      paintImg = await renderImage(m.width, m.height, (_) {});
+    Future<ui.Image> load(File f) async =>
+        await f.exists() ? await decodeImageBytes(await f.readAsBytes()) : await renderImage(m.width, m.height, (_) {});
+    List<PaintLayer>? layers;
+    if (m.layers.isNotEmpty) {
+      layers = [];
+      for (final j in m.layers) {
+        final id = j['id'] as String;
+        layers.add(PaintLayer(
+          id: id,
+          name: (j['name'] as String?) ?? 'Livello',
+          image: await load(File('${dir.path}/layer_$id.png')),
+          visible: (j['visible'] as bool?) ?? true,
+          opacity: (j['opacity'] as num?)?.toDouble() ?? 1,
+          blend: LayerBlend.values.firstWhere((b) => b.name == j['blend'], orElse: () => LayerBlend.normale),
+        ));
+      }
     }
+    final paintImg = layers != null ? layers.first.image : await load(File('${dir.path}/paint.png'));
     ui.Image? lines;
     final lf = File('${dir.path}/lines.png');
     if (m.hasLines && await lf.exists()) {
@@ -221,6 +262,8 @@ class ArtworkStore extends ChangeNotifier {
       height: m.height,
       paper: PaperType.values.firstWhere((p) => p.name == m.paper, orElse: () => PaperType.white),
       paint: paintImg,
+      layers: layers,
+      active: m.activeLayer,
       lines: lines,
       linePlacement: m.linePlacement == 'below' ? LinePlacement.below : LinePlacement.above,
     );
@@ -248,9 +291,9 @@ class ArtworkStore extends ChangeNotifier {
     final src = dirOf(m.id);
     final dst = dirOf(id);
     await dst.create(recursive: true);
-    for (final name in ['paint.png', 'lines.png', 'thumb.png']) {
-      final f = File('${src.path}/$name');
-      if (await f.exists()) await f.copy('${dst.path}/$name');
+    await for (final e in src.list()) {
+      final name = e.uri.pathSegments.last;
+      if (e is File && name.endsWith('.png')) await e.copy('${dst.path}/$name');
     }
     final copy = ArtworkMeta.fromJson(m.toJson()..['id'] = id);
     copy.name = '${m.name} (copia)';
