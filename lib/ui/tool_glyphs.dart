@@ -84,43 +84,88 @@ class ToolGlyphPainter extends CustomPainter {
 
   Color get _tip => color;
 
+  /// Contorno a inchiostro, come in un'illustrazione.
+  static const _inchiostro = Color(0x992A1E14);
+  void _ink(Canvas c, Path p, [double w = 1.1]) => c.drawPath(
+      p,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w
+        ..strokeJoin = StrokeJoin.round
+        ..color = _inchiostro);
+  Path _rr(Rect r, double rad) => Path()..addRRect(RRect.fromRectAndRadius(r, Radius.circular(rad)));
+
+  /// Riflesso di luce lungo un cilindro.
+  void _luce(Canvas c, Offset a, Offset b, [double w = 1.8]) => c.drawLine(
+      a,
+      b,
+      Paint()
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = w
+        ..color = const Color(0x99FFFFFF));
+
   void _pencil(Canvas c) {
-    const body = Rect.fromLTWH(14, 42, 54, 16);
-    c.drawRect(body, _fill(body, _tip));
-    // facce dell'esagono
+    // legno temperato, sotto il corpo
+    final wood = Path()
+      ..moveTo(64, 42)
+      ..lineTo(86, 48.6)
+      ..lineTo(86, 51.4)
+      ..lineTo(64, 58)
+      ..close();
+    c.drawPath(wood, _fill(const Rect.fromLTWH(64, 42, 22, 16), const Color(0xFFEBCB9E)));
+    // venature del legno
+    final grain = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.6
+      ..color = const Color(0x55A0703A);
+    c.drawLine(const Offset(70, 46), const Offset(84, 49.4), grain);
+    c.drawLine(const Offset(70, 54), const Offset(84, 50.6), grain);
+    // mina
+    final lead = Path()
+      ..moveTo(79, 46.9)
+      ..lineTo(94, 50)
+      ..lineTo(79, 53.1)
+      ..quadraticBezierTo(80.5, 50, 79, 46.9)
+      ..close();
+    c.drawPath(lead, _fill(const Rect.fromLTWH(79, 46, 15, 8), _tip));
+    // corpo verniciato con il bordo «a smerlo» dove il temperino ha tagliato
+    final body = Path()
+      ..moveTo(14, 42)
+      ..lineTo(66, 42)
+      ..quadraticBezierTo(71, 44.5, 66.5, 47)
+      ..quadraticBezierTo(71.5, 50, 66.5, 53)
+      ..quadraticBezierTo(71, 55.5, 66, 58)
+      ..lineTo(14, 58)
+      ..close();
+    c.drawPath(body, _fill(const Rect.fromLTWH(14, 42, 58, 16), _tip));
     final edge = Paint()
       ..color = const Color(0x33000000)
       ..strokeWidth = 0.8;
-    c.drawLine(const Offset(14, 47), const Offset(68, 47), edge);
-    c.drawLine(const Offset(14, 53), const Offset(68, 53), edge);
-    // gommino e ghiera
+    c.drawLine(const Offset(14, 47), const Offset(67, 47), edge);
+    c.drawLine(const Offset(14, 53), const Offset(67, 53), edge);
+    _luce(c, const Offset(17, 44.2), const Offset(62, 44.2), 1.4);
+    // ghiera con le pieghe e gommino
     const fer = Rect.fromLTWH(8, 41.5, 8, 17);
-    c.drawRect(fer, _fill(fer, const Color(0xFFB8B8B8)));
+    c.drawRect(fer, _fill(fer, const Color(0xFFC2B48E)));
+    for (final x in [10.0, 12.5, 15.0]) {
+      c.drawLine(Offset(x, 42), Offset(x, 58), Paint()
+        ..strokeWidth = 0.7
+        ..color = const Color(0x55000000));
+    }
     const rub = Rect.fromLTWH(2, 42.5, 7, 15);
-    c.drawRRect(RRect.fromRectAndCorners(rub, topLeft: const Radius.circular(3), bottomLeft: const Radius.circular(3)),
-        _fill(rub, const Color(0xFFF08A9A)));
-    // legno temperato
-    final wood = Path()
-      ..moveTo(68, 42)
-      ..lineTo(86, 49)
-      ..lineTo(86, 51)
-      ..lineTo(68, 58)
-      ..close();
-    c.drawPath(wood, _fill(const Rect.fromLTWH(68, 42, 18, 16), const Color(0xFFE9C9A0)));
-    final lead = Path()
-      ..moveTo(80, 46.8)
-      ..lineTo(94, 50)
-      ..lineTo(80, 53.2)
-      ..close();
-    c.drawPath(lead, _fill(const Rect.fromLTWH(80, 46, 14, 8), _tip));
+    final rubP = Path()
+      ..addRRect(RRect.fromRectAndCorners(rub, topLeft: const Radius.circular(3), bottomLeft: const Radius.circular(3)));
+    c.drawPath(rubP, _fill(rub, const Color(0xFFF08A9A)));
+    _ink(c, rubP);
+    _ink(c, Path()..addRect(fer));
+    _ink(c, body);
+    _ink(c, wood, 0.9);
   }
 
   void _pen(Canvas c) {
     const body = Rect.fromLTWH(6, 44, 62, 12);
     c.drawRRect(RRect.fromRectAndRadius(body, const Radius.circular(6)), _fill(body, const Color(0xFF2F3340)));
-    // fermaglio
-    const clip = Rect.fromLTWH(12, 40, 26, 4);
-    c.drawRRect(RRect.fromRectAndRadius(clip, const Radius.circular(2)), _fill(clip, const Color(0xFFC9CED6)));
+    _luce(c, const Offset(10, 46.2), const Offset(58, 46.2), 1.3);
     // anello colorato
     const ring = Rect.fromLTWH(60, 44, 6, 12);
     c.drawRect(ring, _fill(ring, _tip));
@@ -131,10 +176,21 @@ class ToolGlyphPainter extends CustomPainter {
       ..lineTo(66, 55.5)
       ..close();
     c.drawPath(grip, _fill(const Rect.fromLTWH(66, 44, 18, 12), const Color(0xFFD4D8DE)));
-    c.drawCircle(const Offset(88, 50), 2.6, Paint()..color = _tip);
+    for (final x in [70.0, 73.0, 76.0]) {
+      c.drawLine(Offset(x, 46), Offset(x, 54), Paint()
+        ..strokeWidth = 0.6
+        ..color = const Color(0x44000000));
+    }
     c.drawLine(const Offset(84, 50), const Offset(88, 50), Paint()
       ..color = const Color(0xFF888C94)
       ..strokeWidth = 2);
+    c.drawCircle(const Offset(88.5, 50), 2.4, Paint()..color = _tip);
+    // fermaglio
+    const clip = Rect.fromLTWH(12, 40, 26, 4);
+    c.drawRRect(RRect.fromRectAndRadius(clip, const Radius.circular(2)), _fill(clip, const Color(0xFFC9CED6)));
+    _ink(c, _rr(body, 6));
+    _ink(c, _rr(clip, 2), 0.8);
+    _ink(c, grip, 0.9);
   }
 
   void _marker(Canvas c) {
@@ -142,8 +198,14 @@ class ToolGlyphPainter extends CustomPainter {
     c.drawRRect(RRect.fromRectAndRadius(body, const Radius.circular(7)), _fill(body, const Color(0xFFEDEDED)));
     const band = Rect.fromLTWH(14, 39, 10, 22);
     c.drawRect(band, _fill(band, _tip));
+    _luce(c, const Offset(10, 42.5), const Offset(58, 42.5), 2);
     const cap = Rect.fromLTWH(62, 41, 10, 18);
     c.drawRRect(RRect.fromRectAndRadius(cap, const Radius.circular(3)), _fill(cap, const Color(0xFFBDBDBD)));
+    for (final y in [45.0, 50.0, 55.0]) {
+      c.drawLine(Offset(63, y), Offset(71, y), Paint()
+        ..strokeWidth = 0.7
+        ..color = const Color(0x44000000));
+    }
     final nib = Path()
       ..moveTo(72, 44)
       ..lineTo(88, 46)
@@ -151,6 +213,9 @@ class ToolGlyphPainter extends CustomPainter {
       ..lineTo(72, 56)
       ..close();
     c.drawPath(nib, _fill(const Rect.fromLTWH(72, 44, 18, 12), _tip));
+    _ink(c, _rr(body, 7));
+    _ink(c, _rr(cap, 3), 0.9);
+    _ink(c, nib, 0.9);
   }
 
   void _brush(Canvas c) {
@@ -161,14 +226,28 @@ class ToolGlyphPainter extends CustomPainter {
       ..quadraticBezierTo(30, 55, 2, 52.5)
       ..close();
     c.drawPath(handle, _fill(const Rect.fromLTWH(2, 44, 54, 12), const Color(0xFFB5452B)));
+    _luce(c, const Offset(8, 48.2), const Offset(52, 46.4), 1.3);
     const fer = Rect.fromLTWH(56, 43, 14, 14);
     c.drawRect(fer, _fill(fer, const Color(0xFFC9CCD2)));
+    for (final x in [59.0, 62.0]) {
+      c.drawLine(Offset(x, 43.5), Offset(x, 56.5), Paint()
+        ..strokeWidth = 0.8
+        ..color = const Color(0x55000000));
+    }
     final hair = Path()
       ..moveTo(70, 43.5)
       ..quadraticBezierTo(84, 42, 96, 50)
       ..quadraticBezierTo(84, 58, 70, 56.5)
       ..close();
     c.drawPath(hair, _fill(const Rect.fromLTWH(70, 42, 26, 16), const Color(0xFF8A6A48)));
+    // setole
+    final pelo = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.5
+      ..color = const Color(0x553A2A1A);
+    for (var i = -2; i <= 2; i++) {
+      c.drawLine(Offset(71, 50 + i * 2.4), Offset(86, 50 + i * 1.1), pelo);
+    }
     final tip = Path()
       ..moveTo(82, 45)
       ..quadraticBezierTo(90, 46.5, 96, 50)
@@ -176,19 +255,37 @@ class ToolGlyphPainter extends CustomPainter {
       ..quadraticBezierTo(85, 50, 82, 45)
       ..close();
     c.drawPath(tip, _fill(const Rect.fromLTWH(82, 45, 14, 10), _tip));
+    _ink(c, handle);
+    _ink(c, Path()..addRect(fer), 0.9);
+    _ink(c, hair, 0.9);
   }
 
   void _eraser(Canvas c) {
     const sleeve = Rect.fromLTWH(10, 38, 44, 24);
-    const rub = Rect.fromLTWH(48, 39, 40, 22);
-    c.drawRRect(RRect.fromRectAndRadius(rub, const Radius.circular(5)), _fill(rub, const Color(0xFFF3F1EC)));
+    // gomma consumata: punta arrotondata e qualche briciola
+    final rub = Path()
+      ..moveTo(48, 39)
+      ..lineTo(82, 39)
+      ..quadraticBezierTo(90, 40, 89, 50)
+      ..quadraticBezierTo(88, 61, 80, 61)
+      ..lineTo(48, 61)
+      ..close();
+    c.drawPath(rub, _fill(const Rect.fromLTWH(48, 39, 42, 22), const Color(0xFFF3F1EC)));
     c.drawRRect(RRect.fromRectAndRadius(sleeve, const Radius.circular(4)), _fill(sleeve, const Color(0xFF3D7BD9)));
     c.drawRect(const Rect.fromLTWH(18, 46, 26, 3), Paint()..color = const Color(0x55FFFFFF));
+    c.drawRect(const Rect.fromLTWH(18, 51, 18, 2), Paint()..color = const Color(0x40FFFFFF));
+    _ink(c, rub, 0.9);
+    _ink(c, _rr(sleeve, 4));
+    final bric = Paint()..color = const Color(0xFFD9D4CA);
+    for (final o in const [Offset(92, 60), Offset(95, 56), Offset(90, 64), Offset(96, 62)]) {
+      c.drawCircle(o, 1.2, bric);
+    }
   }
 
   void _picker(Canvas c) {
     const bulb = Rect.fromLTWH(6, 40, 24, 20);
     c.drawRRect(RRect.fromRectAndRadius(bulb, const Radius.circular(10)), _fill(bulb, const Color(0xFFD84B3A)));
+    c.drawOval(const Rect.fromLTWH(11, 43, 10, 4), Paint()..color = const Color(0x77FFFFFF));
     const collar = Rect.fromLTWH(28, 42, 8, 16);
     c.drawRect(collar, _fill(collar, const Color(0xFFBDBDBD)));
     final glass = Path()
@@ -207,12 +304,10 @@ class ToolGlyphPainter extends CustomPainter {
       ..lineTo(60, 54)
       ..close();
     c.drawPath(liquid, _fill(const Rect.fromLTWH(60, 46, 30, 8), _tip));
-    c.drawPath(
-        glass,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = const Color(0x99FFFFFF));
+    _luce(c, const Offset(40, 46.4), const Offset(76, 48.4), 1.1);
+    _ink(c, _rr(bulb, 10));
+    _ink(c, Path()..addRect(collar), 0.9);
+    _ink(c, glass, 0.8);
   }
 
   void _spray(Canvas c) {
