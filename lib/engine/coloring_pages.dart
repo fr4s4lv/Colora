@@ -1,27 +1,50 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+part 'coloring_pages_extra.dart';
+
 /// Pagine da colorare generate dall'app (disegni originali, a regioni chiuse).
 class ColoringPage {
   final String name;
   final int width, height;
   final void Function(Canvas c, Size s) draw;
-  const ColoringPage(this.name, this.width, this.height, this.draw);
+  final String category;
+  const ColoringPage(this.name, this.width, this.height, this.draw, [this.category = 'Motivi']);
 }
 
+const kColoringCategories = ['Mandala', 'Animali', 'Paesaggi', 'Fiori e natura', 'Stagioni e feste', 'Motivi'];
+
 final List<ColoringPage> kColoringPages = [
-  ColoringPage('Mandala dei fiori', 2048, 2048, _mandalaFlowers),
-  ColoringPage('Mandala geometrico', 2048, 2048, _mandalaGeometric),
-  ColoringPage('Rosone', 2048, 2048, _rosette),
-  ColoringPage('Farfalla', 2048, 1600, _butterfly),
-  ColoringPage('Fiore nel vaso', 1448, 2048, _flowerPot),
-  ColoringPage('Pesce', 2048, 1448, _fish),
-  ColoringPage('Casetta', 2048, 1448, _house),
-  ColoringPage('Paesaggio', 2048, 1448, _landscape),
-  ColoringPage('Vetrata', 1448, 2048, _stainedGlass),
-  ColoringPage('Cuori', 2048, 2048, _hearts),
-  ColoringPage('Esagoni', 2048, 2048, _hexagons),
-  ColoringPage('Stelle e lune', 2048, 1448, _starsMoons),
+  ColoringPage('Mandala dei fiori', 2048, 2048, _mandalaFlowers, 'Mandala'),
+  ColoringPage('Mandala geometrico', 2048, 2048, _mandalaGeometric, 'Mandala'),
+  ColoringPage('Rosone', 2048, 2048, _rosette, 'Mandala'),
+  ColoringPage('Farfalla', 2048, 1600, _butterfly, 'Animali'),
+  ColoringPage('Fiore nel vaso', 1448, 2048, _flowerPot, 'Fiori e natura'),
+  ColoringPage('Pesce', 2048, 1448, _fish, 'Animali'),
+  ColoringPage('Casetta', 2048, 1448, _house, 'Paesaggi'),
+  ColoringPage('Paesaggio', 2048, 1448, _landscape, 'Paesaggi'),
+  ColoringPage('Vetrata', 1448, 2048, _stainedGlass, 'Motivi'),
+  ColoringPage('Cuori', 2048, 2048, _hearts, 'Motivi'),
+  ColoringPage('Esagoni', 2048, 2048, _hexagons, 'Motivi'),
+  ColoringPage('Stelle e lune', 2048, 1448, _starsMoons, 'Motivi'),
+  ColoringPage('Mandala del loto', 2048, 2048, _mandalaLotus, 'Mandala'),
+  ColoringPage('Mandala a stella', 2048, 2048, _mandalaStar, 'Mandala'),
+  ColoringPage('Mandala delle onde', 2048, 2048, _mandalaWaves, 'Mandala'),
+  ColoringPage('Gufo', 1448, 2048, _owl, 'Animali'),
+  ColoringPage('Tartaruga', 2048, 1448, _turtle, 'Animali'),
+  ColoringPage('Chiocciola', 2048, 1448, _snail, 'Animali'),
+  ColoringPage('Balena', 2048, 1448, _whale, 'Animali'),
+  ColoringPage('Gatto sul cuscino', 1448, 2048, _cat, 'Animali'),
+  ColoringPage('Montagne e lago', 2048, 1448, _mountains, 'Paesaggi'),
+  ColoringPage('Barca a vela', 2048, 1448, _sailboat, 'Paesaggi'),
+  ColoringPage('Borgo', 2048, 1448, _village, 'Paesaggi'),
+  ColoringPage('Tulipani', 2048, 2048, _tulips, 'Fiori e natura'),
+  ColoringPage('Foglie d\'autunno', 2048, 1448, _autumn, 'Stagioni e feste'),
+  ColoringPage('Fiocchi di neve', 2048, 1448, _snowflakes, 'Stagioni e feste'),
+  ColoringPage('Albero di Natale', 1448, 2048, _christmasTree, 'Stagioni e feste'),
+  ColoringPage('Uova di Pasqua', 2048, 1448, _easterEggs, 'Stagioni e feste'),
+  ColoringPage('Gelati d\'estate', 2048, 1800, _iceCreams, 'Stagioni e feste'),
+  ColoringPage('Zucche', 2048, 1448, _pumpkins, 'Stagioni e feste'),
 ];
 
 Paint _ink(double w) => Paint()

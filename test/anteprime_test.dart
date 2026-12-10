@@ -154,6 +154,18 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await _shot(t, '01_galleria');
 
+    // Disegni da colorare per categoria
+    await t.tap(find.text('Disegni da colorare').first);
+    await t.pumpAndSettle();
+    for (final (k, n) in [('Animali', '45_da_colorare_animali'), ('Paesaggi', '46_da_colorare_paesaggi'),
+        ('Stagioni e feste', '47_da_colorare_stagioni'), ('Mandala', '48_da_colorare_mandala')]) {
+      await t.tap(find.textContaining('$k (').first);
+      await t.pumpAndSettle();
+      await _shot(t, n);
+    }
+    await t.tap(find.byTooltip('Chiudi').last);
+    await t.pumpAndSettle();
+
     // 2. Editor
     await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('e-${doc.id}'), app: app, doc: doc)));
     await _shot(t, '02_editor');

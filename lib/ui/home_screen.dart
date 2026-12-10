@@ -156,9 +156,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _coloringPages() async {
+    String? cat;
     final page = await showDialog<ColoringPage>(
       context: context,
-      builder: (ctx) => Dialog(
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
+        final pages = cat == null ? kColoringPages : kColoringPages.where((p) => p.category == cat).toList();
+        return Dialog(
         insetPadding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900, maxHeight: 700),
@@ -177,7 +180,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 4),
                 Text('Si aprono in modalità guidata: il colore resta dentro i contorni.',
                     style: TextStyle(color: Studio.textDim, fontSize: 13)),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    for (final k in [null, ...kColoringCategories])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(k == null
+                              ? 'Tutti (${kColoringPages.length})'
+                              : '$k (${kColoringPages.where((p) => p.category == k).length})'),
+                          selected: cat == k,
+                          showCheckmark: false,
+                          onSelected: (_) => setD(() => cat = k),
+                        ),
+                      ),
+                  ]),
+                ),
+                const SizedBox(height: 14),
                 Expanded(
                   child: GridView.builder(
                     gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -186,9 +207,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisSpacing: 14,
                       childAspectRatio: 0.82,
                     ),
-                    itemCount: kColoringPages.length,
+                    itemCount: pages.length,
                     itemBuilder: (ctx, i) {
-                      final p = kColoringPages[i];
+                      final p = pages[i];
                       return _HoverCard(
                         onTap: () => Navigator.pop(ctx, p),
                         child: Column(
@@ -224,7 +245,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-      ),
+      );
+      }),
     );
     if (page == null || !mounted) return;
     final doc = await withBusy(context, createFromColoringPage(app, page));
