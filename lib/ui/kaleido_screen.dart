@@ -137,6 +137,8 @@ class _KaleidoScreenState extends State<KaleidoScreen> with SingleTickerProvider
   // -------------------------------------------------------------------------
   // Tavolozze
 
+  void aggiorna(VoidCallback f) => setState(f);
+
   void _usa(String nome, List<Color> colori) {
     if (colori.isEmpty) return;
     setState(() {
@@ -535,7 +537,7 @@ class _Comandi extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = stato.scena;
     final st = stato;
-    void set(VoidCallback f) => st.setState(f);
+    void set(VoidCallback f) => st.aggiorna(f);
     Widget titolo(String t) => Padding(
           padding: const EdgeInsets.only(top: 16, bottom: 8),
           child: Text(t.toUpperCase(), style: Studio.body.copyWith(fontSize: 11.5, letterSpacing: 1.1, color: Studio.textDim)),

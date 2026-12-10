@@ -181,12 +181,12 @@ void main() {
       await t.pump();
     }
     final cen = t.getCenter(find.byKey(const ValueKey('caleidoscopio')));
-    final g = await t.startGesture(cen + const Offset(60, -20));
+    final gk = await t.startGesture(cen + const Offset(60, -20));
     for (var i = 1; i <= 20; i++) {
-      await g.moveTo(cen + Offset(60 + i * 8.0, -20 + math.sin(i / 3) * 40));
+      await gk.moveTo(cen + Offset(60 + i * 8.0, -20 + math.sin(i / 3) * 40));
       await t.pump(const Duration(milliseconds: 16));
     }
-    await g.up();
+    await gk.up();
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 33));
     }
