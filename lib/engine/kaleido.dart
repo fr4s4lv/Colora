@@ -80,11 +80,14 @@ class ScenaCaleido {
         FormaVetri.perline => rnd.nextDouble() < 0.8 ? 1 : 2,
         FormaVetri.misti => [0, 0, 0, 1, 1, 2, 3][rnd.nextInt(7)],
       };
-      final r = switch (shape) {
-        1 => 0.05 + rnd.nextDouble() * 0.06,
-        3 => 0.1 + rnd.nextDouble() * 0.08,
-        _ => 0.08 + rnd.nextDouble() * 0.13,
-      };
+      // la cella è piena: i vetri si sostengono a vicenda e coprono tutto il cerchio
+      final k = math.sqrt(46 / math.max(16, quanti));
+      final r = k *
+          switch (shape) {
+            1 => 0.08 + rnd.nextDouble() * 0.07,
+            3 => 0.16 + rnd.nextDouble() * 0.1,
+            _ => 0.14 + rnd.nextDouble() * 0.16,
+          };
       final n = 3 + rnd.nextInt(4);
       final verts = <Offset>[];
       for (var k = 0; k < n; k++) {
@@ -110,7 +113,7 @@ class ScenaCaleido {
   /// Avanza la simulazione: la gravità, fissa nel mondo, gira nella cella insieme al tubo.
   void passo(double dt) {
     dt = dt.clamp(0.0, 0.05);
-    final g = Offset(-math.sin(tubo), math.cos(tubo)) * 2.4;
+    final g = Offset(math.sin(tubo), math.cos(tubo)) * 2.4;
     final damp = math.pow(0.35, dt).toDouble();
     for (final v in vetri) {
       v.v = (v.v + g * dt) * damp;
@@ -137,7 +140,7 @@ class ScenaCaleido {
       for (var j = i + 1; j < vetri.length; j++) {
         final b = vetri[j];
         final dv = b.p - a.p;
-        final min = (a.r + b.r) * 0.62;
+        final min = (a.r + b.r) * 0.55;
         final d2 = dv.distanceSquared;
         if (d2 >= min * min || d2 == 0) continue;
         final d = math.sqrt(d2);

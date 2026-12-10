@@ -519,11 +519,17 @@ class _Striscia extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(height / 3),
-      child: SizedBox(
-        height: height,
-        child: Row(children: [for (final c in colori) Expanded(child: ColoredBox(color: c))]),
+    final n = colori.length;
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(height / 3),
+        gradient: n == 0
+            ? null
+            : LinearGradient(
+                colors: [for (final c in colori) ...[c, c]],
+                stops: [for (var i = 0; i < n; i++) ...[i / n, (i + 1) / n]],
+              ),
       ),
     );
   }
