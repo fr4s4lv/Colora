@@ -420,6 +420,8 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(milliseconds: 400));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 600)));
+    await t.pump();
     await _shot(t, '41_rivedi');
     await t.pageBack();
     await t.pumpAndSettle();
