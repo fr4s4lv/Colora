@@ -10,6 +10,7 @@ import '../app_services.dart';
 import '../engine/challenges.dart';
 import '../engine/coloring_pages.dart';
 import '../engine/document.dart';
+import '../engine/kaleido.dart';
 import '../engine/lessons.dart';
 import '../engine/paper.dart';
 import '../engine/patterns.dart';
@@ -22,6 +23,7 @@ import 'dialogs.dart';
 import 'editor_controller.dart';
 import 'editor_screen.dart';
 import 'import_flow.dart';
+import 'kaleido_screen.dart';
 import 'theme.dart';
 import 'tool_glyphs.dart';
 
@@ -384,6 +386,11 @@ class _HomeScreenState extends State<HomeScreen> {
           const [Color(0xFF2E4136), Color(0xFF1E2A23)], _ActionArt.file, () => _importMenu(mobile)),
       _Action('Spirografo', 'Ruote e anelli dentati', const [Color(0xFF4A3A2A), Color(0xFF2E241B)],
           _ActionArt.spiro, () => _new(tool: EditorTool.spiro)),
+      _Action('Caleidoscopio', 'Vetri, specchi e colori', const [Color(0xFF2A2F4A), Color(0xFF1A1D30)],
+          _ActionArt.kaleido, () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => KaleidoScreen(app: app, onOpenDoc: _openDoc),
+              )),
+          badge: 'Nuovo'),
     ];
     (int, int) avanzamento(String course) {
       final all = lessonsOfCourse(course);
@@ -726,7 +733,15 @@ class _HoverCardState extends State<_HoverCard> {
   }
 }
 
-enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting, diary }
+final ScenaCaleido _scenaArte = () {
+  final s = ScenaCaleido(palette: kTavolozzeCaleido.first.colori, spicchi: 12, seed: 5, quanti: 50);
+  for (var i = 0; i < 80; i++) {
+    s.passo(0.03);
+  }
+  return s;
+}();
+
+enum _ActionArt { sheet, mandala, photo, file, web, spiro, course, colors, patterns, painting, diary, kaleido }
 
 class _Action {
   final String title;
@@ -1085,6 +1100,19 @@ class _ActionArtPainter extends CustomPainter {
           width: 9,
           finalStyle: true,
         );
+        break;
+      case _ActionArt.kaleido:
+        final r = h * 0.4;
+        final ct = Offset(cx, h * 0.52);
+        canvas.drawCircle(ct + const Offset(1, 3), r * 1.08,
+            Paint()
+              ..color = const Color(0x66000000)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+        canvas.drawCircle(ct, r * 1.08, Paint()..color = const Color(0xFFB89B6A));
+        canvas.save();
+        canvas.clipPath(Path()..addOval(Rect.fromCircle(center: ct, radius: r)));
+        paintCaleido(canvas, ct, r, _scenaArte);
+        canvas.restore();
         break;
       case _ActionArt.diary:
         // agenda ad anelli con il giorno segnato da una stella

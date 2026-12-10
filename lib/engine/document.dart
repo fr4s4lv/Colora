@@ -134,8 +134,9 @@ class CanvasDocument {
     required BrushTextures textures,
     ui.Image? lines,
     LinePlacement placement = LinePlacement.above,
+    ui.Image? paint,
   }) async {
-    final blank = await renderImage(width, height, (_) {});
+    final blank = paint ?? await renderImage(width, height, (_) {});
     final d = CanvasDocument(
       id: newId(),
       name: name,
