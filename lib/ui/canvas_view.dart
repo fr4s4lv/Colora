@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
 import '../engine/stroke.dart';
+import '../engine/symmetry.dart';
 import 'editor_controller.dart';
 import 'theme.dart';
 
@@ -263,8 +264,31 @@ class CanvasPainter extends CustomPainter {
         op.paint(canvas, tex);
       }
       final cur = c.current;
-      if (cur != null) drawStroke(canvas, cur, tex);
+      if (cur != null) {
+        if (c.symmetryActive && c.tool == EditorTool.brush) {
+          for (final t in c.symTransforms) {
+            canvas.save();
+            canvas.transform(t);
+            drawStroke(canvas, cur, tex);
+            canvas.restore();
+          }
+        } else {
+          drawStroke(canvas, cur, tex);
+        }
+      }
       canvas.restore();
+    }
+    if (c.symmetryActive) {
+      final axis = Paint()
+        ..strokeWidth = 1.5 / c.scale
+        ..color = const Color(0x664A7BD9);
+      for (final (a, b) in symmetryAxes(c.symmetry, r, spicchi: c.spicchi)) {
+        canvas.save();
+        canvas.clipRect(r);
+        canvas.drawLine(a, b, axis);
+        canvas.restore();
+      }
+      canvas.drawCircle(r.center, 5 / c.scale, Paint()..color = const Color(0x994A7BD9));
     }
     if (lines != null && doc.linePlacement == LinePlacement.above) {
       canvas.drawImage(

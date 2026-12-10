@@ -7,6 +7,7 @@ import '../engine/brushes.dart';
 import '../engine/document.dart';
 import '../engine/lessons.dart';
 import '../engine/paper.dart';
+import '../engine/symmetry.dart';
 import 'canvas_view.dart';
 import 'color_picker.dart';
 import 'dialogs.dart';
@@ -245,6 +246,51 @@ class _EditorScreenState extends State<EditorScreen> {
   // -------------------------------------------------------------------------
   // Barre
 
+  Widget _symmetryMenu() {
+    final on = ctrl.symmetry != SymmetryMode.nessuna;
+    return PopupMenuButton<String>(
+      tooltip: 'Simmetria',
+      position: PopupMenuPosition.under,
+      icon: Icon(ctrl.symmetry == SymmetryMode.mandala ? Icons.filter_vintage_rounded : Icons.flip_rounded,
+          color: on ? Studio.accent : Studio.text),
+      onSelected: (v) {
+        if (v == 'specchio') {
+          ctrl.setSymmetry(SymmetryMode.mandala, specchio: !ctrl.specchio);
+        } else if (v.startsWith('m')) {
+          ctrl.setSymmetry(SymmetryMode.mandala, spicchi: int.parse(v.substring(1)));
+        } else {
+          ctrl.setSymmetry(SymmetryMode.values.byName(v));
+        }
+        if (ctrl.guided && ctrl.symmetry != SymmetryMode.nessuna) {
+          showMessage(context, 'La simmetria vale nella modalità Libera.');
+        }
+      },
+      itemBuilder: (_) {
+        PopupMenuItem<String> it(String v, IconData icon, String text, bool sel) => PopupMenuItem(
+              value: v,
+              height: 40,
+              child: Row(children: [
+                Icon(icon, size: 19, color: sel ? Studio.accent : Studio.textDim),
+                const SizedBox(width: 12),
+                Expanded(child: Text(text, style: Studio.body)),
+                if (sel) Icon(Icons.check_rounded, size: 18, color: Studio.accent),
+              ]),
+            );
+        final m = ctrl.symmetry;
+        return [
+          it('nessuna', Icons.block_rounded, 'Nessuna simmetria', m == SymmetryMode.nessuna),
+          it('verticale', Icons.flip_rounded, 'Specchio verticale', m == SymmetryMode.verticale),
+          it('orizzontale', Icons.flip_rounded, 'Specchio orizzontale', m == SymmetryMode.orizzontale),
+          it('quattro', Icons.grid_view_rounded, 'Quattro quadranti', m == SymmetryMode.quattro),
+          const PopupMenuDivider(),
+          for (final n in [4, 6, 8, 12, 16])
+            it('m$n', Icons.filter_vintage_rounded, 'Mandala a $n spicchi', m == SymmetryMode.mandala && ctrl.spicchi == n),
+          it('specchio', Icons.auto_awesome_rounded, 'Caleidoscopio (spicchi speculari)', ctrl.specchio),
+        ];
+      },
+    );
+  }
+
   Future<void> _layersSheet() => showModalBottomSheet<void>(
         context: context,
         backgroundColor: Studio.panelSolid,
@@ -297,6 +343,7 @@ class _EditorScreenState extends State<EditorScreen> {
             padding: EdgeInsets.symmetric(horizontal: 10),
             child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           ),
+        _symmetryMenu(),
         StudioIconButton(
           icon: Icons.layers_rounded,
           tooltip: 'Livelli',

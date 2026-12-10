@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../engine/lessons.dart';
 import '../engine/settings.dart';
 import '../engine/spiro.dart';
 import '../engine/stroke.dart';
+import '../engine/symmetry.dart';
 import '../engine/textures.dart';
 import '../engine/patterns.dart';
 import 'reference.dart';
@@ -488,7 +490,7 @@ class EditorController extends ChangeNotifier {
     }
     final last = s.points.last;
     if ((d - last.o).distance > 0.5) s.add(StrokePoint(d.dx, d.dy, last.p));
-    doc.commit(StrokeOp(s), app.textures, _afterCommit);
+    doc.commit(_sym(StrokeOp(s)), app.textures, _afterCommit);
     repaint.ping();
   }
 
@@ -544,6 +546,28 @@ class EditorController extends ChangeNotifier {
     final c = await doc.colorAt(d);
     if (c != null && !_disposed) setColor(c);
   }
+
+  // --- Simmetria
+
+  SymmetryMode symmetry = SymmetryMode.nessuna;
+  int spicchi = 8;
+  bool specchio = false;
+
+  /// La simmetria vale per i tratti liberi (non in modalità guidata né con lo spirografo).
+  bool get symmetryActive => symmetry != SymmetryMode.nessuna && !guided;
+
+  List<Float64List> get symTransforms =>
+      symmetryTransforms(symmetry, doc.rect.center, spicchi: spicchi, specchio: specchio);
+
+  void setSymmetry(SymmetryMode m, {int? spicchi, bool? specchio}) {
+    symmetry = m;
+    if (spicchi != null) this.spicchi = spicchi;
+    if (specchio != null) this.specchio = specchio;
+    repaint.ping();
+    notifyListeners();
+  }
+
+  PaintOp _sym(PaintOp op) => symmetryActive ? SymmetricOp(op, symTransforms) : op;
 
   // --- Livelli
 
