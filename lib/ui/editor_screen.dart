@@ -212,7 +212,7 @@ class _EditorScreenState extends State<EditorScreen> {
     return Builder(builder: (bctx) {
       return PopupMenuButton<String>(
         tooltip: 'Altro',
-        icon: const Icon(Icons.more_horiz_rounded, color: Studio.text),
+        icon: Icon(Icons.more_horiz_rounded, color: Studio.text),
         position: PopupMenuPosition.under,
         onSelected: (v) => _menu(v, bctx),
         itemBuilder: (_) => [
@@ -539,19 +539,19 @@ class _LessonBarState extends State<LessonBar> {
                 st.text,
                 maxLines: expanded ? 12 : (widget.compact ? 2 : 3),
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Studio.textDim, fontSize: 13.5, height: 1.4),
+                style: TextStyle(color: Studio.textDim, fontSize: 13.5, height: 1.4),
               ),
             ),
             if (!widget.compact)
               Row(children: [
-                const Text('GUIDA', style: Studio.label),
+                Text('GUIDA', style: Studio.label),
                 SizedBox(
                   width: 160,
                   height: 30,
                   child: Slider(value: c.lessonOpacity, min: 0.15, max: 1, onChanged: c.setLessonOpacity),
                 ),
                 const Spacer(),
-                const Text('Ripassare le linee blu, poi passare al passo successivo.',
+                Text('Ripassare le linee blu, poi passare al passo successivo.',
                     style: TextStyle(color: Studio.textFaint, fontSize: 12)),
                 const SizedBox(width: 8),
               ]),

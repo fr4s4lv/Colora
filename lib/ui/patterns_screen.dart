@@ -79,9 +79,9 @@ class _PatternsScreenState extends State<PatternsScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Motivi', style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
+                    Text('Motivi', style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
                     Text('${lib.all.length} fantasie per secchiello e pennelli',
-                        style: const TextStyle(color: Studio.textDim, fontSize: 13.5)),
+                        style: TextStyle(color: Studio.textDim, fontSize: 13.5)),
                   ]),
                 ),
               ]),
@@ -91,7 +91,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(28, 10, 28, 4),
               child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                const Text('COLORE', style: Studio.label),
+                Text('COLORE', style: Studio.label),
                 for (final c in _quick)
                   GestureDetector(
                     onTap: () => setState(() => color = c),
@@ -102,7 +102,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
                       decoration: BoxDecoration(
                         color: c,
                         shape: BoxShape.circle,
-                        border: Border.all(color: c == color ? Colors.white : const Color(0x33FFFFFF), width: c == color ? 3 : 1),
+                        border: Border.all(color: c == color ? Colors.white : Studio.ink(0x33), width: c == color ? 3 : 1),
                       ),
                     ),
                   ),
@@ -113,7 +113,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(28, 22, 28, 10),
-                child: Text(fam.label, style: const TextStyle(color: Studio.text, fontSize: 17, fontWeight: FontWeight.w700)),
+                child: Text(fam.label, style: TextStyle(color: Studio.text, fontSize: 17, fontWeight: FontWeight.w700)),
               ),
             ),
             SliverPadding(
@@ -147,7 +147,7 @@ class _PatternsScreenState extends State<PatternsScreen> {
                         Text(d.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Studio.textDim, fontSize: 12)),
+                            style: TextStyle(color: Studio.textDim, fontSize: 12)),
                       ]),
                     );
                   },

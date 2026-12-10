@@ -450,7 +450,7 @@ class CanvasPainter extends CustomPainter {
     for (var i = 0; i < holes.length; i++) {
       final p = rig.holePosition(i, rig.s, w);
       final isSel = i == sel;
-      canvas.drawCircle(p, holeR, Paint()..color = isSel ? const Color(0xFFD50000) : const Color(0xCCFFFFFF));
+      canvas.drawCircle(p, holeR, Paint()..color = isSel ? const Color(0xFFD50000) : Studio.ink(0xCC));
       canvas.drawCircle(
           p,
           holeR,
@@ -486,7 +486,7 @@ class CanvasPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5
-          ..color = const Color(0x99FFFFFF));
+          ..color = Studio.ink(0x99));
     canvas.drawCircle(
         h,
         r,

@@ -94,14 +94,14 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
-                  const Expanded(
+                  Expanded(
                     child: Text('Disegni da colorare',
                         style: TextStyle(color: Studio.text, fontSize: 20, fontWeight: FontWeight.w700)),
                   ),
                   StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', onPressed: () => Navigator.pop(ctx)),
                 ]),
                 const SizedBox(height: 4),
-                const Text('Si aprono in modalità guidata: il colore resta dentro i contorni.',
+                Text('Si aprono in modalità guidata: il colore resta dentro i contorni.',
                     style: TextStyle(color: Studio.textDim, fontSize: 13)),
                 const SizedBox(height: 16),
                 Expanded(
@@ -339,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                   ),
                                 ),
-                                const Text('Disegna, colora, dipingi e impara',
+                                Text('Disegna, colora, dipingi e impara',
                                     style: TextStyle(color: Studio.textDim, fontSize: 14)),
                               ],
                             ),
@@ -374,7 +374,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _SectionTitle('Le mie opere', trailing: items.isEmpty ? null : '${items.length}'),
                   ),
                   if (items.isEmpty)
-                    const SliverToBoxAdapter(
+                    SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(28, 8, 28, 40),
                         child: Text(
@@ -424,13 +424,13 @@ class _SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 22, 28, 12),
       child: Row(children: [
-        Text(text, style: const TextStyle(color: Studio.text, fontSize: 18, fontWeight: FontWeight.w700)),
+        Text(text, style: TextStyle(color: Studio.text, fontSize: 18, fontWeight: FontWeight.w700)),
         if (trailing != null) ...[
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(10)),
-            child: Text(trailing!, style: const TextStyle(color: Studio.textDim, fontSize: 12)),
+            child: Text(trailing!, style: TextStyle(color: Studio.textDim, fontSize: 12)),
           ),
         ],
       ]),
@@ -531,21 +531,21 @@ class _ContinueCard extends StatelessWidget {
           SizedBox(width: narrow ? 12 : 20),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('CONTINUA', style: Studio.label),
+              Text('CONTINUA', style: Studio.label),
               const SizedBox(height: 4),
               Text(meta.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Studio.text, fontSize: 20, fontWeight: FontWeight.w800)),
+                  style: TextStyle(color: Studio.text, fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 2),
               Text('Ultima modifica: ${dataBreve(meta.modified)}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Studio.textDim, fontSize: 13)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Studio.textDim, fontSize: 13)),
             ]),
           ),
           Padding(
             padding: EdgeInsets.only(right: narrow ? 12 : 20),
             child: narrow
-                ? const Icon(Icons.play_circle_fill_rounded, color: Studio.accent, size: 36)
+                ? Icon(Icons.play_circle_fill_rounded, color: Studio.accent, size: 36)
                 : FilledButton.icon(onPressed: onOpen, icon: const Icon(Icons.play_arrow_rounded), label: const Text('Riprendi')),
           ),
         ]),
@@ -586,12 +586,12 @@ class _ActionCard extends StatelessWidget {
               ]),
             ),
             const SizedBox(height: 10),
-            Text(action.title, style: const TextStyle(color: Studio.text, fontSize: 15, fontWeight: FontWeight.w700)),
+            Text(action.title, style: TextStyle(color: Studio.text, fontSize: 15, fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
             Text(action.subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Studio.textDim, fontSize: 12.5)),
+                style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
           ],
         ),
       ),
@@ -864,7 +864,7 @@ class _ArtCard extends StatelessWidget {
                           gaplessPlayback: true,
                         ),
                       )
-                    : const Icon(Icons.image_outlined, size: 40, color: Studio.textFaint),
+                    : Icon(Icons.image_outlined, size: 40, color: Studio.textFaint),
               ),
             ),
           ),
@@ -879,16 +879,16 @@ class _ArtCard extends StatelessWidget {
                       Text(meta.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Studio.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                          style: TextStyle(color: Studio.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
-                      Text(dataBreve(meta.modified), style: const TextStyle(color: Studio.textFaint, fontSize: 11.5)),
+                      Text(dataBreve(meta.modified), style: TextStyle(color: Studio.textFaint, fontSize: 11.5)),
                     ],
                   ),
                 ),
                 Builder(builder: (bctx) {
                   return PopupMenuButton<String>(
                     tooltip: 'Azioni',
-                    icon: const Icon(Icons.more_horiz_rounded, color: Studio.textDim),
+                    icon: Icon(Icons.more_horiz_rounded, color: Studio.textDim),
                     onSelected: (a) {
                       final box = bctx.findRenderObject() as RenderBox?;
                       final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;

@@ -322,5 +322,27 @@ void main() {
     await _shot(t, '06_telefono');
     await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home2'), app: app)));
     await _shot(t, '07_telefono_galleria');
+
+    // Tema chiaro
+    Studio.apply('chiaro', Brightness.light);
+    await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home-chiaro-tel'), app: app)));
+    await _shot(t, '30_chiaro_telefono');
+    t.view.physicalSize = const Size(1440, 900);
+    await t.pumpWidget(_wrap(HomeScreen(key: const ValueKey('home-chiaro'), app: app)));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await _shot(t, '31_chiaro_galleria');
+    await t.pumpWidget(_wrap(EditorScreen(key: ValueKey('c-${doc.id}'), app: app, doc: doc)));
+    await t.pump();
+    await t.tap(find.byTooltip('Pennelli · Pennello tondo'));
+    await _shot(t, '32_chiaro_editor');
+    await t.pumpWidget(_wrap(CourseScreen(key: const ValueKey('corso-chiaro'), app: app, course: 'pittura')));
+    await _shot(t, '33_chiaro_corso');
+    await t.pumpWidget(_wrap(LessonScreen(key: const ValueKey('lez-chiaro'), app: app, lesson: lessonById('p_acquerello')!)));
+    await _shot(t, '34_chiaro_lezione');
+    await t.pumpWidget(_wrap(ColorsScreen(key: const ValueKey('colori-chiaro'), app: app)));
+    await _shot(t, '35_chiaro_colori');
+    await t.pumpWidget(_wrap(PatternsScreen(key: const ValueKey('motivi-chiaro'), app: app)));
+    await _shot(t, '36_chiaro_motivi');
+    Studio.apply('scuro', Brightness.dark);
   });
 }

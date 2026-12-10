@@ -45,7 +45,7 @@ class _ColorsScreenState extends State<ColorsScreen> {
         onPressed: () => Navigator.pop(context),
       ),
       const SizedBox(width: 6),
-      const Expanded(
+      Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Colori', style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
           Text('Il colore scelto qui diventa quello di matite, pennelli e secchiello',
@@ -63,18 +63,18 @@ class _ColorsScreenState extends State<ColorsScreen> {
           decoration: BoxDecoration(
             color: current,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0x40FFFFFF)),
+            border: Border.all(color: Studio.ink(0x40)),
           ),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('COLORE ATTIVO', style: Studio.label),
+            Text('COLORE ATTIVO', style: Studio.label),
             const SizedBox(height: 2),
             Text(named?.name ?? 'Colore personalizzato',
-                style: const TextStyle(color: Studio.text, fontSize: 17, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: Studio.text, fontSize: 17, fontWeight: FontWeight.w700)),
             Text(named == null ? hex : '${named.code} · $hex',
-                style: const TextStyle(color: Studio.textDim, fontSize: 12.5)),
+                style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
           ]),
         ),
       ]),

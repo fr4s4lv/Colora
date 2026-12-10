@@ -46,7 +46,7 @@ Future<void> showSpiroCustomDialog(BuildContext context, EditorController ctrl) 
               if (rows.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(empty, style: const TextStyle(color: Studio.textDim, fontSize: 13)),
+                  child: Text(empty, style: TextStyle(color: Studio.textDim, fontSize: 13)),
                 ),
               ...rows,
             ],
@@ -57,7 +57,7 @@ Future<void> showSpiroCustomDialog(BuildContext context, EditorController ctrl) 
           width: 460,
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text(
+              Text(
                 'I pezzi creati qui restano separati da quelli originali: le ruote compaiono nel menu della ruota mobile '
                 '(e tra i pezzi fissi), gli anelli nel gruppo «Personalizzati» dei pezzi fissi.',
                 style: TextStyle(color: Studio.textDim, fontSize: 13, height: 1.4),
@@ -162,14 +162,14 @@ class _Row extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: const Color(0x10FFFFFF), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: Studio.ink(0x10), borderRadius: BorderRadius.circular(12)),
       child: Row(children: [
         SizedBox(width: 44, height: 44, child: preview),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(color: Studio.text, fontWeight: FontWeight.w600)),
-            Text(subtitle, style: const TextStyle(color: Studio.textDim, fontSize: 12)),
+            Text(title, style: TextStyle(color: Studio.text, fontWeight: FontWeight.w600)),
+            Text(subtitle, style: TextStyle(color: Studio.textDim, fontSize: 12)),
           ]),
         ),
         if (onUse != null) TextButton(onPressed: onUse, child: const Text('Usa')),
@@ -198,7 +198,7 @@ class _NumField extends StatelessWidget {
       Row(children: [
         Text(label.toUpperCase(), style: Studio.label),
         const Spacer(),
-        if (extra != null) Text(extra!, style: const TextStyle(color: Studio.textDim, fontSize: 12)),
+        if (extra != null) Text(extra!, style: TextStyle(color: Studio.textDim, fontSize: 12)),
       ]),
       Row(children: [
         IconButton(icon: const Icon(Icons.remove_rounded), onPressed: v > min ? () => onChanged(v - 1) : null),

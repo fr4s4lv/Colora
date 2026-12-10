@@ -1,62 +1,139 @@
 import 'package:flutter/material.dart';
 
-/// Palette e stili dell'interfaccia "studio" di Pictura.
+/// Colori di un tema dell'interfaccia.
+class StudioPalette {
+  final Brightness brightness;
+  final Color bg, bgDeep, panel, panelSolid, raised, line, text, textDim, textFaint, accent, accentSoft, onAccent;
+  final Color shadow;
+  const StudioPalette({
+    required this.brightness,
+    required this.bg,
+    required this.bgDeep,
+    required this.panel,
+    required this.panelSolid,
+    required this.raised,
+    required this.line,
+    required this.text,
+    required this.textDim,
+    required this.textFaint,
+    required this.accent,
+    required this.accentSoft,
+    required this.onAccent,
+    required this.shadow,
+  });
+}
+
+/// Tema scuro «studio»: il foglio risalta e lo schermo stanca meno.
+final kStudioScuro = StudioPalette(
+  brightness: Brightness.dark,
+  bg: Color(0xFF2A292D),
+  bgDeep: Color(0xFF1B1A1E),
+  panel: Color(0xFF1F1F23),
+  panelSolid: Color(0xFF222226),
+  raised: Color(0xFF2E2E33),
+  line: Studio.ink(0x1F),
+  text: Studio.ink(0xF2),
+  textDim: Studio.ink(0x99),
+  textFaint: Studio.ink(0x61),
+  accent: Color(0xFFFF8A3D),
+  accentSoft: Color(0x33FF8A3D),
+  onAccent: Color(0xFF2A1200),
+  shadow: Color(0x66000000),
+);
+
+/// Tema chiaro «carta da disegno»: avorio caldo, testi bruni, accento terracotta.
+final kStudioChiaro = StudioPalette(
+  brightness: Brightness.light,
+  bg: Color(0xFFE9E3D8),
+  bgDeep: Color(0xFFF5EFE4),
+  panel: Color(0xFFFFFDF9),
+  panelSolid: Color(0xFFFFFCF6),
+  raised: Color(0xFFEFE7DA),
+  line: Color(0x1F3A2E22),
+  text: Color(0xF23A2E22),
+  textDim: Color(0xB35A4A38),
+  textFaint: Color(0x806E5E4C),
+  accent: Color(0xFFC8572E),
+  accentSoft: Color(0x2EC8572E),
+  onAccent: Studio.ink(0xFF),
+  shadow: Color(0x2A5A4020),
+);
+
+/// Palette e stili dell'interfaccia "studio" di Pictura. I colori dipendono dal tema scelto
+/// (chiaro, scuro o automatico); il foglio resta sempre color carta.
 class Studio {
-  static const Color bg = Color(0xFF2A292D); // fondo attorno al foglio
-  static const Color bgDeep = Color(0xFF1B1A1E);
-  static const Color panel = Color(0xFF1F1F23); // pannelli flottanti
-  static const Color panelSolid = Color(0xFF222226);
-  static const Color raised = Color(0xFF2E2E33);
-  static const Color line = Color(0x1FFFFFFF);
-  static const Color text = Color(0xF2FFFFFF);
-  static const Color textDim = Color(0x99FFFFFF);
-  static const Color textFaint = Color(0x61FFFFFF);
-  static const Color accent = Color(0xFFFF8A3D);
-  static const Color accentSoft = Color(0x33FF8A3D);
+  static StudioPalette _p = kStudioScuro;
+  static StudioPalette get palette => _p;
+  static bool get isLight => _p.brightness == Brightness.light;
+
+  /// Sceglie il tema: 'chiaro', 'scuro' o 'auto' (segue il sistema).
+  static bool apply(String pref, Brightness platform) {
+    final light = pref == 'chiaro' || (pref == 'auto' && platform == Brightness.light);
+    final next = light ? kStudioChiaro : kStudioScuro;
+    final changed = !identical(next, _p);
+    _p = next;
+    return changed;
+  }
+
+  static Color get bg => _p.bg; // fondo attorno al foglio
+  static Color get bgDeep => _p.bgDeep;
+  static Color get panel => _p.panel; // pannelli flottanti
+  static Color get panelSolid => _p.panelSolid;
+  static Color get raised => _p.raised;
+  static Color get line => _p.line;
+  static Color get text => _p.text;
+  static Color get textDim => _p.textDim;
+  static Color get textFaint => _p.textFaint;
+  static Color get accent => _p.accent;
+  static Color get accentSoft => _p.accentSoft;
+  static Color get onAccent => _p.onAccent;
   static const Color paper = Color(0xFFF7F3EC);
+
+  /// Velo del colore del testo con l'opacità data (bianco nel tema scuro, bruno in quello chiaro).
+  static Color ink(int alpha) => isLight ? Color.fromARGB(alpha, 0x3A, 0x2E, 0x22) : Color.fromARGB(alpha, 255, 255, 255);
 
   static BoxDecoration panelDecoration({double radius = 18}) => BoxDecoration(
         color: panel,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: line),
-        boxShadow: const [
-          BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 10)),
-          BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1)),
+        boxShadow: [
+          BoxShadow(color: _p.shadow, blurRadius: 24, offset: const Offset(0, 10)),
+          BoxShadow(color: _p.shadow.withValues(alpha: _p.shadow.a * 0.5), blurRadius: 4, offset: const Offset(0, 1)),
         ],
       );
 
-  static const TextStyle label = TextStyle(
+  static TextStyle get label => TextStyle(
     color: textDim,
     fontSize: 11.5,
     fontWeight: FontWeight.w600,
     letterSpacing: 0.6,
   );
 
-  static const TextStyle body = TextStyle(color: text, fontSize: 13.5, fontWeight: FontWeight.w500);
-  static const TextStyle title = TextStyle(color: text, fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.2);
+  static TextStyle get body => TextStyle(color: text, fontSize: 13.5, fontWeight: FontWeight.w500);
+  static TextStyle get title => TextStyle(color: text, fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.2);
 
   static ThemeData theme() {
     final base = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: _p.brightness,
       colorScheme: ColorScheme.fromSeed(
         seedColor: accent,
-        brightness: Brightness.dark,
+        brightness: _p.brightness,
       ).copyWith(
         primary: accent,
-        onPrimary: const Color(0xFF2A1200),
+        onPrimary: onAccent,
         surface: panelSolid,
         onSurface: text,
       ),
     );
     return base.copyWith(
       scaffoldBackgroundColor: bgDeep,
-      dialogTheme: const DialogThemeData(
+      dialogTheme: DialogThemeData(
         backgroundColor: panelSolid,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(22))),
       ),
-      popupMenuTheme: const PopupMenuThemeData(
+      popupMenuTheme: PopupMenuThemeData(
         color: panelSolid,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
@@ -64,8 +141,8 @@ class Studio {
       ),
       sliderTheme: base.sliderTheme.copyWith(
         activeTrackColor: accent,
-        inactiveTrackColor: const Color(0x33FFFFFF),
-        thumbColor: Colors.white,
+        inactiveTrackColor: Studio.ink(0x33),
+        thumbColor: isLight ? accent : Colors.white,
         overlayColor: accentSoft,
         trackHeight: 3,
       ),
@@ -143,7 +220,7 @@ class PillToggle<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: Studio.ink(0x14), borderRadius: BorderRadius.circular(20)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -246,9 +246,9 @@ class ReferencePanel extends StatelessWidget {
             onPanUpdate: onDrag,
             behavior: HitTestBehavior.opaque,
             child: Row(children: [
-              const Icon(Icons.drag_indicator_rounded, size: 18, color: Studio.textFaint),
+              Icon(Icons.drag_indicator_rounded, size: 18, color: Studio.textFaint),
               const SizedBox(width: 4),
-              const Expanded(child: Text('MODELLO', style: Studio.label)),
+              Expanded(child: Text('MODELLO', style: Studio.label)),
               btn(Icons.close_rounded, 'Togli la foto modello', () {
                 ref.clear();
                 onChange();
@@ -289,11 +289,11 @@ class ReferencePanel extends StatelessWidget {
                   ReferenceState.viewNames[ref.view],
                   if (ref.upsideDown) 'capovolta',
                 ].join(' · '),
-                style: const TextStyle(color: Studio.textDim, fontSize: 11.5),
+                style: TextStyle(color: Studio.textDim, fontSize: 11.5),
               ),
               if (ref.overlay)
                 Row(children: [
-                  const Text('TRASP.', style: Studio.label),
+                  Text('TRASP.', style: Studio.label),
                   Expanded(
                     child: SizedBox(
                       height: 28,

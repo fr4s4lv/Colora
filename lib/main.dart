@@ -16,7 +16,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_isDesktop) {
     await windowManager.ensureInitialized();
-    const options = WindowOptions(
+    final options = WindowOptions(
       title: 'Pictura',
       size: Size(1440, 920),
       minimumSize: Size(960, 640),
@@ -28,20 +28,58 @@ Future<void> main() async {
       await windowManager.show();
       await windowManager.focus();
     });
-  } else {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   }
   final app = await AppServices.init();
+  Studio.apply(app.settings.themeMode, WidgetsBinding.instance.platformDispatcher.platformBrightness);
   await loadPlates();
   runApp(PicturaApp(app: app));
 }
 
-class PicturaApp extends StatelessWidget {
+class PicturaApp extends StatefulWidget {
   final AppServices app;
   const PicturaApp({super.key, required this.app});
 
   @override
+  State<PicturaApp> createState() => _PicturaAppState();
+}
+
+class _PicturaAppState extends State<PicturaApp> with WidgetsBindingObserver {
+  AppServices get app => widget.app;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    app.settings.addListener(_aggiornaTema);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    app.settings.removeListener(_aggiornaTema);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => _aggiornaTema();
+
+  /// Applica il tema scelto e ridisegna tutta l'interfaccia, senza perdere la schermata aperta.
+  void _aggiornaTema() {
+    if (!Studio.apply(app.settings.themeMode, WidgetsBinding.instance.platformDispatcher.platformBrightness)) return;
+    setState(() {});
+    void visit(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(visit);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(visit);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (!_isDesktop) {
+      SystemChrome.setSystemUIOverlayStyle(Studio.isLight ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light);
+    }
     return MaterialApp(
       title: 'Pictura',
       debugShowCheckedModeBanner: false,

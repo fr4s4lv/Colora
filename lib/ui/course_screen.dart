@@ -52,26 +52,26 @@ class _CourseScreenState extends State<CourseScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(pittura ? 'Corso di pittura' : 'Corso di disegno',
-                          style: const TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
+                          style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
                       Text(
                           pittura
                               ? 'Materiali, colore e tecniche, con opere dei maestri da studiare e copiare'
                               : 'Lezioni passo per passo, con esercizio guidato sul foglio',
-                          style: const TextStyle(color: Studio.textDim, fontSize: 13.5)),
+                          style: TextStyle(color: Studio.textDim, fontSize: 13.5)),
                     ]),
                   ),
                   SizedBox(
                     width: 220,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Text('$completed di $total lezioni completate',
-                          style: const TextStyle(color: Studio.textDim, fontSize: 12.5)),
+                          style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
                       const SizedBox(height: 6),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: LinearProgressIndicator(
                           value: total == 0 ? 0 : completed / total,
                           minHeight: 6,
-                          backgroundColor: const Color(0x22FFFFFF),
+                          backgroundColor: Studio.ink(0x22),
                           color: Studio.accent,
                         ),
                       ),
@@ -87,15 +87,15 @@ class _CourseScreenState extends State<CourseScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Text(area.name,
-                          style: const TextStyle(color: Studio.text, fontSize: 19, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: Studio.text, fontSize: 19, fontWeight: FontWeight.w700)),
                       const SizedBox(width: 10),
                       Text(
                         '${lessonsOf(area.name, course: course).where((l) => done.contains(l.id)).length}/${lessonsOf(area.name, course: course).length}',
-                        style: const TextStyle(color: Studio.textDim, fontSize: 13),
+                        style: TextStyle(color: Studio.textDim, fontSize: 13),
                       ),
                     ]),
                     const SizedBox(height: 3),
-                    Text(area.description, style: const TextStyle(color: Studio.textDim, fontSize: 13.5)),
+                    Text(area.description, style: TextStyle(color: Studio.textDim, fontSize: 13.5)),
                   ]),
                 ),
               ),
@@ -199,12 +199,12 @@ class _LessonCard extends StatelessWidget {
                 Text(lesson.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Studio.text, fontSize: 14.5, fontWeight: FontWeight.w700)),
+                    style: TextStyle(color: Studio.text, fontSize: 14.5, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(lesson.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Studio.textDim, fontSize: 12)),
+                    style: TextStyle(color: Studio.textDim, fontSize: 12)),
                 const SizedBox(height: 7),
                 Row(children: [
                   _Chip(lesson.level, _levelColor(lesson.level)),
@@ -213,7 +213,7 @@ class _LessonCard extends StatelessWidget {
                     child: Text('${lesson.minutes} min · ${lesson.steps.length} passi',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Studio.textDim, fontSize: 11.5)),
+                        style: TextStyle(color: Studio.textDim, fontSize: 11.5)),
                   ),
                 ]),
               ]),
@@ -316,7 +316,7 @@ class _LessonScreenState extends State<LessonScreen> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(padding: const EdgeInsets.only(top: 3), child: Icon(icon, size: 17, color: color)),
               const SizedBox(width: 8),
-              Expanded(child: Text(t, style: const TextStyle(color: Studio.textDim, fontSize: 14, height: 1.45))),
+              Expanded(child: Text(t, style: TextStyle(color: Studio.textDim, fontSize: 14, height: 1.45))),
             ]),
           ),
       ]),
@@ -352,8 +352,8 @@ class _LessonScreenState extends State<LessonScreen> {
       textPart = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(lesson.area.toUpperCase(), style: Studio.label.copyWith(color: Studio.accent)),
         const SizedBox(height: 6),
-        Text(lesson.title, style: const TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
-        Text(lesson.subtitle, style: const TextStyle(color: Studio.textDim, fontSize: 15)),
+        Text(lesson.title, style: TextStyle(color: Studio.text, fontSize: 26, fontWeight: FontWeight.w800)),
+        Text(lesson.subtitle, style: TextStyle(color: Studio.textDim, fontSize: 15)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 6, children: [
           _Chip(lesson.level, _levelColor(lesson.level), icon: Icons.signal_cellular_alt_rounded),
@@ -362,7 +362,7 @@ class _LessonScreenState extends State<LessonScreen> {
           if (_done) const _Chip('Completata', Color(0xFF4CAF7A), icon: Icons.check_rounded),
         ]),
         const SizedBox(height: 14),
-        Text(lesson.intro, style: const TextStyle(color: Studio.text, fontSize: 15.5, height: 1.5)),
+        Text(lesson.intro, style: TextStyle(color: Studio.text, fontSize: 15.5, height: 1.5)),
         _section('OBIETTIVI', Icons.flag_outlined, Studio.accent, lesson.goals),
         _section('MATERIALI', Icons.edit_outlined, Studio.accent, [lesson.materials]),
         _section('CONSIGLI', Icons.lightbulb_outline_rounded, Studio.accent, lesson.tips),
@@ -371,7 +371,7 @@ class _LessonScreenState extends State<LessonScreen> {
           for (final credit in {for (final n in lesson.plateNames) plateCredit(n)})
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
-              child: Text(credit, style: const TextStyle(color: Studio.textFaint, fontSize: 11.5, fontStyle: FontStyle.italic)),
+              child: Text(credit, style: TextStyle(color: Studio.textFaint, fontSize: 11.5, fontStyle: FontStyle.italic)),
             ),
         ],
       ]);
@@ -379,12 +379,12 @@ class _LessonScreenState extends State<LessonScreen> {
       textPart = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('RIEPILOGO', style: Studio.label.copyWith(color: Studio.accent)),
         const SizedBox(height: 6),
-        Text(lesson.title, style: const TextStyle(color: Studio.text, fontSize: 23, fontWeight: FontWeight.w800)),
+        Text(lesson.title, style: TextStyle(color: Studio.text, fontSize: 23, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         Text(
             '${lesson.course == 'pittura' ? 'Il quadro finito' : 'Il disegno finito'}. Prima di passare alla lezione successiva, '
             'controllare gli errori più comuni e fare almeno uno degli esercizi.',
-            style: const TextStyle(color: Studio.text, fontSize: 15, height: 1.5)),
+            style: TextStyle(color: Studio.text, fontSize: 15, height: 1.5)),
         _section('ERRORI FREQUENTI', Icons.error_outline_rounded, const Color(0xFFE0605A), lesson.mistakes),
         _section('ESERCIZI', Icons.fitness_center_rounded, const Color(0xFF4CAF7A), lesson.exercises),
         const SizedBox(height: 10),
@@ -405,23 +405,23 @@ class _LessonScreenState extends State<LessonScreen> {
       textPart = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('PASSO ${step + 1} DI $n', style: Studio.label.copyWith(color: Studio.accent)),
         const SizedBox(height: 6),
-        Text(s.title, style: const TextStyle(color: Studio.text, fontSize: 23, fontWeight: FontWeight.w800)),
+        Text(s.title, style: TextStyle(color: Studio.text, fontSize: 23, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
-        Text(s.text, style: const TextStyle(color: Studio.text, fontSize: 15.5, height: 1.55)),
+        Text(s.text, style: TextStyle(color: Studio.text, fontSize: 15.5, height: 1.55)),
         if (s.tip != null) _section('CONSIGLIO', Icons.lightbulb_outline_rounded, Studio.accent, [s.tip!]),
         const SizedBox(height: 16),
         Row(children: [
           Container(width: 22, height: 3, color: const Color(0xFF1F6FE0)),
           const SizedBox(width: 8),
-          const Text('linee di questo passo', style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
+          Text('linee di questo passo', style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
           const SizedBox(width: 16),
           Container(width: 22, height: 3, color: const Color(0xFF9C968E)),
           const SizedBox(width: 8),
-          const Text('passi precedenti', style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
+          Text('passi precedenti', style: TextStyle(color: Studio.textDim, fontSize: 12.5)),
         ]),
         if (s.guide) ...[
           const SizedBox(height: 8),
-          const Text('Linee di costruzione: tracciarle leggere, nel disegno finito quasi spariscono.',
+          Text('Linee di costruzione: tracciarle leggere, nel disegno finito quasi spariscono.',
               style: TextStyle(color: Studio.textDim, fontSize: 12.5, fontStyle: FontStyle.italic)),
         ],
       ]);
@@ -439,7 +439,7 @@ class _LessonScreenState extends State<LessonScreen> {
               height: 9,
               margin: const EdgeInsets.symmetric(horizontal: 3),
               decoration: BoxDecoration(
-                color: i == step ? Studio.accent : const Color(0x33FFFFFF),
+                color: i == step ? Studio.accent : Studio.ink(0x33),
                 borderRadius: BorderRadius.circular(5),
               ),
             ),

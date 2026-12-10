@@ -275,6 +275,20 @@ Future<void> showSettingsDialog(BuildContext context, AppSettings st) {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text('Aspetto', style: labelStyle),
+                const SizedBox(height: 6),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'auto', label: Text('Automatico'), icon: Icon(Icons.brightness_auto_rounded)),
+                    ButtonSegment(value: 'chiaro', label: Text('Chiaro'), icon: Icon(Icons.light_mode_rounded)),
+                    ButtonSegment(value: 'scuro', label: Text('Scuro'), icon: Icon(Icons.dark_mode_rounded)),
+                  ],
+                  selected: {st.themeMode},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (v) => upd(() => st.themeMode = v.first),
+                ),
+                const SizedBox(height: 4),
+                const Divider(),
                 Text('Penna e dita', style: labelStyle),
                 for (final m in PenMode.values)
                   RadioListTile<PenMode>(

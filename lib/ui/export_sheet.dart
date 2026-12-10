@@ -152,14 +152,14 @@ Future<void> showSaveSheet(BuildContext context, CanvasDocument doc, {Rect? orig
         content: SizedBox(
           width: 380,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('FORMATO', style: Studio.label),
+            Text('FORMATO', style: Studio.label),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final f in ExportFormat.values)
                 ChoiceChip(label: Text(f.label), selected: format == f, onSelected: (_) => setS(() => format = f)),
             ]),
             const SizedBox(height: 8),
-            Text(format.hint, style: const TextStyle(color: Studio.textDim, fontSize: 13)),
+            Text(format.hint, style: TextStyle(color: Studio.textDim, fontSize: 13)),
             const SizedBox(height: 18),
             if (format != ExportFormat.pdf && format != ExportFormat.pdfA3 && (_photosSupported || Platform.isWindows))
               Padding(

@@ -220,7 +220,7 @@ class ColorDot extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(size * 0.3),
           border: Border.all(
-            color: selected ? Colors.white : const Color(0x26FFFFFF),
+            color: selected ? Colors.white : Studio.ink(0x26),
             width: selected ? 2.5 : 1,
           ),
           boxShadow: selected ? const [BoxShadow(color: Color(0x80000000), blurRadius: 6)] : null,
@@ -279,7 +279,7 @@ class _PaletteTabsState extends State<PaletteTabs> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.recent.isNotEmpty) ...[
-          const Text('RECENTI', style: Studio.label),
+          Text('RECENTI', style: Studio.label),
           const SizedBox(height: 4),
           SizedBox(
             height: widget.swatch + 6,
@@ -357,7 +357,7 @@ class _PaletteTabsState extends State<PaletteTabs> {
                     margin: const EdgeInsets.all(2.5),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(widget.swatch * 0.3),
-                      border: Border.all(color: const Color(0x55FFFFFF)),
+                      border: Border.all(color: Studio.ink(0x55)),
                     ),
                     child: Icon(Icons.add_rounded, size: widget.swatch * 0.7, color: Studio.textDim),
                   ),
@@ -369,7 +369,7 @@ class _PaletteTabsState extends State<PaletteTabs> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Row(children: [
-              const Expanded(
+              Expanded(
                 child: Text('Tieni premuto un colore per toglierlo.',
                     style: TextStyle(color: Studio.textFaint, fontSize: 11)),
               ),
@@ -422,7 +422,7 @@ class _TabChip extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? Studio.accentSoft : const Color(0x10FFFFFF),
+          color: selected ? Studio.accentSoft : Studio.ink(0x10),
           borderRadius: BorderRadius.circular(15),
         ),
         child: Text(
@@ -516,14 +516,14 @@ class _NamedColorPickerState extends State<NamedColorPicker> {
         SizedBox(
           height: 36,
           child: TextField(
-            style: const TextStyle(color: Studio.text, fontSize: 13),
+            style: TextStyle(color: Studio.text, fontSize: 13),
             decoration: InputDecoration(
               isDense: true,
               hintText: 'Cerca per nome o codice',
-              hintStyle: const TextStyle(color: Studio.textFaint, fontSize: 13),
-              prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Studio.textFaint),
+              hintStyle: TextStyle(color: Studio.textFaint, fontSize: 13),
+              prefixIcon: Icon(Icons.search_rounded, size: 18, color: Studio.textFaint),
               filled: true,
-              fillColor: const Color(0x12FFFFFF),
+              fillColor: Studio.ink(0x12),
               contentPadding: const EdgeInsets.symmetric(vertical: 8),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
             ),
@@ -533,7 +533,7 @@ class _NamedColorPickerState extends State<NamedColorPicker> {
         const SizedBox(height: 4),
         Expanded(
           child: list.isEmpty
-              ? const Center(child: Text('Nessun colore trovato', style: TextStyle(color: Studio.textFaint)))
+              ? Center(child: Text('Nessun colore trovato', style: TextStyle(color: Studio.textFaint)))
               : widget.large
                   ? GridView.builder(
                       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -563,7 +563,7 @@ class _NamedColorPickerState extends State<NamedColorPicker> {
                                 decoration: BoxDecoration(
                                   color: Color(c.argb),
                                   borderRadius: BorderRadius.circular(7),
-                                  border: Border.all(color: sel ? Colors.white : const Color(0x26FFFFFF), width: sel ? 2 : 1),
+                                  border: Border.all(color: sel ? Colors.white : Studio.ink(0x26), width: sel ? 2 : 1),
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -579,7 +579,7 @@ class _NamedColorPickerState extends State<NamedColorPicker> {
                                             color: sel ? Studio.accent : Studio.text,
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w600)),
-                                    Text(c.code, style: const TextStyle(color: Studio.textFaint, fontSize: 10.5)),
+                                    Text(c.code, style: TextStyle(color: Studio.textFaint, fontSize: 10.5)),
                                   ],
                                 ),
                               ),
@@ -621,8 +621,8 @@ class _NamedCard extends StatelessWidget {
                 Text(c.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Studio.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                Text(c.code, style: const TextStyle(color: Studio.textFaint, fontSize: 11)),
+                    style: TextStyle(color: Studio.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                Text(c.code, style: TextStyle(color: Studio.textFaint, fontSize: 11)),
               ]),
             ),
           ],
@@ -674,7 +674,7 @@ class _ColorPanelState extends State<ColorPanel> {
               decoration: BoxDecoration(
                 color: widget.color,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0x40FFFFFF)),
+                border: Border.all(color: Studio.ink(0x40)),
               ),
             ),
             const SizedBox(width: 10),
@@ -726,7 +726,7 @@ class _ColorPanelState extends State<ColorPanel> {
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   decoration: BoxDecoration(
-                    color: tab == i ? Studio.accentSoft : const Color(0x0DFFFFFF),
+                    color: tab == i ? Studio.accentSoft : Studio.ink(0x0D),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   alignment: Alignment.center,
@@ -819,13 +819,13 @@ class _HexFieldState extends State<HexField> {
       child: TextField(
         controller: ctl,
         focusNode: focus,
-        style: const TextStyle(color: Studio.text, fontSize: 13),
+        style: TextStyle(color: Studio.text, fontSize: 13),
         decoration: InputDecoration(
           isDense: true,
           prefixText: '#  ',
-          prefixStyle: const TextStyle(color: Studio.textFaint),
+          prefixStyle: TextStyle(color: Studio.textFaint),
           filled: true,
-          fillColor: const Color(0x12FFFFFF),
+          fillColor: Studio.ink(0x12),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
         ),

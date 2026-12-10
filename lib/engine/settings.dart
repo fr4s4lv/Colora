@@ -72,6 +72,9 @@ class AppSettings extends ChangeNotifier {
   /// I pennelli dipingono con il motivo invece che a tinta unita.
   bool patternBrush = false;
 
+  /// Tema dell'interfaccia: 'auto' (segue il sistema), 'chiaro' o 'scuro'.
+  String themeMode = 'auto';
+
   /// Lezioni del corso segnate come completate (per id).
   Set<String> completedLessons = {};
 
@@ -108,6 +111,7 @@ class AppSettings extends ChangeNotifier {
         s.patternAngle = (j['patternAngle'] as num?)?.toDouble() ?? 0;
         s.patternSecond = (j['patternSecond'] as String?) ?? 'auto';
         s.patternBrush = (j['patternBrush'] as bool?) ?? false;
+        s.themeMode = (j['themeMode'] as String?) ?? 'auto';
         final sw = j['spiroWheels'], sr = j['spiroRings'];
         if (sw is List) s.spiroWheels = [for (final e in sw) if (e is Map) Map<String, dynamic>.from(e)];
         if (sr is List) s.spiroRings = [for (final e in sr) if (e is Map) Map<String, dynamic>.from(e)];
@@ -151,6 +155,7 @@ class AppSettings extends ChangeNotifier {
         'patternAngle': patternAngle,
         'patternSecond': patternSecond,
         'patternBrush': patternBrush,
+        'themeMode': themeMode,
         'spiroWheels': spiroWheels,
         'spiroRings': spiroRings,
       }));

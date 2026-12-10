@@ -319,7 +319,7 @@ class BrushSettingsPanel extends StatelessWidget {
         if (!b.eraser) ...[
           const SizedBox(height: 6),
           Row(children: [
-            const Expanded(child: Text('MOTIVO AL POSTO DEL COLORE', style: Studio.label)),
+            Expanded(child: Text('MOTIVO AL POSTO DEL COLORE', style: Studio.label)),
             Switch(
               value: ctrl.brushUsesPattern,
               onChanged: base.id == 'motivo' ? null : ctrl.setPatternBrush,
@@ -327,7 +327,7 @@ class BrushSettingsPanel extends StatelessWidget {
           ]),
           if (ctrl.brushUsesPattern) PatternPicker(ctrl: ctrl),
           const SizedBox(height: 6),
-          const Text('GRANA', style: Studio.label),
+          Text('GRANA', style: Studio.label),
           const SizedBox(height: 6),
           Wrap(spacing: 5, runSpacing: 5, children: [
             for (final e in kTextureNames.entries)
@@ -338,7 +338,7 @@ class BrushSettingsPanel extends StatelessWidget {
               ),
           ]),
           const SizedBox(height: 10),
-          const Text('STESURA', style: Studio.label),
+          Text('STESURA', style: Studio.label),
           const SizedBox(height: 6),
           Wrap(spacing: 5, children: [
             _SmallChip(
@@ -378,7 +378,7 @@ class _SmallChip extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
-          color: selected ? Studio.accentSoft : const Color(0x0FFFFFFF),
+          color: selected ? Studio.accentSoft : Studio.ink(0x0F),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: selected ? Studio.accent : Studio.line),
         ),
@@ -439,7 +439,7 @@ class _BrushTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (selected) const Icon(Icons.check_circle_rounded, size: 16, color: Studio.accent),
+                  if (selected) Icon(Icons.check_circle_rounded, size: 16, color: Studio.accent),
                 ],
               ),
             ),
@@ -560,7 +560,7 @@ class _VerticalValueSliderState extends State<VerticalValueSlider> {
               Container(
                 width: 30,
                 decoration: BoxDecoration(
-                  color: const Color(0x14FFFFFF),
+                  color: Studio.ink(0x14),
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(color: Studio.line),
                 ),
@@ -641,7 +641,7 @@ class SliderPod extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Icon(Icons.line_weight_rounded, size: 16, color: Studio.textFaint),
+          Icon(Icons.line_weight_rounded, size: 16, color: Studio.textFaint),
           const SizedBox(height: 12),
           VerticalValueSlider(
             value: ctrl.opacity,
@@ -656,7 +656,7 @@ class SliderPod extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Icon(Icons.opacity_rounded, size: 16, color: Studio.textFaint),
+          Icon(Icons.opacity_rounded, size: 16, color: Studio.textFaint),
         ],
       ),
     );
@@ -673,14 +673,14 @@ class CompactSliders extends StatelessWidget {
     final b = ctrl.brush;
     return Row(
       children: [
-        const Icon(Icons.line_weight_rounded, size: 18, color: Studio.textDim),
+        Icon(Icons.line_weight_rounded, size: 18, color: Studio.textDim),
         Expanded(
           child: Slider(
             value: sizeToSlider(ctrl.size, b.minSize, b.maxSize),
             onChanged: (t) => ctrl.size = sliderToSize(t, b.minSize, b.maxSize),
           ),
         ),
-        const Icon(Icons.opacity_rounded, size: 18, color: Studio.textDim),
+        Icon(Icons.opacity_rounded, size: 18, color: Studio.textDim),
         Expanded(
           child: Slider(
             value: ctrl.opacity.clamp(0.02, 1.0),
@@ -715,7 +715,7 @@ class ColorDock extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Text('COLORE', style: Studio.label),
+                  Text('COLORE', style: Studio.label),
                   const Spacer(),
                   StudioIconButton(
                     icon: Icons.keyboard_double_arrow_right_rounded,
@@ -842,11 +842,11 @@ class FillPopover extends StatelessWidget {
                   const SizedBox(
                       width: 30, height: 30, child: ToolGlyphView(glyph: ToolGlyph.bucket, color: Colors.white, size: 30)),
                   const SizedBox(width: 8),
-                  const Expanded(child: Text('Secchiello', style: Studio.title)),
+                  Expanded(child: Text('Secchiello', style: Studio.title)),
                   StudioIconButton(icon: Icons.close_rounded, tooltip: 'Chiudi', size: 32, onPressed: onClose),
                 ]),
                 const SizedBox(height: 10),
-                const Text('RIEMPIMENTO', style: Studio.label),
+                Text('RIEMPIMENTO', style: Studio.label),
                 const SizedBox(height: 6),
                 Row(children: [
                   styleTile(FillStyle.solid, 'Pieno'),
@@ -858,7 +858,7 @@ class FillPopover extends StatelessWidget {
                 if (ctrl.fillStyle == FillStyle.pattern) PatternPicker(ctrl: ctrl),
                 if (ctrl.fillStyle != FillStyle.solid && ctrl.fillStyle != FillStyle.pattern) ...[
                   const SizedBox(height: 10),
-                  const Text('GRANA', style: Studio.label),
+                  Text('GRANA', style: Studio.label),
                   const SizedBox(height: 6),
                   Wrap(spacing: 5, runSpacing: 5, children: [
                     for (final e in kTextureNames.entries)
@@ -888,7 +888,7 @@ class FillPopover extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 6),
-                const Text('COSA RIEMPIRE', style: Studio.label),
+                Text('COSA RIEMPIRE', style: Studio.label),
                 const SizedBox(height: 6),
                 Wrap(spacing: 5, runSpacing: 5, children: [
                   _SmallChip(
@@ -1052,7 +1052,7 @@ class MiniSlider extends StatelessWidget {
         children: [
           Row(children: [
             Expanded(child: Text(label.toUpperCase(), style: Studio.label, overflow: TextOverflow.ellipsis)),
-            Text(display, style: const TextStyle(color: Studio.text, fontSize: 12, fontWeight: FontWeight.w600)),
+            Text(display, style: TextStyle(color: Studio.text, fontSize: 12, fontWeight: FontWeight.w600)),
             const SizedBox(width: 6),
           ]),
           SizedBox(
@@ -1084,11 +1084,11 @@ class SpiroBar extends StatelessWidget {
         child: Container(
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(19)),
+          decoration: BoxDecoration(color: Studio.ink(0x14), borderRadius: BorderRadius.circular(19)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             child,
             const SizedBox(width: 4),
-            const Icon(Icons.expand_more_rounded, size: 18, color: Studio.textDim),
+            Icon(Icons.expand_more_rounded, size: 18, color: Studio.textDim),
           ]),
         ),
       );
@@ -1124,7 +1124,7 @@ class SpiroBar extends StatelessWidget {
         ]),
       ));
     }
-    PopupMenuItem<int> manage() => const PopupMenuItem<int>(
+    PopupMenuItem<int> manage() => PopupMenuItem<int>(
           value: -1,
           height: 40,
           child: Row(children: [
@@ -1172,7 +1172,7 @@ class SpiroBar extends StatelessWidget {
               tooltip: '',
               position: PopupMenuPosition.over,
               itemBuilder: (_) => [
-                const PopupMenuItem<int>(enabled: false, height: 30, child: Text('RUOTA MOBILE', style: Studio.label)),
+                PopupMenuItem<int>(enabled: false, height: 30, child: Text('RUOTA MOBILE', style: Studio.label)),
                 for (final t in kWheelTeeth)
                   PopupMenuItem<int>(
                     value: t,
@@ -1187,7 +1187,7 @@ class SpiroBar extends StatelessWidget {
                   ),
                 if (customWheels.isNotEmpty) ...[
                   const PopupMenuDivider(),
-                  const PopupMenuItem<int>(enabled: false, height: 30, child: Text('PERSONALIZZATE', style: Studio.label)),
+                  PopupMenuItem<int>(enabled: false, height: 30, child: Text('PERSONALIZZATE', style: Studio.label)),
                   for (var i = 0; i < customWheels.length; i++)
                     PopupMenuItem<int>(
                       value: 10000 + i,
@@ -1224,7 +1224,7 @@ class SpiroBar extends StatelessWidget {
                   child: Text(rig.wheelName ?? 'Ruota ${rig.wheelTeeth}', style: Studio.body)),
             ),
             _sep(),
-            const Text('FORO', style: Studio.label),
+            Text('FORO', style: Studio.label),
             StudioIconButton(
               icon: Icons.remove_rounded,
               tooltip: 'Foro più vicino al bordo',
@@ -1252,7 +1252,7 @@ class SpiroBar extends StatelessWidget {
                   : null,
             ),
             _sep(),
-            const Icon(Icons.photo_size_select_small_rounded, size: 18, color: Studio.textDim),
+            Icon(Icons.photo_size_select_small_rounded, size: 18, color: Studio.textDim),
             SizedBox(
               width: 120,
               child: Tooltip(
@@ -1269,7 +1269,7 @@ class SpiroBar extends StatelessWidget {
               ),
             ),
             if (rig.fixed.shape != SpiroShape.circle) ...[
-              const Icon(Icons.rotate_right_rounded, size: 18, color: Studio.textDim),
+              Icon(Icons.rotate_right_rounded, size: 18, color: Studio.textDim),
               SizedBox(
                 width: 100,
                 child: Tooltip(
@@ -1310,7 +1310,7 @@ class SpiroBar extends StatelessWidget {
                   height: 36,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
-                    color: ctrl.spiroLocked ? const Color(0x14FFFFFF) : Studio.accentSoft,
+                    color: ctrl.spiroLocked ? Studio.ink(0x14) : Studio.accentSoft,
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1363,7 +1363,7 @@ class SpiroBar extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text('Dente ${rig.toothAt(rig.s)}/${rig.fixed.teeth} · ${rig.lobes} petali',
-                style: const TextStyle(color: Studio.textFaint, fontSize: 12)),
+                style: TextStyle(color: Studio.textFaint, fontSize: 12)),
             const SizedBox(width: 6),
           ],
         ),
@@ -1493,7 +1493,7 @@ class PatternPicker extends StatelessWidget {
         ),
         if (sel != null && !sel.colored) ...[
           const SizedBox(height: 4),
-          const Text('SECONDO COLORE', style: Studio.label),
+          Text('SECONDO COLORE', style: Studio.label),
           const SizedBox(height: 5),
           Wrap(spacing: 5, runSpacing: 5, children: [
             for (final s in PatternSecond.values)
