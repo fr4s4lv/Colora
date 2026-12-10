@@ -174,7 +174,8 @@ void main() {
       await t.pump(const Duration(milliseconds: 33));
     }
     await _shot(t, '51_caleidoscopio');
-    for (final s in ['Luce', 'Tramonto', '8 spicchi', 'Disegna']) {
+    for (final s in ['Disegna', '8 spicchi', 'Tramonto', 'Luce']) {
+      debugPrint('Caleidoscopio: $s');
       await t.ensureVisible(find.text(s).first);
       await t.pump();
       await t.tap(find.text(s).first);
